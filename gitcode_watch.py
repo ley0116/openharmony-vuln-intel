@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 from urllib.parse import quote, urlsplit
 
 from collect import BASE, CACHE, dump, load
-from sources import resource
+from sources import resource, track
 
 ID = re.compile(
     r"(?<![A-Za-z0-9])(?:CVE-\d{4}-\d{4,}|OpenHarmony-SA-\d{4}-\d{4,}"
@@ -138,14 +138,24 @@ def collect(roots, offline, limit=4):
 
     incomplete = set()
 
+    # A missing entry denotes a new scope or an older one-page checkpoint.
+    # A completed scope stores None. In-progress scopes keep the original
+    # poll time so updates received during pagination are seen next time.
+    paging = data.setdefault("paging", {})
+    watermark = (now - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
     def recent(key):
         org, repo, kind = key
         scope = "/".join(key)
         since = data["since"].get(scope, "")
+        pending = paging.get(scope) or {}
+        first_page = pending.get("page", 1)
+        through = pending.get("through", watermark)
+        backfill = pending.get("backfill", scope not in paging)
         result = []
-        for page in range(1, 4):
+        for page in range(first_page, first_page + 3):
             url = API + scope + f"?state=all&per_page=30&page={page}&sort=updated&direction=desc"
-            if since and kind == "issues":
+            if since and kind == "issues" and not backfill:
                 url += "&since=" + quote(since)
             status = []
             rows = resource("gitcode", url, False, 600, "json", 8, outcome=status)
@@ -153,15 +163,32 @@ def collect(roots, offline, limit=4):
                 incomplete.add((org, repo))
                 return result
             if not isinstance(rows, list):
+                if status != ["absent"]:
+                    incomplete.add((org, repo))
+                    track("gitcode", "failed", url)
                 return result
             for obj in rows:
                 rec = public_item(org, repo, kind, obj)
                 if rec:
                     result.append(rec)
-            if len(rows) < 30 or not since or kind == "pulls":
+            # First run samples up to 90 recent rows. Do the same once on
+            # upgrade, then stop at the previous time boundary for PRs.
+            if len(rows) < 30 or (not since and page >= 3):
                 break
-        if not status or status[0] == "success":
-            data["since"][scope] = (now - timedelta(minutes=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            if since and (not backfill or page >= 3):
+                try:
+                    oldest = datetime.fromisoformat(rows[-1]["updated_at"])
+                    if oldest < datetime.fromisoformat(since):
+                        break
+                except (KeyError, ValueError, TypeError):
+                    pass
+        else:
+            paging[scope] = {"page": page + 1, "through": through, "backfill": backfill}
+            track("gitcode", "deferred")
+            return result
+        if not status or status[0] in ("success", "cached"):
+            data["since"][scope] = through
+            paging[scope] = None
         return result
 
     groups = [
