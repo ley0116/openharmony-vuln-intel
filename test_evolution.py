@@ -381,6 +381,33 @@ class SourceTests(unittest.TestCase):
 
 
 class DeliveryTests(unittest.TestCase):
+    def test_health_counts_partial_rounds_once(self):
+        now = time.time()
+        for i, (stats, warnings) in enumerate([
+            ({"gitcode": {"failed": 1}, "AVD": {"deferred": 2}}, []),
+            ({"gitcode": {"deferred": 3}}, []),
+            ({"AVD": {"failed": 1}}, ["warning"]),
+            ({"gitcode": {"cached": 1, "absent": 1}}, []),
+        ]):
+            storage.log_run(self.db, now - 10 + i, now - 9 + i, "fast", stats, warnings)
+        report = health.summarize(self.db, now)
+        self.assertEqual(report["collection_7d"]["observed_runs"], 4)
+        self.assertEqual(report["collection_7d"]["degraded_runs"], 3)
+        self.assertEqual(report["failed_source_calls_7d"], {"gitcode": 1, "AVD": 1})
+        self.assertEqual(report["deferred_source_calls_7d"], {"gitcode": 3, "AVD": 2})
+
+    def test_partial_poll_message_preserves_changes_and_routing(self):
+        stats = {"gitcode": {"failed": 1}, "AVD": {"failed": 0, "deferred": 2}}
+        with patch.object(sources, "stats", stats), patch.object(scheduler, "issues", []):
+            self.assertFalse(scheduler.degraded_inputs())
+            message = scheduler.change_summary("新增记录")
+            self.assertIn("gitcode", message)
+            self.assertIn("AVD", message)
+            self.assertIn("新增记录", message)
+            self.assertIn("采集不完整", scheduler.change_summary("已获取的数据无变化"))
+            stats.clear()
+            self.assertEqual(scheduler.change_summary("本轮无变化"), "本轮无变化")
+
     def test_health_empty_does_not_claim_success(self):
         report = health.summarize(self.db, time.time())
         self.assertFalse(report["collection_7d"]["regular_observations"])

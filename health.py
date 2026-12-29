@@ -14,8 +14,12 @@ import storage
 def summarize(db, now, interval=15):
     start = now - 7 * 86400
     rows = db.execute(
-        """SELECT started_at,finished_at,status FROM source_runs
-                       WHERE source='overall' AND started_at BETWEEN ? AND ? ORDER BY started_at""",
+        # Older overall rows only reflect warnings. Include individual source failures
+        # and deferrals, counting each run once even when multiple sources failed.
+        """SELECT started_at, finished_at, MAX(status != 'ok')
+           FROM source_runs WHERE started_at BETWEEN ? AND ?
+           GROUP BY started_at, finished_at, mode
+           HAVING MAX(source = 'overall') ORDER BY started_at""",
         (start, now),
     ).fetchall()
     times = [r[0] for r in rows]
@@ -26,7 +30,7 @@ def summarize(db, now, interval=15):
         "as_of_utc": storage.iso(now),
         "collection_7d": {
             "observed_runs": len(rows),
-            "degraded_runs": sum(x[2] != "ok" for x in rows),
+            "degraded_runs": sum(x[2] for x in rows),
             "first_observed_utc": storage.iso(times[0]) if times else None,
             "last_completed_utc": storage.iso(max(r[1] for r in rows)) if rows else None,
             "expected_interval_min": interval,
