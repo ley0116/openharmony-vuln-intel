@@ -38,7 +38,7 @@ button:focus-visible,tr:focus-visible{outline:2px solid #008b8b;outline-offset:-
 <details id="latency"><summary>推送时延与数据源状态</summary><div id="metrics"></div>
 <a href="delivery.csv">回执明细</a><a href="coverage.csv">实际证据覆盖</a><a href="mail_months.csv">按月邮件归档</a><a href="bilingual.csv">中英文公告对照</a><a href="community.csv">社区动态</a><a href="external.csv">外部来源</a><a href="embedded.csv">嵌入声明检查</a></details>
 <section class="bar">
-<div class="row"><div class="tools"><button id="events" class="on">漏洞情报</button> <button id="assets">组件版本</button><button id="recent">最新一期</button><button id="reserved">RESERVED</button><button id="nocve">无 CVE 公告</button><button id="issues">社区动态</button><button id="broad" aria-pressed="false">排除 Chromium 宽泛候选</button></div><small id="caption"></small></div>
+<div class="row"><div class="tools"><button id="events" class="on">漏洞情报</button> <button id="assets">组件版本</button><button id="recent">最新一期</button><button id="reserved">RESERVED</button><button id="nocve">无 CVE 公告</button><button id="issues">社区动态</button><button id="broad" aria-pressed="false">排除 Chromium 宽泛候选</button></div><small id="caption" role="status"></small></div>
 <div class="row"><input id="q" class="grow" placeholder="搜索 CVE、SA、组件、描述或版本" aria-label="关键词"><select id="branch" aria-label="维护分支"><option value="">全部维护分支及历史</option></select><select id="kind" aria-label="来源类别"></select><select id="level" aria-label="严重程度"></select><select id="priority" aria-label="行动优先级"><option value="">全部优先级</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select><select id="phase" aria-label="维护阶段"><option value="">全部维护阶段</option><option>主动</option><option>被动</option><option>已停维</option></select><button id="clear">重置</button></div>
 <div class="wrap"><table id="list"><thead></thead><tbody></tbody></table></div>
 <div class="row"><small id="page"></small><div><button id="prev">上一页</button> <button id="next">下一页</button></div></div>
@@ -88,6 +88,8 @@ function setup(asset=false,shortcut=''){
  for(const key of ['recent','reserved','nocve','issues'])$(key).className=quick===key?'on':'';
  $('list').className=asset?'asset':'';
  mode=asset; $('events').className=mode?'':'on';$('assets').className=mode?'on':'';
+ $('kind').setAttribute('aria-label',mode?'上游映射':'来源类别');
+ $('level').setAttribute('aria-label',mode?'版本状态':'严重程度');
  $('kind').innerHTML=mode?options('全部上游映射',s.channels):options('全部类别',s.kinds);
  $('level').innerHTML=mode?options('全部版本状态',['多条元数据','缺少版本']):options('全部等级',['致命','高危','中危','低危','未评级']);
  reset()
@@ -100,15 +102,21 @@ async function render(){
  $('tiles').innerHTML=cats.map(g=>'<button class="'+(!mode&&g===group?'on':'')+'">'+g+'<b>'+(s.groups[g]||0)+'</b></button>').join('');
  Array.from($('tiles').children).forEach((e,i)=>e.onclick=()=>{group=(group===cats[i]&&!mode)?'':cats[i];setup()});
  let q=$('q').value.trim().toLowerCase(),b=$('branch').value,k=$('kind').value,l=$('level').value;
- $('info').textContent=mode?'共 '+assets.length+' 条组件声明。未映射表示暂未建立上游规则，不能据此排除风险。选择行查看版本来源。':quick==='reserved'?'公告已列出编号，CVE ID 接口明确返回 RESERVED。预留状态不代表已发布 CVE 详情。':group==='内核初筛'?'按 Linux CNA 给出的引入版本和同系列修复边界推算。内核可能单独回合过补丁，命中数量不能当作未修复漏洞数。':'公告分支依据官方原文。上游初筛只表示声明版本符合上游规则，未检查回合补丁、编译配置和实际危害。再次点击选中分类可查看全部。';
+ $('info').textContent=mode?'共 '+s.inventory.entries+' 条组件声明。未映射表示暂未建立上游规则，不能据此排除风险。选择行查看版本来源。':quick==='reserved'?'公告已列出编号，CVE ID 接口明确返回 RESERVED。预留状态不代表已发布 CVE 详情。':group==='内核初筛'?'按 Linux CNA 给出的引入版本和同系列修复边界推算。内核可能单独回合过补丁，命中数量不能当作未修复漏洞数。':'公告分支依据官方原文。上游初筛只表示声明版本符合上游规则，未检查回合补丁、编译配置和实际危害。再次点击选中分类可查看全部。';
  const pr=$('priority').value,stage=$('phase').value;
  const filtered=$('broad').getAttribute('aria-pressed')==='true';
  const first=!mode && group==='维护分支公告' && !page && !quick && !q && !b && !k && !l && !pr && !stage && initial.length;
  let raw=initial;
  if(!first){
+  // Never expose rows or paging actions from a different filter while loading.
+  shown=[];
+  document.querySelector('#list thead').replaceChildren();
+  document.querySelector('#list tbody').replaceChildren();
+  $('page').textContent='';
+  $('prev').disabled=$('next').disabled=true;
   $('caption').textContent='正在读取分类数据…';
   try{raw=await loaded(mode?['组件']:group?[group]:cats)}catch(e){
-    if(turn===token){$('caption').textContent='未能加载分片，请完整解压后重试';document.body.dataset.ready='error'}return
+    if(turn===token){$('caption').textContent='未能加载分片，请检查文件是否完整，再点重置重试';document.body.dataset.ready='error'}return
   }
   if(turn!==token)return
  }
