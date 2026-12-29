@@ -500,8 +500,8 @@ def report(offline, channels, quick=False, inputs=None):
     if not offline:
         outside = {h["id"]: h for h in checks if h["result"] == "区间外" and h["id"] not in index}
         changes, first = dispatch(result, degraded=degraded, outside=outside)
-        message = "\n\n".join(changes) or ("已建立基线" if first else "本轮未发现需通知或本地记录的变化")
-        save(OUT / "changes.txt", scheduler.change_summary(message).encode("utf-8-sig"))
+        change_text = "\n\n".join(changes) or ("已建立基线" if first else "本轮未发现需通知或本地记录的变化")
+        save(OUT / "changes.txt", scheduler.change_summary(change_text).encode("utf-8-sig"))
         if changes:
             save(
                 BASE / "state" / "history" / (datetime.now().strftime("%Y%m%d-%H%M%S") + ".txt"),
