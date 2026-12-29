@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 
 import requests
 
+import sources
 from collect import CACHE, dump, fetch, get, issues, load, notices, parallel
 from feeds import CVE
 
@@ -95,6 +96,45 @@ def states(pages, offline, extra=()):
     ids += sorted(set(extra) - set(ids))
     parallel(lambda i: lookup(i, offline), ids)
     return {p.stem: load(p) for p in (CACHE / "cve").glob("CVE-*.json")}
+
+
+def upstream_states(records, offline, budget=12):
+    """Backfill missing public IDs without changing the official bulletin census."""
+    name = "CVE-upstream"
+    ttl = 2 * 86400
+    rows = []
+    for row in records:
+        if row["kind"] != "上游" or row["status"] or not CVE.fullmatch(row["id"]):
+            continue
+        if row["group"] == "已拒绝":
+            continue
+        url = "https://cveawg.mitre.org/api/cve-id/" + row["id"]
+        rows.append((sources.stamp(name, url), not row["possible"], url, row))
+    for stamp, _, url, row in sorted(rows, key=lambda item: item[:3]):
+        # Read every cached item. Only stale or missing IDs spend a request slot.
+        cached = offline or budget <= 0
+        if not offline and time.time() - stamp >= ttl:
+            if budget > 0:
+                budget -= 1
+            else:
+                sources.track(name, "deferred")
+                if not stamp:
+                    continue
+
+        def validate(reply, expected=row["id"]):
+            if not isinstance(reply, dict) or reply.get("cve_id") != expected:
+                raise ValueError("unexpected CVE ID")
+            if reply.get("state") not in ("PUBLISHED", "RESERVED", "REJECTED"):
+                raise ValueError("unexpected CVE state")
+            return reply["state"]
+
+        state = sources.resource(name, url, cached, ttl, "json", transform=validate)
+        if state in ("PUBLISHED", "RESERVED", "REJECTED"):
+            row["status"] = state
+            row["sources"].append("CVE Services")
+            row["links"].append(url)
+            if state == "REJECTED":
+                row["group"] = "已拒绝"
 
 
 def osv_pkg(p):

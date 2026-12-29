@@ -44,7 +44,7 @@ from screen import (
     official,
     prioritize,
 )
-from supplement import curlfeed, osv, states
+from supplement import curlfeed, osv, states, upstream_states
 
 
 def table(name, items, fields):
@@ -190,6 +190,7 @@ def report(offline, channels, quick=False, inputs=None):
     checks = list(evidence(inv, public, packages, upstream, cves))
     print("Evidence", len(checks), flush=True)
     result = merge(rows, checks, public, state, letters, cves, community, extra)
+    upstream_states(result, cached)
     phases = list(lifecycle(pages, policy, as_of))
     stages = {x["branch"]: x["stage"] for x in phases}
     index = {t["id"]: t for t in result}
@@ -486,7 +487,7 @@ def report(offline, channels, quick=False, inputs=None):
         for t in [r for r in candidates if r["group"] == group][:2]
     ]
     save(OUT / "preview.txt", "\n\n".join(message(t, "预览") for t in samples).encode("utf-8-sig"))
-    table("reserved", [t for t in result if t["status"] == "RESERVED"], fields)
+    table("reserved", [t for t in result if t["id"] in state and t["status"] == "RESERVED"], fields)
     table(
         "unmapped",
         [p for p in inv if p["channel"] == "未映射"],

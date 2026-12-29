@@ -85,6 +85,10 @@ def send(channel, text):
 
 
 def fingerprint(t):
+    # Filling a previously blank upstream state from the ID registry is metadata
+    # only. A reservation or rejection must still change the fingerprint.
+    if t.get("kind") == "上游" and t.get("status") == "PUBLISHED" and "CVE Services" in t.get("sources", []):
+        t = dict(t, status="")
     fields = [
         "group",
         "desc",

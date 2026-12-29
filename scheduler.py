@@ -28,6 +28,7 @@ def degraded_inputs():
         "recursive",
         "commits",
         "gitcode",
+        "CVE-upstream",
         "GHSA-detail",
         "GHSA-search",
         "OSCS",
