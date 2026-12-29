@@ -36,6 +36,10 @@ def connect(path=DB):
     CREATE TABLE IF NOT EXISTS channels(name TEXT PRIMARY KEY, baseline_at REAL, digest_day TEXT DEFAULT '');
     CREATE TABLE IF NOT EXISTS routing(channel TEXT, id TEXT, fingerprint TEXT,priority TEXT, sent INTEGER,
       PRIMARY KEY(channel,id));
+    -- A later digest or downgrade must not erase an acknowledged immediate alert.
+    CREATE TABLE IF NOT EXISTS open_alerts(channel TEXT, id TEXT, PRIMARY KEY(channel,id));
+    INSERT OR IGNORE INTO open_alerts SELECT channel,id FROM routing
+      WHERE sent=1 AND priority IN ('P0','P1');
     CREATE TABLE IF NOT EXISTS digest_queue(channel TEXT,id TEXT, added_at REAL,PRIMARY KEY(channel,id));
     """)
     return db

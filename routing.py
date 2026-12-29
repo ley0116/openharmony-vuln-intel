@@ -20,10 +20,7 @@ CHROME_BATCH = "Chromium/ArkWeb 上游批次预警"
 
 def corrections(db, current, checks, cves, nvd):
     """Only positive withdrawal evidence can retire an earlier immediate alert."""
-    sent = {
-        r[0]
-        for r in db.execute("SELECT DISTINCT id FROM routing WHERE sent=1 AND priority IN ('P0','P1')")
-    }
+    sent = {r[0] for r in db.execute("SELECT DISTINCT id FROM open_alerts")}
     absent = sent.difference(current)
     if not absent:
         return []
@@ -194,7 +191,9 @@ def plan(batches, channel):
     others = []
     browser = []
     for kind, t in batches:
-        if kind == "P0" and t["group"] == "维护分支公告":
+        if kind == "状态撤销":
+            result.append((kind, [t]))
+        elif kind == "P0" and t["group"] == "维护分支公告":
             months[t["date"][:7]].append(t)
         elif kind == "P1" and chromium_only(t):
             browser.append(t)
@@ -225,6 +224,7 @@ def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=
     today = now.date().isoformat()
     channel_state = db.execute("SELECT * FROM channels WHERE name=?", (channel,)).fetchone()
     earlier = {row["id"]: row for row in db.execute("SELECT * FROM routing WHERE channel=?", (channel,))}
+    alerted = {r[0] for r in db.execute("SELECT id FROM open_alerts WHERE channel=?", (channel,))}
     current = {x["id"]: x for x in records}
     prepared = {i: fingerprint(t) for i, t in current.items()}
 
@@ -235,6 +235,10 @@ def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=
             (channel, i, prepared[i], t["priority"], int(sent)),
         )
         db.execute("DELETE FROM digest_queue WHERE channel=? AND id=?", (channel, i))
+        if sent and t["priority"] in ("P0", "P1"):
+            db.execute("INSERT OR IGNORE INTO open_alerts VALUES(?,?)", (channel, i))
+        elif sent and t["priority"] == "P3":
+            db.execute("DELETE FROM open_alerts WHERE channel=? AND id=?", (channel, i))
 
     immediate = []
     with db:
@@ -253,9 +257,8 @@ def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=
                 immediate.append((t["priority"], t))
             elif (
                 t["priority"] == "P3"
-                and previous
-                and previous["sent"]
-                and previous["priority"] in ("P0", "P1")
+                and i in alerted
+                and t["group"] in ("已拒绝", "平台不适用")
             ):
                 immediate.append(("状态撤销", t))
             else:

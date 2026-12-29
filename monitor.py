@@ -146,6 +146,8 @@ def report(offline, channels, quick=False, inputs=None):
     month = max(pages)
     if quick and set(active) != set(load(OUT / "summary.json", {}).get("branches", {})):
         quick = False
+    if quick and load(scheduler.CHECK, {}).get("degraded"):
+        issues.append("本轮沿用降级数据，待完整采集后重新确认")
     cached = offline or quick
     print("SA", len(pages), month, active, flush=True)
     inv, scans, roots = assets.augment(inventory(cached), active, cached)
@@ -318,7 +320,7 @@ def report(offline, channels, quick=False, inputs=None):
         db = storage.connect()
         try:
             storage.observe(db, result, inv, fetched, screened)
-            corrections = routing.corrections(db, index, checks, cves, public) if channels else []
+            corrections = routing.corrections(db, index, checks, cves, public)
             for channel in dict.fromkeys(channels):
                 print(
                     channel,
@@ -530,7 +532,15 @@ def report(offline, channels, quick=False, inputs=None):
         sig = scheduler.signature(
             pages, english, letters, community, initial_events, meta.get("tag", "")
         )
-        dump(scheduler.CHECK, {"branches": active, "signature": sig})
+        dump(
+            scheduler.CHECK,
+            {
+                "branches": active,
+                "signature": sig,
+                "degraded": degraded,
+                "corrections": corrections,
+            },
+        )
         dump(
             OUT / "last_poll.json",
             {
