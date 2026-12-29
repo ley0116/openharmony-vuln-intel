@@ -294,6 +294,9 @@ def gather(offline, quick=False):
             item = load(path)
             if not valid_queued_event(item):
                 raise ValueError()
+            # Older queues used Unicode word boundaries for mixed-language titles.
+            if TOPIC.search(item["title"]):
+                item["topic"] = True
             events.append(item)
         except (ValueError, OSError):
             track("watchvuln", "failed", path.name)

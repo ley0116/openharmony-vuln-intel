@@ -5,6 +5,8 @@ from pathlib import Path
 from unittest.mock import patch
 
 import advisory_feeds as feeds
+import scheduler
+import sources
 
 
 class AdvisoryInputs(unittest.TestCase):
@@ -41,7 +43,8 @@ class AdvisoryInputs(unittest.TestCase):
             feeds.QUEUE.mkdir()
             (feeds.QUEUE / "1.json").write_text("{")
             (feeds.QUEUE / "2.json").write_text("{}")
-            e = feeds.event("watchvuln", "ID-01", "OpenHarmony", "https://example.org")
+            e = feeds.event("watchvuln", "ID-01", "OpenHarmony公告", "https://example.org")
+            e["topic"] = False
             (feeds.QUEUE / "3.json").write_text(json.dumps(e))
             inbox = feeds.BASE / "inbox"
             inbox.mkdir()
@@ -50,7 +53,9 @@ class AdvisoryInputs(unittest.TestCase):
                 return {"type": "watchvuln-vulninfo", "content": {"unique_key": "ID-02", "from": link}}
 
             (inbox / "batch.json").write_text(json.dumps([raw("https://["), raw("https://example.org")]))
-            self.assertEqual([r["key"] for r in feeds.gather(True)], ["ID-01", "ID-02"])
+            rows = feeds.gather(True)
+            self.assertEqual([r["key"] for r in rows], ["ID-01", "ID-02"])
+            self.assertTrue(rows[0]["topic"])
             for name in ("1.json", "2.json", "batch.json"):
                 track.assert_any_call("watchvuln", "failed", name)
 
@@ -73,3 +78,11 @@ class AdvisoryInputs(unittest.TestCase):
             self.assertEqual([r["key"] for r in feeds.gather(True)], ["CVE-2024-12345"])
             for name, url in (("Chrome", feeds.CHROME), ("OSCS", feeds.OSCS), ("GHSA", feeds.GH)):
                 track.assert_any_call(name, "failed", url)
+
+    def test_optional_import_failure_keeps_other_alerts_running(self):
+        with patch.object(sources, "stats", {}), patch.object(scheduler, "issues", []):
+            sources.track("watchvuln", "failed", "bad.json")
+            self.assertEqual(sources.stats["watchvuln"]["failed"], 1)
+            self.assertFalse(scheduler.degraded_inputs())
+            sources.track("primary", "failed")
+            self.assertTrue(scheduler.degraded_inputs())

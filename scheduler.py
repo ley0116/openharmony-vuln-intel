@@ -33,6 +33,7 @@ def degraded_inputs():
         "OSCS",
         "GHSA",
         "Chrome",
+        "watchvuln",
     }
     return bool(issues) or any(v["failed"] for k, v in sources.stats.items() if k not in optional)
 
