@@ -294,7 +294,7 @@ def evidence(inv, nvd, osv, curl, cves=None):
                 ):
                     considered = dict(rule, manual=False)
                 baseline = p.get("normalized", p["version"])
-                decision = check(baseline, considered, suffix)
+                decision = check(baseline, considered, suffix, cna=kind == "CNA")
                 # Never use a partial SDK or engine milestone as a full browser build.
                 if not baseline or (suffix == "skia" and p["version"].startswith("m")):
                     decision = None
