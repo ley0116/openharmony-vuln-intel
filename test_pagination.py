@@ -97,3 +97,33 @@ class GitCodePages(unittest.TestCase):
         self.assertEqual(load(self.archive)["since"][key], self.start)
         self.failed.clear()
         self.assertEqual(len(self.run_poll()), 31)
+
+    def test_repeated_failure_does_not_starve_the_rest_of_the_rotation(self):
+        roots = [{"repo": "third_party_" + letter} for letter in "abcdefghijkl"]
+        name = roots[0]["repo"]
+        key = "openharmony/" + name + "/issues"
+        dump(self.archive, {"cursor": 0, "since": {key: self.start}, "items": {}})
+        touched = set()
+        status = "failed"
+
+        def partial(source, url, *args, outcome):
+            repo = urlsplit(url).path.split("/")[-2]
+            touched.add(repo)
+            outcome.append(status if repo == name else "success")
+            return []
+
+        with patch.object(watch, "resource", partial):
+            watch.collect(roots, False, limit=2)
+            self.assertEqual(load(self.archive)["cursor"], 0)
+            status = "deferred"
+            watch.collect(roots, False, limit=2)
+            self.assertEqual(load(self.archive)["cursor"], 0)
+            status = "failed"
+            for _ in range(7):
+                watch.collect(roots, False, limit=2)
+            self.assertFalse({r["repo"] for r in roots} - touched)
+            self.assertEqual(load(self.archive)["since"][key], self.start)
+            status = "success"
+            for _ in range(8):
+                watch.collect(roots, False, limit=2)
+            self.assertNotEqual(load(self.archive)["since"][key], self.start)

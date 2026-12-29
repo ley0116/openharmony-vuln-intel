@@ -137,6 +137,7 @@ def collect(roots, offline, limit=4):
         return public_item(org, repo, kind, obj, True)
 
     incomplete = set()
+    deferred = set()
 
     # A missing entry denotes a new scope or an older one-page checkpoint.
     # A completed scope stores None. In-progress scopes keep the original
@@ -160,7 +161,10 @@ def collect(roots, offline, limit=4):
             status = []
             rows = resource("gitcode", url, False, 600, "json", 8, outcome=status)
             if status and status[0] in ("deferred", "failed"):
-                incomplete.add((org, repo))
+                if status[0] == "deferred":
+                    deferred.add((org, repo))
+                else:
+                    incomplete.add((org, repo))
                 return result
             if not isinstance(rows, list):
                 if status != ["absent"]:
@@ -198,8 +202,18 @@ def collect(roots, offline, limit=4):
     for entry in seeds + [x for group in groups for x in group]:
         if entry:
             data["items"][entry["id"]] = entry
-    completed = next((n for n, key in enumerate(selected) if key in incomplete), len(selected))
-    data["cursor"] = (data["cursor"] + completed) % max(1, len(repos))
+    # Retry a failed repository on the next turn. A persistent error must not
+    # pin rotation forever. Only successful scopes advance their own watermark.
+    advanced = 0
+    for key in selected:
+        if key in deferred:  # no attempt during provider cooldown
+            break
+        if key in incomplete and data.get("retry_repo") != "/".join(key):
+            data["retry_repo"] = "/".join(key)
+            break
+        data.pop("retry_repo", None)
+        advanced += 1
+    data["cursor"] = (data["cursor"] + advanced) % max(1, len(repos))
     data["repo_count"] = len(repos)
     dump(ARCHIVE, data)
     return list(data["items"].values())
