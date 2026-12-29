@@ -99,6 +99,15 @@ def webhook(port=8787, bind="127.0.0.1"):
         def do_POST(self):
             if not hmac.compare_digest(self.path.encode(), ("/watch/" + secret).encode()):
                 self.send_error(403)
+                # On Windows closing over unread POST bytes can reset a sent 403.
+                # Discard at most one bounded read. Never parse or queue this body.
+                try:
+                    size = int(self.headers.get("Content-Length", "0"))
+                    if 0 < size <= 131072:
+                        self.connection.settimeout(0.2)
+                        self.rfile.read1(size)
+                except (ValueError, OSError):
+                    pass
                 return
             try:
                 n = int(self.headers.get("Content-Length", "0"))

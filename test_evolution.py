@@ -354,6 +354,7 @@ class SourceTests(unittest.TestCase):
                     return session.post(url + key, json=value, timeout=3).status_code
 
                 self.assertEqual(post(event, "wrong"), 403)
+                self.assertFalse(list(Path(td).glob("*.json")))
                 self.assertEqual(post({"type": "other"}), 400)
                 self.assertEqual([post(event), post(event)], [204, 204])
                 files = list(Path(td).glob("*.json"))
