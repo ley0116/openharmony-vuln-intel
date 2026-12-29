@@ -2,9 +2,10 @@
 
 import hashlib
 import os
+import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import date
 
 import advisory_feeds
@@ -59,7 +60,7 @@ def signature(pages, english, mail, community, events, tag):
         tag,
         [(m, p["body"]) for m, p in sorted(pages.items())],
         sorted((x["id"], x["state"], x["title"], x["ref"], x["ids"], x["declared"]) for x in community),
-        [(x["link"], x["ids"]) for x in mail],
+        [(x["link"], x["ids"], x.get("title"), x.get("date")) for x in mail],
         [(x["month"], x["status"], x["only_en"]) for x in english],
         [
             (x["source"], x["key"], x["date"], x["title"], x["ids"], x["url"], x["own"], x["topic"])
@@ -70,10 +71,34 @@ def signature(pages, english, mail, community, events, tag):
     return hashlib.sha256(storage.pack(obj).encode()).hexdigest()
 
 
+def previous_poll():
+    """Reuse an export only if both local and HTTP dashboard views still exist."""
+    if not storage.DB.is_file() or not (OUT / "records.json").is_file():
+        return None
+    try:
+        prev = load(CHECK, {})
+        last = load(OUT / "last_poll.json", {})
+        summary = load(OUT / "summary.json", {})
+    except ValueError:
+        return None
+    if not isinstance(prev, dict) or not prev.get("signature") or not isinstance(prev.get("branches"), list):
+        return None
+    if not isinstance(summary, dict) or not summary or not isinstance(last, dict) or last.get("failed"):
+        return None
+    if "shards" in summary:
+        if not isinstance(summary["shards"], dict) or not (OUT / "index.html").is_file():
+            return None
+        for names in summary["shards"].values():
+            for stem in names:
+                if not all((OUT / (stem + ext)).is_file() for ext in (".json", ".js")):
+                    return None
+    return prev
+
+
 def fast(channels, report):
     start = time.time()
-    prev = load(CHECK, {})
-    if not prev or not storage.DB.exists() or not (OUT / "records.json").exists():
+    prev = previous_poll()
+    if not prev:
         return report(False, channels)
     sources.stats.clear()
     issues.clear()
@@ -131,6 +156,36 @@ def fast(channels, report):
         db.close()
 
 
+def record_failure(start, mode, exc):
+    # Never write exception text, request arguments or destination URLs to public files.
+    notice = f"本轮采集失败（{type(exc).__name__}），结果可能不完整，下轮将重新采集"
+    end = time.time()
+    info = {
+        "mode": mode, "time": sources.iso(end), "seconds": round(end - start, 3),
+        "failed": True, "warnings": [notice],
+    }
+    try:
+        dump(OUT / "last_poll.json", info)
+        save(OUT / "changes.txt", notice.encode("utf-8-sig"))
+    except OSError as err:
+        print(sources.iso(), type(err).__name__, "未能更新采集失败提示", flush=True)
+    try:
+        with closing(storage.connect()) as db:
+            storage.log_run(db, start, end, mode, {}, [notice])
+    except (OSError, sqlite3.Error) as err:
+        print(sources.iso(), type(err).__name__, "未能记录采集失败轮次", flush=True)
+
+
+def run_once(args, report, full):
+    start = time.time()
+    try:
+        return report(args.offline, args.send) if full else fast(args.send, report)
+    except Exception as exc:
+        if not args.offline:
+            record_failure(start, "full" if full else "fast", exc)
+        raise
+
+
 def loop(args, report):
     full_due = 0
     while True:
@@ -138,15 +193,14 @@ def loop(args, report):
         try:
             with single_writer():
                 full = not args.fast and (not args.watch or started >= full_due)
+                info = run_once(args, report, full)
                 if full:
-                    info = report(args.offline, args.send)
                     full_due = started + 6 * 3600
-                else:
-                    info = fast(args.send, report)
                 if not args.watch:
                     return int(bool(info["warnings"]))
         except Exception as exc:
             if not args.watch:
                 raise
+            full_due = 0
             print(sources.iso(), type(exc).__name__, "本轮异常，下轮重试", flush=True)
         time.sleep(max(1, args.watch * 60 - (time.monotonic() - started)))
