@@ -23,22 +23,32 @@ CVE = re.compile(r"(?<![A-Za-z0-9])CVE-\d{4}-\d{4,}(?![A-Za-z0-9])", re.IGNORECA
 
 
 def records(path):
-    # Release format is pretty printed. Verify total before accepting a changed feed.
+    # The annual mirror is pretty printed. Read the header separately so even
+    # a single-record file validates its declared count before the index changes.
     with lzma.open(path) as f:
-        buf = b""
+        head = f.read(2**20)
+        header, sep, buf = head.partition(b'"cve_items": [\n    {\n')
+        size = re.search(rb'"cve_count": (\d+)', header)
+        if not sep or not size:
+            raise ValueError("invalid NVD header")
+        expected = int(size[1])
         count = 0
-        while chunk := f.read(2**20):
-            parts = (buf + chunk).split(b"\n    },\n    {\n")
+        while True:
+            parts = buf.split(b"\n    },\n    {\n")
             buf = parts.pop()
             for part in parts:
-                if not count:
-                    header, part = part.split(b'"cve_items": [\n    {\n', 1)
-                    expected = int(re.search(rb'"cve_count": (\d+)', header)[1])
                 yield json.loads(b"{" + part + b"}")
                 count += 1
-        yield json.loads(b"{" + buf.rsplit(b"\n    }", 1)[0] + b"}")
-        if count + 1 != expected:
-            raise ValueError("unexpected record count")
+            chunk = f.read(2**20)
+            if not chunk:
+                break
+            buf += chunk
+        last, sep, tail = buf.rpartition(b"\n    }")
+        if not sep or not tail.lstrip().startswith(b"]") or count + 1 != expected:
+            raise ValueError("incomplete NVD archive")
+        # Also validate the outer object, without decoding all rows at once.
+        json.loads(header + b'"cve_items": [' + tail)
+        yield json.loads(b"{" + last + b"}")
 
 
 def platform_scope(values):
@@ -144,17 +154,33 @@ def compact(v):
     }
 
 
+def annual_files(body):
+    obj = json.loads(body)
+    if not isinstance(obj, dict) or not isinstance(obj.get("assets"), list):
+        return []
+    return [
+        a
+        for a in obj["assets"]
+        if isinstance(a, dict) and re.fullmatch(r"CVE-\d{4}\.json\.xz", str(a.get("name")))
+    ]
+
+
 def nvd(ids, offline):
-    release = fetch("nvd/release.json", [API], 3600, offline, lambda b: b'"assets"' in b)
-    if not release:
-        return {}, {}
-    assets = json.loads(release["body"])["assets"]
+    release = fetch("nvd/release.json", [API], 3600, offline, lambda b: bool(annual_files(b)))
+    try:
+        assets = annual_files(release["body"])
+    except (ValueError, KeyError, TypeError):
+        assets = []
+    if not assets:
+        issues.append("NVD 发布清单缺失或异常，沿用本地年度索引")
     out = {}
     versions = {}
     # Offline replays follow the archived release, regardless of the host clock.
     last_year = date.today().year
     if offline:
         years = [int(m[1]) for a in assets if (m := re.fullmatch(r"CVE-(\d{4})\.json\.xz", a["name"]))]
+        if not years:
+            years = [int(p.stem) for p in (CACHE / "nvd").glob("20??.json") if p.stem.isdigit()]
         if years:
             last_year = max(years)
     for yr in range(2015, last_year + 1):
@@ -162,9 +188,24 @@ def nvd(ids, offline):
         entry = next((a for a in assets if a["name"] == name), None)
         index = CACHE / "nvd" / f"{yr}.json"
         source = CACHE / "nvd" / name
-        data = load(index, {})
+        try:
+            data = load(index, {})
+            if not isinstance(data, dict) or (
+                data
+                and (
+                    not isinstance(data.get("items"), dict)
+                    or not all(k in data for k in ("count", "url", "stamp"))
+                )
+            ):
+                raise ValueError("invalid NVD index")
+        except ValueError:
+            data = {}
+            issues.append(f"NVD {yr} 年度索引损坏")
         if not entry:
-            issues.append(f"NVD {yr} 无年度包")
+            if assets:
+                issues.append(f"NVD {yr} 无年度包")
+        elif not re.fullmatch(r"sha256:[0-9a-f]{64}", str(entry.get("digest"))):
+            issues.append(f"NVD {yr} 缺少有效摘要，跳过更新")
         else:
             # Refresh enrichment with the next mirrored release. A new hourly CVE
             # cannot change a previously published NVD archive.
@@ -193,18 +234,30 @@ def nvd(ids, offline):
                     items = {}
                     print("Index", name, flush=True)
                     for count, v in enumerate(records(source), 1):
+                        if not isinstance(v, dict) or not CVE.fullmatch(str(v.get("id"))):
+                            raise ValueError("invalid NVD record")
                         c = compact(v)
                         if c["own"] or c["rules"] or v["id"] in ids:
                             items[v["id"]] = c
-                    data = {
+                    updated = {
                         "items": items,
                         "count": count,
                         "key": digest + sig,
                         "url": entry["browser_download_url"],
                         "stamp": entry["updated_at"],
                     }
-                    dump(index, data)
-                except (OSError, ValueError, KeyError, lzma.LZMAError, requests.RequestException) as e:
+                    dump(index, updated)
+                    data = updated
+                except (
+                    OSError,
+                    EOFError,
+                    ValueError,
+                    KeyError,
+                    AttributeError,
+                    TypeError,
+                    lzma.LZMAError,
+                    requests.RequestException,
+                ) as e:
                     issues.append(
                         f"NVD {yr} 更新失败 {type(e).__name__} "
                         + ("沿用旧索引" if data else "无可用索引")
