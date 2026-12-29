@@ -559,6 +559,8 @@ def main():
     if args.serve:
         if args.watch is not None or args.send or args.offline or args.fast:
             parser.error("看板服务需单独启动")
+        if not (OUT / "index.html").is_file():
+            parser.error("缺少 output/index.html。请先运行 python -X utf8 monitor.py 或解压完整发布包")
         return dashboard.serve(args.port)
     if args.fast and (args.watch is not None or args.offline):
         parser.error("快流单次命令不可与轮询或离线模式同时使用")
@@ -570,7 +572,12 @@ def main():
         required = ["OH_FEISHU_URL"] if ch == "feishu" else ["OH_ONEBOT_URL", "OH_QQ_GROUP"]
         if not all(os.getenv(k) for k in required):
             parser.error("缺少环境变量 " + ",".join(required))
-    return scheduler.loop(args, report)
+    try:
+        return scheduler.loop(args, report)
+    except RuntimeError as exc:
+        if not args.offline:
+            raise
+        parser.error(f"离线复算失败，{exc}。请检查发布包的 cache 目录，或先运行 python -X utf8 monitor.py")
 
 
 if __name__ == "__main__":

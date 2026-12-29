@@ -1,12 +1,14 @@
 # OpenHarmony 漏洞情报使用说明 · v2.1
 
-[交互看板](output/index.html) · [系统设计与演进验收](系统设计与演进验收报告.md) · [预警卡片演示](演示/预警卡片.html) · [首轮调研](调研与首轮验证报告.md) · [增量对照](增量核验.md)
+[下载含看板的 v2.1 发布包](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.1) · [系统设计与演进验收](系统设计与演进验收报告.md) · [预警卡片演示](演示/预警卡片.html) · [首轮调研](调研与首轮验证报告.md) · [增量对照](增量核验.md)
 
 这个项目面向负责跟踪 OpenHarmony 社区公开安全动态的同学和维护人员。它把官方公告、公开邮件、CVE 状态、上游漏洞记录与分支组件版本整理到一起。所有“初筛”结果都需要再核对补丁和实际构建情况。课题本阶段到版本筛选与消息通知为止。
 
 ## 1　先看结果
 
-解压完整目录，直接用浏览器打开 [output/index.html](output/index.html)。本地搜索、筛选和详情无需 Python 或联网。保留 `output/data` 下的 JSON 和 JS 分片。表格下载依赖同级文件，外部来源链接需要联网。浏览器限制本地脚本时，双击 `启动看板.cmd` 后访问 [本机看板](http://127.0.0.1:8765/)。
+**查看已有结果**　从 [v2.1 发布页](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.1) 下载附件 `OpenHarmony.zip`。Git 克隆和 GitHub 自动生成的 Source code 压缩包均不含 `cache`、`output` 和 `snapshot`。
+
+解压完整发布包，直接用浏览器打开 `output/index.html`。本地搜索、筛选和详情无需 Python 或联网。保留 `output/data` 下的 JSON 和 JS 分片。表格下载依赖同级文件，外部来源链接需要联网。浏览器限制本地脚本时，双击 `启动看板.cmd` 后访问 [本机看板](http://127.0.0.1:8765/)。
 
 1. 选择“最新一期”，查看官方公告的自身和第三方记录。点一行可看公告、CVE 状态和修复链接。
 2. 选择“RESERVED”或“无 CVE 公告”，查看只依靠公开 CVE 详情可能遗漏的记录。
@@ -18,7 +20,21 @@
 
 ## 2　更新、离线复算与持续采集
 
-需要 Python 3.11 或更新版本，实测 Python 3.13.4 和 requests 2.34.2。以下命令在本目录的 PowerShell 中执行。依赖已安装时跳过第一条。
+需要 Python 3.11 或更新版本，实测 Python 3.13.4 和 requests 2.34.2。以下命令在项目根目录的 PowerShell 中执行。依赖已安装时跳过安装步骤。
+
+**从源码首次运行**　先安装依赖并联网建立基线。CVE List 首次下载约 700 MB。跳过此步会缺少这一路数据，普通更新只会提示基线缺失。看到更新告警时，请先查看 `output/summary.json` 中的 `warnings` 和数据源状态。
+
+```powershell
+python -m pip install -r requirements.txt
+python -X utf8 cvelist.py --bootstrap
+python -X utf8 monitor.py
+python -X utf8 verify.py
+python -X utf8 monitor.py --serve
+```
+
+启动服务后访问 [本机看板](http://127.0.0.1:8765/)，按 Ctrl+C 停止。`--serve` 只展示已有文件。持续更新需另行启动下表中的轮询命令。
+
+**复现发布包快照**　使用完整发布包，或在新的源码副本中复制发布包内的 `cache` 和 `output/summary.json` 到对应位置。后者用于固定快照日期。保留待测源码，避免覆盖已有工作目录或运行状态。
 
 ```powershell
 python -m pip install -r requirements.txt
@@ -131,6 +147,8 @@ python -X utf8 replay.py
 
 `monitor.py` 负责主流程，`scheduler.py` 负责轮询、输入变化与单写锁。`collect.py`、`assets.py`、`chromium_inventory.py` 处理资产。`feeds.py`、`cvelist.py`、`supplement.py`、`bulletins.py`、`gitcode_watch.py`、`advisory_feeds.py` 负责采集。`versions.py` 和 `screen.py` 负责初筛。`storage.py`、`routing.py` 与 `notify.py` 负责记账和通知。`sbom.py` 输出清单，`dashboard.html` 是模板，使用时打开 [output/index.html](output/index.html)。
 
-课堂演示优先运行 `demo.py` 查看新版路由。`replay.py` 另行保留首轮与次日差异的四轮历史回放。两者都不访问群机器人。编辑 Markdown 后，可选执行 `python -m pip install Markdown` 和 `python -X utf8 docs/build.py` 重建四份阅读页面。发布包的哈希可用 `Get-FileHash -Algorithm SHA256 -LiteralPath .\OpenHarmony漏洞情报_可复现版.zip` 与同名 `.sha256` 对照。
+课堂演示优先运行 `demo.py` 查看新版路由。`replay.py` 另行保留首轮与次日差异的四轮历史回放。两者都不访问群机器人。编辑 Markdown 后，可选执行 `python -m pip install Markdown` 和 `python -X utf8 docs/build.py` 重建四份阅读页面。
+
+GitHub v2.1 附件 `OpenHarmony.zip` 的 SHA-256 为 `11eb1ba24633e1716cee140b8183febce5bc0c2d366990317d54e26684e807f5`。在下载目录运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\OpenHarmony.zip` 对照。仓库中的 `OpenHarmony漏洞情报_可复现版.zip.sha256` 列出了另一个文件名和摘要，仅适用于其对应的压缩包。
 
 公开数据受各来源的许可及使用条款约束。This product uses data from the NVD API but is not endorsed or certified by the NVD.

@@ -155,4 +155,6 @@ def audit():
 if __name__ == "__main__":
     if not __debug__:
         raise RuntimeError("Run without -O to enable assertions")
+    if not all((OUT / name).is_file() for name in ("summary.json", "records.json")):
+        raise SystemExit("缺少 output/summary.json 或 records.json。请先运行 monitor.py 或解压完整发布包")
     audit()
