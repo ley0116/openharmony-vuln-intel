@@ -157,6 +157,9 @@ def report(offline, channels, quick=False, inputs=None):
         english = bulletins.bilingual(pages, offline, quick)
         community = gitcode_watch.collect(roots, offline, limit=3 if quick else 6)
         events = advisory_feeds.gather(offline, quick)
+    # Compare the same raw inputs as the fast poll, before reconciling mail IDs.
+    raw_letters = letters
+    letters = bulletins.align_mail(raw_letters, rows)
     initial_events = events.copy()
     for row in english:
         for code in row["only_en"]:
@@ -528,7 +531,7 @@ def report(offline, channels, quick=False, inputs=None):
         finally:
             db.close()
         sig = scheduler.signature(
-            pages, english, letters, community, initial_events, meta.get("tag", "")
+            pages, english, raw_letters, community, initial_events, meta.get("tag", "")
         )
         dump(scheduler.CHECK, {"branches": active, "signature": sig})
         dump(
