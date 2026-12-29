@@ -375,6 +375,15 @@ def evidence(inv, nvd, osv, curl, cves=None):
         if skey in seen:
             continue
         seen.add(skey)
+        # Preserve both the exact OSV label and any fuzzy label above. OSV can
+        # confirm the version without expressing the CNA's platform constraint.
+        if not review:
+            product = repo_key(p)
+            rules = [r[3] for r in cves.get(i, {}).get("rules", []) if r[0] == product and r[2] == "CNA"]
+            if rules and all(r.get("excluded") and r.get("platforms") for r in rules):
+                platforms = sorted({str(x) for r in rules for x in r["platforms"]})
+                review = True
+                extra = " 版本匹配，但 CVE List 仅列出其他平台，需复核 " + ", ".join(platforms)
         yield hit(
             i,
             p,
