@@ -75,8 +75,8 @@ class DeliveryState(unittest.TestCase):
         self.assertEqual(self.send(corrections), 1)
         self.assertEqual(self.send(corrections), 0)
 
-    def fast(self, rows, **state):
-        signature = scheduler.signature({}, [], [], [], [], "tag")
+    def fast(self, rows, tag="tag", index=True, report=None, **state):
+        signature = scheduler.signature({}, [], [], [], [], tag)
         check = self.root / "poll.json"
         collect.dump(check, {"signature": signature, "branches": [], **state})
         collect.dump(self.root / "records.json", rows)
@@ -92,13 +92,14 @@ class DeliveryState(unittest.TestCase):
             patch.object(scheduler.bulletins, "bilingual", return_value=[]),
             patch.object(scheduler.gitcode_watch, "collect", return_value=[]),
             patch.object(scheduler.advisory_feeds, "gather", return_value=[]),
+            patch.object(scheduler.cvelist, "INDEX", self.path if index else self.root / "missing"),
             patch.object(scheduler.cvelist, "metadata", return_value={"tag_name": "tag"}),
             patch.object(notify, "send", self.sender),
             patch("dashboard.render"),
             patch("reporting.export_delivery"),
             patch("builtins.print"),
         ):
-            scheduler.fast(["feishu"], None)
+            return scheduler.fast(["feishu"], report)
 
     def test_fast_poll_retries_an_absent_rejection_once(self):
         self.sender.side_effect = TimeoutError()
@@ -118,3 +119,14 @@ class DeliveryState(unittest.TestCase):
         self.sender.assert_not_called()
         self.assertEqual(self.send([item]), 1)
         self.assertEqual(self.send([item]), 0)
+
+    def test_missing_cve_baseline_does_not_force_repeated_full_work(self):
+        report = Mock()
+        for _ in range(2):
+            info = self.fast([self.item], tag="", index=False, report=report)
+            self.assertFalse(info["changed"])
+            self.assertTrue(any("--bootstrap" in msg for msg in info["warnings"]))
+        report.assert_not_called()
+        self.fast([self.item], tag="", index=True, report=report)
+        report.assert_called_once()
+        self.sender.assert_not_called()
