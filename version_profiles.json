@@ -1,0 +1,7 @@
+{
+  "openssl": {"letters": "abcdefghijklmnopqrstuvw", "series": "1.1.1"},
+  "libcoap": {"letters": "ab", "series": "4.3.5"},
+  "FatFs": {"letters": "abcdefghijklmnopqrstuvwxyz","prefix": "R"},
+  "tzdata": {"letters": "abcdefghijklmnopqrstuvwxyz"},
+  "mksh": {"letters": "abcdefghijklmnopqrstuvwxyz","prefix": "R"}
+}

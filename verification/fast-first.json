@@ -1,0 +1,82 @@
+{
+  "mode": "fast",
+  "time": "2026-12-29T05:53:02+00:00",
+  "seconds": 4.19,
+  "changed": false,
+  "tag": "cve_2026-12-29_0500Z",
+  "sources": {
+    "GHSA": {
+      "requests": 0,
+      "success": 0,
+      "cached": 1,
+      "absent": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "Chrome": {
+      "requests": 0,
+      "success": 0,
+      "cached": 1,
+      "absent": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "gitcode": {
+      "requests": 5,
+      "success": 0,
+      "cached": 14,
+      "absent": 4,
+      "failed": 7,
+      "errors": [
+        "https://api.gitcode.com/api/v5/repos/openharmony/hiviewdfx_hilog/issues?state=all&per_page=30&page=1&sort=updated&direction=desc&since=2026-12-29T05%3A35%3A04Z",
+        "https://api.gitcode.com/api/v5/repos/openharmony/communication_netmanager_ext/issues?state=all&per_page=30&page=1&sort=updated&direction=desc",
+        "https://api.gitcode.com/api/v5/repos/openharmony/communication_netmanager_ext/pulls?state=all&per_page=30&page=1&sort=updated&direction=desc",
+        "https://api.gitcode.com/api/v5/repos/openharmony/third_party_curl/issues?state=all&per_page=30&page=1&sort=updated&direction=desc&since=2026-12-29T05%3A35%3A04Z",
+        "https://api.gitcode.com/api/v5/repos/openharmony/third_party_ffmpeg/issues?state=all&per_page=30&page=1&sort=updated&direction=desc&since=2026-12-29T05%3A35%3A04Z"
+      ]
+    },
+    "hyperkitty": {
+      "requests": 0,
+      "success": 0,
+      "cached": 57,
+      "absent": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "OSCS": {
+      "requests": 0,
+      "success": 0,
+      "cached": 1,
+      "absent": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "AVD": {
+      "requests": 0,
+      "success": 0,
+      "cached": 1,
+      "absent": 0,
+      "failed": 1,
+      "errors": [
+        "https://avd.aliyun.com/high-risk/list?page=1"
+      ]
+    },
+    "mailtext": {
+      "requests": 0,
+      "success": 0,
+      "cached": 52,
+      "absent": 0,
+      "failed": 0,
+      "errors": []
+    },
+    "english": {
+      "requests": 0,
+      "success": 0,
+      "cached": 60,
+      "absent": 0,
+      "failed": 0,
+      "errors": []
+    }
+  },
+  "warnings": []
+}

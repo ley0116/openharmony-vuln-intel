@@ -1,0 +1,482 @@
+{
+ "google:benchmark": {
+  "repo": "third_party_benchmark",
+  "source": "https://raw.gitcode.com/openharmony/third_party_benchmark/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/google/benchmark/releases/tag/v1.8.3"
+ },
+ "axboe:liburing": {
+  "repo": "third_party_liburing",
+  "source": "https://raw.gitcode.com/openharmony/third_party_liburing/raw/OpenHarmony-6.0-Release/README.OpenSource",
+  "upstream": "https://github.com/axboe/liburing"
+ },
+ "google:googletest": {
+  "repo": "third_party_googletest",
+  "source": "https://raw.gitcode.com/openharmony/third_party_googletest/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/google/googletest/archive/refs/tags/v1.13.0.tar.gz"
+ },
+ "linux-test-project:ltp": {
+  "repo": "third_party_ltp",
+  "source": "https://raw.gitcode.com/openharmony/third_party_ltp/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/linux-test-project/ltp"
+ },
+ "arm-software:optimized-routines": {
+  "repo": "third_party_optimized_routines",
+  "source": "https://raw.gitcode.com/openharmony/third_party_optimized_routines/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/ARM-software/optimized-routines"
+ },
+ "waywardgeek:sonic": {
+  "repo": "third_party_sonic",
+  "source": "https://raw.gitcode.com/openharmony/third_party_sonic/raw/OpenHarmony-6.1-LTS/README.OpenSource",
+  "upstream": "https://github.com/waywardgeek/sonic"
+ },
+ "throwtheswitch:unity": {
+  "repo": "third_party_unity",
+  "source": "https://raw.gitcode.com/openharmony/third_party_unity/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/ThrowTheSwitch/Unity/tree/v2.6.0"
+ },
+ "eggert:tz": {
+  "repo": "third_party_tzdata",
+  "source": "https://raw.gitcode.com/openharmony/third_party_tzdata/raw/OpenHarmony-6.0-Release/README.OpenSource",
+  "upstream": "https://github.com/eggert/tz"
+ },
+ "apache:weex-loader": {
+  "repo": "third_party_weex-loader",
+  "source": "https://raw.gitcode.com/openharmony/third_party_weex-loader/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/apache/weex-loader.git"
+ },
+ "glfw:glfw": {
+  "repo": "third_party_glfw",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_glfw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/glfw/glfw"
+ },
+ "nlohmann:json": {
+  "repo": "third_party_json",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_json/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/nlohmann/json"
+ },
+ "open-source-parsers:jsoncpp": {
+  "repo": "third_party_jsoncpp",
+  "source": "https://raw.gitcode.com/openharmony/third_party_jsoncpp/raw/OpenHarmony-6.0-Release/README.OpenSource",
+  "upstream": "https://github.com/open-source-parsers/jsoncpp/-/archive/resf/tags/1.9.6.zip"
+ },
+ "mesa:drm": {
+  "repo": "third_party_libdrm",
+  "source": "https://raw.gitcode.com/openharmony/third_party_libdrm/raw/OpenHarmony-7.0-Release/README.OpenSource",
+  "upstream": "https://gitlab.freedesktop.org/mesa/drm.git"
+ },
+ "libevdev:libevdev": {
+  "repo": "third_party_libevdev",
+  "source": "https://raw.gitcode.com/openharmony/third_party_libevdev/raw/OpenHarmony-6.0-Release/README.OpenSource",
+  "upstream": "https://gitlab.freedesktop.org/libevdev/libevdev"
+ },
+ "google:libphonenumber": {
+  "repo": "third_party_libphonenumber",
+  "source": "https://raw.gitcode.com/openharmony/third_party_libphonenumber/raw/OpenHarmony-6.0-Release/README.OpenSource",
+  "upstream": "https://github.com/google/libphonenumber.git"
+ },
+ "libunwind:libunwind": {
+  "repo": "third_party_libunwind",
+  "source": "https://raw.gitcode.com/openharmony/third_party_libunwind/raw/OpenHarmony-6.0-Release/README.OpenSource",
+  "upstream": "https://github.com/libunwind/libunwind.git"
+ },
+ "google:re2": {
+  "repo": "third_party_re2",
+  "source": "https://raw.gitcode.com/openharmony/third_party_re2/raw/OpenHarmony-6.0-Release/README.OpenSource",
+  "upstream": "https://github.com/google/re2"
+ },
+ "gpuopen-librariesandsdks:vulkanmemoryallocator": {
+  "repo": "third_party_vma",
+  "source": "https://raw.gitcode.com/openharmony/third_party_vma/raw/OpenHarmony-7.0-Release/README.OpenSource",
+  "upstream": "https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator"
+ },
+ "khronosgroup:egl-registry": {
+  "repo": "third_party_egl",
+  "source": "https://raw.gitcode.com/openharmony/third_party_egl/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KhronosGroup/EGL-Registry.git"
+ },
+ "khronosgroup:opengl-registry": {
+  "repo": "third_party_opengles",
+  "source": "https://raw.gitcode.com/openharmony/third_party_opengles/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KhronosGroup/OpenGL-Registry.git"
+ },
+ "yaml:pyyaml": {
+  "repo": "third_party_pyyaml",
+  "source": "https://raw.gitcode.com/openharmony/third_party_pyyaml/raw/OpenHarmony-6.0-Release/README.OpenSource",
+  "upstream": "https://github.com/yaml/pyyaml"
+ },
+ "khronosgroup:opensl-es-registry": {
+  "repo": "third_party_opensles",
+  "source": "https://raw.gitcode.com/openharmony/third_party_opensles/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KhronosGroup/OpenSL-ES-Registry.git"
+ },
+ "thom311:libnl": {
+  "repo": "third_party_libnl",
+  "source": "https://raw.gitcode.com/openharmony/third_party_libnl/raw/OpenHarmony-6.0-Release/README.OpenSource",
+  "upstream": "https://github.com/thom311/libnl/archive/refs/tags/libnl3_11_0.tar.gz"
+ },
+ "khronosgroup:openmax-il-registry": {
+  "repo": "third_party_openmax",
+  "source": "https://raw.gitcode.com/openharmony/third_party_openmax/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KhronosGroup/OpenMAX-IL-Registry/tree/main/api/1.1.2"
+ },
+ "microsoft:typescript": {
+  "repo": "third_party_typescript",
+  "source": "https://raw.gitcode.com/openharmony/third_party_typescript/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/Microsoft/TypeScript.git"
+ },
+ "arm-software:astc-encoder": {
+  "repo": "third_party_astc-encoder",
+  "source": "https://raw.gitcode.com/openharmony/third_party_astc-encoder/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/ARM-software/astc-encoder.git"
+ },
+ "google:flatbuffers": {
+  "repo": "third_party_flatbuffers",
+  "source": "https://raw.gitcode.com/openharmony/third_party_flatbuffers/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/google/flatbuffers/archive/refs/tags/v24.3.25.tar.gz"
+ },
+ "alsa-project:alsa-utils": {
+  "repo": "third_party_alsa-utils",
+  "source": "https://raw.gitcode.com/openharmony/third_party_alsa-utils/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/alsa-project/alsa-utils"
+ },
+ "khronosgroup:opencl-headers": {
+  "repo": "third_party_opencl-headers",
+  "source": "https://raw.gitcode.com/openharmony/third_party_opencl-headers/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KhronosGroup/OpenCL-Headers/archive/v2022.05.18.tar.gz"
+ },
+ "khronosgroup:vulkan-headers": {
+  "repo": "third_party_vulkan-headers",
+  "source": "https://raw.gitcode.com/openharmony/third_party_vulkan-headers/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KhronosGroup/Vulkan-Headers.git"
+ },
+ "khronosgroup:vk-gl-cts": {
+  "repo": "third_party_vk-gl-cts",
+  "source": "https://raw.gitcode.com/openharmony/third_party_vk-gl-cts/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KhronosGroup/VK-GL-CTS"
+ },
+ "khronosgroup:spirv-tools": {
+  "repo": "third_party_spirv-tools",
+  "source": "https://raw.gitcode.com/openharmony/third_party_spirv-tools/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KhronosGroup/SPIRV-Tools.git"
+ },
+ "khronosgroup:spirv-headers": {
+  "repo": "third_party_spirv-headers",
+  "source": "https://raw.gitcode.com/openharmony/third_party_spirv-headers/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KhronosGroup/SPIRV-Headers.git"
+ },
+ "khronosgroup:vulkan-loader": {
+  "repo": "third_party_vulkan-loader",
+  "source": "https://raw.gitcode.com/openharmony/third_party_vulkan-loader/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KhronosGroup/Vulkan-Loader.git"
+ },
+ "serde-rs:serde": {
+  "repo": "third_party_rust_serde",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_serde/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/serde-rs/serde"
+ },
+ "sfackler:foreign-types": {
+  "repo": "third_party_rust_foreign-types",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_foreign-types/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/sfackler/foreign-types"
+ },
+ "burntsushi:aho-corasick": {
+  "repo": "third_party_rust_aho-corasick",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_aho-corasick/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/BurntSushi/aho-corasick"
+ },
+ "softprops:atty": {
+  "repo": "third_party_rust_atty",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_atty/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/softprops/atty"
+ },
+ "cuviper:autocfg": {
+  "repo": "third_party_rust_autocfg",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_autocfg/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/cuviper/autocfg"
+ },
+ "rust-lang:rust-bindgen": {
+  "repo": "third_party_rust_bindgen",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_bindgen/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-lang/rust-bindgen"
+ },
+ "bitflags:bitflags": {
+  "repo": "third_party_rust_bitflags",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_bitflags/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/bitflags/bitflags"
+ },
+ "jethrogb:rust-cexpr": {
+  "repo": "third_party_rust_rust-cexpr",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_rust-cexpr/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/jethrogb/rust-cexpr"
+ },
+ "rust-lang:cfg-if": {
+  "repo": "third_party_rust_cfg-if",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_cfg-if/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-lang/cfg-if"
+ },
+ "kylemayes:clang-sys": {
+  "repo": "third_party_rust_clang-sys",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_clang-sys/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/KyleMayes/clang-sys"
+ },
+ "clap-rs:clap": {
+  "repo": "third_party_rust_clap",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_clap/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/clap-rs/clap"
+ },
+ "brendanzab:codespan": {
+  "repo": "third_party_rust_codespan",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_codespan/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/brendanzab/codespan"
+ },
+ "dtolnay:cxx": {
+  "repo": "third_party_rust_cxx",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_cxx/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/dtolnay/cxx"
+ },
+ "bluss:either": {
+  "repo": "third_party_rust_either",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_either/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/bluss/either"
+ },
+ "rust-cli:env_logger": {
+  "repo": "third_party_rust_env_logger",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_env_logger/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-cli/env_logger"
+ },
+ "rust-lang:glob": {
+  "repo": "third_party_rust_glob",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_glob/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-lang/glob"
+ },
+ "withoutboats:heck": {
+  "repo": "third_party_rust_heck",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_heck/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/withoutboats/heck"
+ },
+ "tailhook:humantime": {
+  "repo": "third_party_rust_humantime",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_humantime/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/tailhook/humantime"
+ },
+ "sunfishcode:io-lifetimes": {
+  "repo": "third_party_rust_io-lifetimes",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_io-lifetimes/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/sunfishcode/io-lifetimes"
+ },
+ "sunfishcode:is-terminal": {
+  "repo": "third_party_rust_is-terminal",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_is-terminal/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/sunfishcode/is-terminal"
+ },
+ "indiv0:lazycell": {
+  "repo": "third_party_rust_lazycell",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_lazycell/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/indiv0/lazycell"
+ },
+ "rust-lang-nursery:lazy-static.rs": {
+  "repo": "third_party_rust_lazy-static.rs",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_lazy-static.rs/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-lang-nursery/lazy-static.rs"
+ },
+ "rust-lang:libc": {
+  "repo": "third_party_rust_libc",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_libc/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-lang/libc"
+ },
+ "nagisa:rust_libloading": {
+  "repo": "third_party_rust_libloading",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_libloading/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/nagisa/rust_libloading"
+ },
+ "dtolnay:link-cplusplus": {
+  "repo": "third_party_rust_link-cplusplus",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_link-cplusplus/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/dtolnay/link-cplusplus"
+ },
+ "sunfishcode:linux-raw-sys": {
+  "repo": "third_party_rust_linux-raw-sys",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_linux-raw-sys/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/sunfishcode/linux-raw-sys"
+ },
+ "rust-lang:log": {
+  "repo": "third_party_rust_log",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_log/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-lang/log"
+ },
+ "burntsushi:memchr": {
+  "repo": "third_party_rust_memchr",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_memchr/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/BurntSushi/memchr"
+ },
+ "gilnaa:memoffset": {
+  "repo": "third_party_rust_memoffset",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_memoffset/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/Gilnaa/memoffset"
+ },
+ "alexhuszagh:minimal-lexical": {
+  "repo": "third_party_rust_minimal-lexical",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_minimal-lexical/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/Alexhuszagh/minimal-lexical"
+ },
+ "nix-rust:nix": {
+  "repo": "third_party_rust_nix",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_nix/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/nix-rust/nix"
+ },
+ "rust-bakery:nom": {
+  "repo": "third_party_rust_nom",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_nom/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-bakery/nom"
+ },
+ "matklad:once_cell": {
+  "repo": "third_party_rust_once_cell",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_once_cell/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/matklad/once_cell"
+ },
+ "dylni:os_str_bytes": {
+  "repo": "third_party_rust_os_str_bytes",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_os_str_bytes/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/dylni/os_str_bytes"
+ },
+ "fitzgen:peeking_take_while": {
+  "repo": "third_party_rust_peeking_take_while",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_peeking_take_while/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/fitzgen/peeking_take_while"
+ },
+ "rust-lang:pin-utils": {
+  "repo": "third_party_rust_pin-utils",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_pin-utils/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-lang/pin-utils"
+ },
+ "dtolnay:proc-macro2": {
+  "repo": "third_party_rust_proc-macro2",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_proc-macro2/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/dtolnay/proc-macro2"
+ },
+ "creepyskeleton:proc-macro-error": {
+  "repo": "third_party_rust_proc-macro-error",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_proc-macro-error/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://gitlab.com/CreepySkeleton/proc-macro-error"
+ },
+ "dtolnay:quote": {
+  "repo": "third_party_rust_quote",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_quote/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/dtolnay/quote"
+ },
+ "rust-lang:regex": {
+  "repo": "third_party_rust_regex",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_regex/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-lang/regex"
+ },
+ "rust-lang:rustc-hash": {
+  "repo": "third_party_rust_rustc-hash",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_rustc-hash/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/rust-lang/rustc-hash"
+ },
+ "bytecodealliance:rustix": {
+  "repo": "third_party_rust_rustix",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_rustix/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/bytecodealliance/rustix"
+ },
+ "comex:rust-shlex": {
+  "repo": "third_party_rust_shlex",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_shlex/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/comex/rust-shlex"
+ },
+ "nvzqz:static-assertions-rs": {
+  "repo": "third_party_rust_static-assertions-rs",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_static-assertions-rs/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/nvzqz/static-assertions-rs"
+ },
+ "dguo:strsim-rs": {
+  "repo": "third_party_rust_strsim-rs",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_strsim-rs/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/dguo/strsim-rs"
+ },
+ "dtolnay:syn": {
+  "repo": "third_party_rust_syn",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_syn/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/dtolnay/syn"
+ },
+ "burntsushi:termcolor": {
+  "repo": "third_party_rust_termcolor",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_termcolor/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/BurntSushi/termcolor"
+ },
+ "dtolnay:unicode-ident": {
+  "repo": "third_party_rust_unicode-ident",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_unicode-ident/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/dtolnay/unicode-ident.git"
+ },
+ "unicode-rs:unicode-width": {
+  "repo": "third_party_rust_unicode-width",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_unicode-width/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/unicode-rs/unicode-width"
+ },
+ "sergiobenitez:version_check": {
+  "repo": "third_party_rust_version_check",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_version_check/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/SergioBenitez/version_check"
+ },
+ "harryfei:which-rs": {
+  "repo": "third_party_rust_which-rs",
+  "source": "https://raw.gitcode.com/openharmony/third_party_rust_which-rs/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/harryfei/which-rs"
+ },
+ "linaro:vixl": {
+  "repo": "third_party_vixl",
+  "source": "https://raw.gitcode.com/openharmony/third_party_vixl/raw/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/Linaro/vixl"
+ },
+ "notofonts:notofonts.github.io": {
+  "repo": "third_party_notofonts",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_notofonts/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/notofonts/notofonts.github.io"
+ },
+ "googlefonts:noto-cjk": {
+  "repo": "third_party_noto-cjk",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_noto-cjk/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/googlefonts/noto-cjk"
+ },
+ "lameproject:lame": {
+  "repo": "third_party_lame",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_lame/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/lameproject/lame.git"
+ },
+ "mikemcl:decimal.js": {
+  "repo": "third_party_decimal.js",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_decimal.js/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/MikeMcl/decimal.js.git"
+ },
+ "sane-project:backends": {
+  "repo": "third_party_backends",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_backends/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://gitlab.com/sane-project/backends/-/releases/1.1.1"
+ },
+ "alexpevzner:sane-airscan": {
+  "repo": "third_party_sane-airscan",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_sane-airscan/OpenHarmony-6.1-LTS/README.OpenSource",
+  "upstream": "https://github.com/alexpevzner/sane-airscan/releases/tag/0.99.35"
+ },
+ "hyphenation:tex-hyphen": {
+  "repo": "third_party_tex-hyphen",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_tex-hyphen/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/hyphenation/tex-hyphen"
+ },
+ "zeux:meshoptimizer": {
+  "repo": "third_party_meshoptimizer",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_meshoptimizer/OpenHarmony-6.1-LTS/README.OpenSource",
+  "upstream": "https://github.com/zeux/meshoptimizer"
+ },
+ "adobe:xmp-toolkit-sdk": {
+  "repo": "third_party_xmp_toolkit_sdk",
+  "source": "https://raw.gitcode.com/openharmony/third_party_xmp_toolkit_sdk/raw/OpenHarmony-7.0-Release/README.OpenSource",
+  "upstream": "https://github.com/adobe/XMP-Toolkit-SDK"
+ },
+ "googlei18n:libphonenumber": {
+  "repo": "third_party_libphonenumber",
+  "source": "https://raw.githubusercontent.com/openharmony/third_party_libphonenumber/OpenHarmony-5.1.0-Release/README.OpenSource",
+  "upstream": "https://github.com/googlei18n/libphonenumber/"
+ }
+}

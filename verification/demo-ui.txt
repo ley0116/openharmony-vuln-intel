@@ -1,0 +1,2 @@
+PASS offline message preview 1366 five simulated message types and collapsed panel
+PASS offline message preview 390 five simulated message types and collapsed panel

@@ -1,0 +1,37 @@
+test_degraded_sources (test_monitor.Delivery.test_degraded_sources) ... ok
+test_feishu_ack_and_signature (test_monitor.Delivery.test_feishu_ack_and_signature) ... ok
+test_first_silent_retry_and_dedup (test_monitor.Delivery.test_first_silent_retry_and_dedup) ... ok
+test_missing_evidence_does_not_remove_review (test_monitor.Delivery.test_missing_evidence_does_not_remove_review) ... ok
+test_qq_insecure_remote_is_rejected (test_monitor.Delivery.test_qq_insecure_remote_is_rejected) ... ok
+test_qq_local_http (test_monitor.Delivery.test_qq_local_http) ... ok
+test_review_appears_locally_without_remote_send (test_monitor.Delivery.test_review_appears_locally_without_remote_send) ... ok
+test_cna_version_exception (test_monitor.Formats.test_cna_version_exception) ... ok
+test_cpe_strict_vendor_and_logic (test_monitor.Formats.test_cpe_strict_vendor_and_logic) ... ok
+test_end_of_life_note_has_priority (test_monitor.Formats.test_end_of_life_note_has_priority) ... ok
+test_git_exact (test_monitor.Formats.test_git_exact) ... ok
+test_interval_boundaries (test_monitor.Formats.test_interval_boundaries) ... ok
+test_label_only_is_review (test_monitor.Formats.test_label_only_is_review) ... ok
+test_legacy_table_and_link_id (test_monitor.Formats.test_legacy_table_and_link_id) ... ok
+test_libcoap_release_order_only (test_monitor.Formats.test_libcoap_release_order_only) ... ok
+test_maintained_switch (test_monitor.Formats.test_maintained_switch) ... ok
+test_manual_not_safe (test_monitor.Formats.test_manual_not_safe) ... ok
+test_numeric_tags (test_monitor.Formats.test_numeric_tags) ... ok
+test_osv_eco (test_monitor.Formats.test_osv_eco) ... ok
+test_sbom_identity (test_monitor.Formats.test_sbom_identity) ... ok
+test_severity (test_monitor.Formats.test_severity) ... ok
+test_source_classification (test_monitor.Formats.test_source_classification) ... ok
+test_cached_fallback (test_monitor.PublicRecords.test_cached_fallback) ... ok
+test_checksum (test_monitor.PublicRecords.test_checksum) ... ok
+test_csv_formula (test_monitor.PublicRecords.test_csv_formula) ... ok
+test_cve_merge_priority (test_monitor.PublicRecords.test_cve_merge_priority) ... ok
+test_day_rollover_applies_previous_final_then_hourly (test_monitor.PublicRecords.test_day_rollover_applies_previous_final_then_hourly) ... ok
+test_explicit_reserved_only (test_monitor.PublicRecords.test_explicit_reserved_only) ... ok
+test_kernel_same_line (test_monitor.PublicRecords.test_kernel_same_line) ... ok
+test_mail_no_cve (test_monitor.PublicRecords.test_mail_no_cve) ... ok
+test_newer_rejection_uses_absolute_time (test_monitor.PublicRecords.test_newer_rejection_uses_absolute_time) ... ok
+test_public_rejection_retained (test_monitor.PublicRecords.test_public_rejection_retained) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 0.629s
+
+OK

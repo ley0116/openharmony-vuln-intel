@@ -1,0 +1,15 @@
+__pycache__/
+.ruff_cache/
+.venv/
+work/
+state/
+cache/
+output/
+snapshot/
+*.tmp
+*.zip
+.env
+.env.*
+*.log
+inbox/
+*.sqlite*

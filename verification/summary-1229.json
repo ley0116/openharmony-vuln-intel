@@ -1,0 +1,144 @@
+{
+  "time": "2026-12-29T08:32:01+08:00",
+  "offline": false,
+  "latest": "2026-12",
+  "months": 59,
+  "rows": 2218,
+  "unique": 2143,
+  "no_cve": 22,
+  "latest_stats": {
+    "自身": 11,
+    "第三方": 10
+  },
+  "records": 12157,
+  "groups": {
+    "维护分支公告": 687,
+    "上游初筛": 798,
+    "待复核": 464,
+    "内核初筛": 9196,
+    "已拒绝": 30,
+    "历史公告": 982
+  },
+  "feeds": {
+    "2021": {
+      "count": 23507,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.28-010015/CVE-2021.json.xz",
+      "stamp": "2026-12-28T01:25:30Z"
+    },
+    "2022": {
+      "count": 27646,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.28-010015/CVE-2022.json.xz",
+      "stamp": "2026-12-28T01:25:07Z"
+    },
+    "2023": {
+      "count": 31526,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.28-010015/CVE-2023.json.xz",
+      "stamp": "2026-12-28T01:25:11Z"
+    },
+    "2024": {
+      "count": 39393,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.28-010015/CVE-2024.json.xz",
+      "stamp": "2026-12-28T01:24:46Z"
+    },
+    "2025": {
+      "count": 45782,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.28-010015/CVE-2025.json.xz",
+      "stamp": "2026-12-28T01:25:42Z"
+    },
+    "2026": {
+      "count": 119816,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.28-010015/CVE-2026.json.xz",
+      "stamp": "2026-12-28T01:24:32Z"
+    }
+  },
+  "cve_list": {
+    "schema": "3:d8d890091db13ac8b680a699c2b7ca6ed5326cd17a2b120c98c0c2fbd45ac0d2",
+    "day": "2026-12-28",
+    "tag": "cve_2026-12-28_2300Z",
+    "url": "https://github.com/CVEProject/cvelistV5/releases/download/cve_2026-12-28_1100Z/2026-12-28_all_CVEs_at_midnight.zip.zip",
+    "digest": "sha256:344971544436aeff2eee1a01fcf6d18f0174c6ff224962a0c291cc0d32490b22",
+    "base_count": 454611,
+    "indexed": "2026-12-29T00:21:15+00:00",
+    "delta": "https://github.com/CVEProject/cvelistV5/releases/download/cve_2026-12-28_2300Z/2026-12-28_delta_CVEs_at_2300Z.zip"
+  },
+  "osv": 201,
+  "curl": 258,
+  "mail": 30,
+  "latest_mail": "[Security-bulletin] 2026年10月安全公告",
+  "cve": {
+    "PUBLISHED": 2022,
+    "REJECTED": 29,
+    "RESERVED": 70
+  },
+  "branches": {
+    "OpenHarmony-7.0-Release": {
+      "repos": 184,
+      "third_party": 182,
+      "entries": 186,
+      "versioned": 186,
+      "mapped": 169,
+      "sa": 15,
+      "possible": 10207
+    },
+    "OpenHarmony-6.1-LTS": {
+      "repos": 180,
+      "third_party": 178,
+      "entries": 182,
+      "versioned": 182,
+      "mapped": 166,
+      "sa": 179,
+      "possible": 10189
+    },
+    "OpenHarmony-6.0-Release": {
+      "repos": 171,
+      "third_party": 169,
+      "entries": 175,
+      "versioned": 175,
+      "mapped": 159,
+      "sa": 651,
+      "possible": 10165
+    },
+    "OpenHarmony-5.1.0-Release": {
+      "repos": 169,
+      "third_party": 167,
+      "entries": 171,
+      "versioned": 171,
+      "mapped": 162,
+      "sa": 296,
+      "possible": 10324
+    }
+  },
+  "warnings": [],
+  "checks": {
+    "待复核": 10833,
+    "区间外": 56625,
+    "命中": 57551
+  },
+  "references": {
+    "lifecycle": {
+      "url": "https://raw.gitcode.com/openharmony/release-management/raw/master/OpenHarmony生命周期发布公告.md",
+      "fetched": "2026-12-28T20:03:28.847252+08:00"
+    },
+    "process": {
+      "url": "https://raw.gitcode.com/openharmony/security/raw/master/zh/security-process/README.md",
+      "fetched": "2026-12-28T20:03:29.085761+08:00"
+    },
+    "notes": {
+      "url": "https://raw.gitcode.com/openharmony/docs/raw/master/zh-cn/release-notes/Readme.md",
+      "fetched": "2026-12-29T08:30:24.948900+08:00"
+    },
+    "branch_source": {
+      "url": "https://raw.gitcode.com/openharmony/security/raw/master/zh/security-disclosure/2026/2026-12.md",
+      "fetched": "2026-12-29T08:31:52.471722+08:00"
+    }
+  },
+  "gaps": {
+    "third_party_chromium": 31
+  },
+  "inventory": {
+    "entries": 714,
+    "repos": 188,
+    "branch_repos": 704,
+    "mapped": 656
+  }
+}

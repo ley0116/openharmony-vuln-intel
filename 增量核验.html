@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>次日增量核验与版本筛选案例</title><style>*{box-sizing:border-box}
+:root{--ink:#142f43;--accent:#00766e;--sub:#526b7e;--line:#d7e3e8;--pale:#e9f4f2}
+html{scroll-padding-top:92px}
+body{margin:0;color:var(--ink);background:#f2f6f8;font:16px/1.88 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif}
+a{color:var(--accent);text-decoration:underline;text-decoration-color:#b1d3cb;text-underline-offset:4px;overflow-wrap:anywhere}
+a:hover{color:#00544e;text-decoration-color:currentColor}
+header{background:#102d40;color:white;position:sticky;z-index:3;top:0}
+header>div,main{width:min(1230px,95%);margin:auto}
+header>div,nav,.actions,footer{display:flex;align-items:center;justify-content:space-between}
+header>div{min-height:66px}
+header strong{font-size:17px;letter-spacing:.3px}
+header strong span{color:#53dbba}
+nav{gap:5px}
+nav a{color:#dbebee;padding:6px 15px;font-size:15px;border-radius:7px;text-decoration:none}
+nav a:hover,nav .active{background:#25475a;color:#fff}
+nav .view{color:#092d36;background:#9de5d5;font-weight:650;margin-left:7px}
+main{display:grid;grid-template-columns:234px minmax(0,1fr);align-items:start;gap:24px;margin-top:24px;margin-bottom:54px}
+aside{position:sticky;top:93px;max-height:calc(100vh - 113px);overflow:auto;padding-top:8px}
+aside small,.meta{letter-spacing:1px;font-weight:650;font-size:13px}
+aside small{color:var(--sub);display:block;margin:0 10px 13px}
+aside>a{display:flex;align-items:baseline;gap:12px;font-size:14px;font-weight:500;color:var(--ink);padding:8px 10px;text-decoration:none;line-height:1.6;border-radius:7px}
+aside>a:hover{background:#deeeec}
+aside span{color:#207a78;font-family:Consolas,monospace;font-size:12px;font-weight:bold;flex:none;white-space:nowrap}
+.actions{border-top:1px solid var(--line);margin:21px 9px 0;padding-top:18px;font-size:13px}
+button{cursor:pointer;font:inherit;background:none;border:1px solid #96b2be;border-radius:6px;padding:3px 9px;color:var(--ink)}
+article{border:1px solid var(--line);background:white;border-radius:13px;padding:38px clamp(22px,4vw,58px);min-width:0;overflow-wrap:anywhere}
+.head{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:18px}
+.meta{color:var(--accent);letter-spacing:.7px}
+h1,h2,h3{margin:0;line-height:1.44;text-wrap:balance}
+h1{font-size:clamp(28px,2.6vw,38px);margin-top:12px;letter-spacing:-.7px}
+h2{margin-top:42px;margin-bottom:18px;font-size:23px;position:relative;padding-left:16px}
+h2::before{content:"";position:absolute;top:.18em;left:0;width:4px;height:1.05em;background:#128479;border-radius:4px}
+h3{font-size:18px;margin-top:25px}
+strong{font-weight:650}
+p{margin:13px 0}
+.head+p{color:var(--sub);font-size:15px}
+ol,ul{padding-left:1.6em}
+li{margin:.6em 0}
+li::marker{font-weight:650;color:var(--accent)}
+.table{overflow:auto;border:1px solid var(--line);border-radius:8px;margin:18px 0 23px}
+table{border-collapse:collapse;font-size:14.5px;min-width:580px;width:100%;line-height:1.7;font-variant-numeric:tabular-nums}
+td,th{padding:11px 13px;vertical-align:top;text-align:left;overflow-wrap:break-word}
+th{background:var(--pale);font-weight:650;color:#124c4e}
+td{border-top:1px solid #e0eaee}
+td:first-child{min-width:110px;font-weight:550}
+tr:nth-child(even) td{background:#f7f9fb}
+tbody tr:hover td{background:#eef8f6}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.91em;padding:2px 5px;background:#eff4f6;color:#1b5368;border-radius:4px}
+pre{background:#123244;color:#d6fcf5;overflow:auto;padding:16px 21px;border-radius:9px;line-height:1.75}
+pre code{background:none;color:inherit;padding:0;font-size:14px}
+footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+@media(max-width:920px){
+ main{display:block;width:96%;margin-top:12px}
+ aside{position:static;max-height:none;display:grid;grid-template-columns:1fr 1fr;padding:0 2px 12px}
+ aside small,.actions{display:none}
+ aside>a{font-size:13px;padding:4px 6px;gap:8px}
+ nav a{font-size:14px;padding:5px 8px}
+}
+@media(max-width:700px){
+ header>div{display:block;padding:9px 0 10px}
+ nav{margin-top:5px;justify-content:start;gap:1px;flex-wrap:wrap}
+ nav a{font-size:12px;white-space:nowrap;padding:5px 5px}
+ nav .view{margin-left:auto}
+ main{width:100%}
+ aside{display:none}
+ article{border:0;border-radius:0;padding:21px 16px}
+ body{font-size:15px;line-height:1.8}
+ h1{font-size:25px}
+ h2{font-size:20px;margin-top:32px}
+ .meta{font-size:12px}
+ .table::before{content:"左右滑动查看完整表格";font-size:12px;color:var(--sub);padding:6px 11px;position:sticky;left:0}
+}
+@media print{
+ @page{size:A4;margin:17mm 15mm}
+ body{background:white;font-size:10.7pt;line-height:1.65}
+ header,aside,footer{display:none}
+ main{display:block;margin:0;width:100%}
+ article{border:0;padding:0}
+ h1{font-size:22pt}h2{font-size:15pt;margin-top:18pt}h3{font-size:12pt}
+ h1,h2,h3{break-after:avoid}
+ .table{overflow:visible;border:0;border-radius:0}
+ td,th{font-size:9.2pt;padding:6px 5px;border:1px solid var(--line)}
+ td:first-child{min-width:75px}
+ table{min-width:0}
+ tr,li,pre{break-inside:avoid}
+ pre{background:#eff4f6;color:#14334a;white-space:pre-wrap;overflow-wrap:anywhere}
+ a{color:#124951}
+}
+</style></head>
+<body id="top">
+<header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav><a class="" href="调研与首轮验证报告.html">调研报告</a><a class="active" href="增量核验.html">增量核验</a><a class="" href="使用说明.html">使用说明</a><a class="" href="系统设计与演进验收报告.html">演进验收</a><a class="view" href="output/index.html">交互看板 ↗</a></nav></div></header>
+<main>
+<aside><small>本页目录</small><a href="#part1"><span>01</span>两次采集间发生了什么</a><a href="#part2"><span>02</span>用 libcoap 验证版本边界</a><a href="#part3"><span>03</span>通知会如何变化</a>
+<div class="actions"><a href="增量核验.md">Markdown 原稿</a><button onclick="window.print()">打印本页</button></div></aside>
+<article>
+<div class="head"><div class="meta">02　/　增量核验　　 12 月 29 日  /  两次快照对照</div><h1>次日增量核验与版本筛选案例</h1></div>
+
+<p>2026 年 12 月 29 日　｜　北京时间 08:32 复跑　｜　<a href="output/index.html">交互看板</a> · <a href="调研与首轮验证报告.html">首轮报告</a> · <a href="使用说明.html">运行说明</a></p>
+<p><strong>新增了一条公开记录，普通组件候选增加了三条。</strong> 其中两条来自旧记录重新分类。另有一条旧记录经核对移出待复核列表，因此前后两次全源总数恰好相同。只看总数会漏掉这次更新。</p>
+<h2 id="part1">1　两次采集间发生了什么</h2>
+<p>首轮使用 <a target="_blank" rel="noopener noreferrer" href="https://github.com/CVEProject/cvelistV5/releases/tag/cve_2026-12-28_1100Z">CVE List 11:00 UTC 发布包</a>，次日使用 <a target="_blank" rel="noopener noreferrer" href="https://github.com/CVEProject/cvelistV5/releases/tag/cve_2026-12-28_2300Z">23:00 UTC 发布包</a>。两者的 UTC 日期均为 12 月 28 日，后一次在北京时间 12 月 29 日取得。程序先校验发布资产摘要，再更新本地索引。</p>
+<p>聚焦于项目的 CVE List 索引由 17,172 条变成 17,173 条。新增 1 条，另有 15 条在本地保留的字段中仅更新时间不同。索引包含可能需要比对、但尚未进入看板的记录。详见<a href="verification/关注索引变化.csv">关注索引变化</a>。</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>分类</th>
+<th style="text-align: right;">首轮</th>
+<th style="text-align: right;">仅更新数据</th>
+<th style="text-align: right;">补充版本顺序后</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>维护分支公告</td>
+<td style="text-align: right;">687</td>
+<td style="text-align: right;">687</td>
+<td style="text-align: right;">687</td>
+</tr>
+<tr>
+<td>普通上游初筛</td>
+<td style="text-align: right;">795</td>
+<td style="text-align: right;">795</td>
+<td style="text-align: right;">798</td>
+</tr>
+<tr>
+<td>Linux 内核初筛</td>
+<td style="text-align: right;">9,196</td>
+<td style="text-align: right;">9,196</td>
+<td style="text-align: right;">9,196</td>
+</tr>
+<tr>
+<td>待复核</td>
+<td style="text-align: right;">467</td>
+<td style="text-align: right;">468</td>
+<td style="text-align: right;">464</td>
+</tr>
+<tr>
+<td>已拒绝</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">30</td>
+<td style="text-align: right;">30</td>
+</tr>
+<tr>
+<td>历史公告</td>
+<td style="text-align: right;">982</td>
+<td style="text-align: right;">982</td>
+<td style="text-align: right;">982</td>
+</tr>
+<tr>
+<td><strong>全源去重合计</strong></td>
+<td style="text-align: right;"><strong>12,157</strong></td>
+<td style="text-align: right;"><strong>12,158</strong></td>
+<td style="text-align: right;"><strong>12,157</strong></td>
+</tr>
+<tr>
+<td><strong>前三类合计</strong></td>
+<td style="text-align: right;"><strong>10,678</strong></td>
+<td style="text-align: right;"><strong>10,678</strong></td>
+<td style="text-align: right;"><strong>10,681</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>本次仍为 59 期公告。2,121 个公告 CVE 中有 70 个处于 RESERVED，另外 22 个 SA 没有 CVE。4 条维护分支共 714 条版本声明，656 / 704 个分支与仓库组合已建立上游映射。本次计算产生 125,009 条规则结果，其中 57,551 条命中、56,625 条区间外、10,833 条待复核。单个编号可以对应多条分支和规则。原始统计保存在<a href="verification/summary-1229.json">当次运行摘要</a>中。</p>
+<h2 id="part2">2　用 libcoap 验证版本边界</h2>
+<p><a target="_blank" rel="noopener noreferrer" href="https://www.cve.org/CVERecord?id=CVE-2026-160841">CVE-2026-160841</a> 的<a target="_blank" rel="noopener noreferrer" href="https://cveawg.mitre.org/api/cve/CVE-2026-160841">公开数据</a>给出了闭区间 <code>[4.3.5-rc1, 4.3.5b]</code>。通用数字比较无法判定带后缀的边界，第一次先存为待复核。查阅上游<a target="_blank" rel="noopener noreferrer" href="https://github.com/obgm/libcoap/tags">发布标签</a>和<a target="_blank" rel="noopener noreferrer" href="https://raw.githubusercontent.com/obgm/libcoap/v4.3.5b/ChangeLog">变更日志</a>后，按以下顺序单独处理 libcoap 4.3.5 系列。</p>
+<pre><code class="language-text">4.3.5-rc1 &lt; 4.3.5-rc2 &lt; 4.3.5-rc3 &lt; 4.3.5 &lt; 4.3.5a &lt; 4.3.5b
+</code></pre>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>声明来源</th>
+<th>声明版本</th>
+<th>对该条上游规则的结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a target="_blank" rel="noopener noreferrer" href="https://raw.gitcode.com/openharmony/third_party_libcoap/raw/OpenHarmony-7.0-Release/README.OpenSource">OpenHarmony 7.0 Release</a></td>
+<td>4.3.5</td>
+<td>命中</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener noreferrer" href="https://raw.githubusercontent.com/openharmony/third_party_libcoap/OpenHarmony-6.1-LTS/README.OpenSource">OpenHarmony 6.1 LTS</a></td>
+<td>4.3.5</td>
+<td>命中</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener noreferrer" href="https://raw.gitcode.com/openharmony/third_party_libcoap/raw/OpenHarmony-6.0-Release/README.OpenSource">OpenHarmony 6.0 Release</a></td>
+<td>4.3.4</td>
+<td>低于下界</td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener noreferrer" href="https://raw.githubusercontent.com/openharmony/third_party_libcoap/OpenHarmony-5.1.0-Release/README.OpenSource">OpenHarmony 5.1.0 Release</a></td>
+<td>4.3.4</td>
+<td>低于下界</td>
+</tr>
+</tbody>
+</table></div>
+<p>上游版本筛选建议优先核对前两条分支。在本次抓取的项目公告中尚未找到该编号。当前没有判断下游补丁、编译配置或实际运行影响。其他组件及未知后缀继续走待复核流程。</p>
+<p>同一改动还澄清了三条存量记录。<a target="_blank" rel="noopener noreferrer" href="https://nvd.nist.gov/vuln/detail/CVE-2025-59391">CVE-2025-59391</a> 与 <a target="_blank" rel="noopener noreferrer" href="https://www.cve.org/CVERecord?id=CVE-2026-29013">CVE-2026-29013</a> 的上界分别排除 4.3.5a、4.3.5b，因此四条分支的声明版本均命中。<a target="_blank" rel="noopener noreferrer" href="https://nvd.nist.gov/vuln/detail/CVE-2024-46304">CVE-2024-46304</a> 本次取得的规则仅列 4.3.5-rc2，四条分支都与其不同。详见<a href="verification/增量对比.csv">编号变化表</a>及<a href="verification/增量版本证据.csv">逐分支版本证据</a>。</p>
+<h2 id="part3">3　通知会如何变化</h2>
+<p>将首轮、仅更新数据、补充版本顺序、重复运行四个状态依次送入同一套通知代码。两个网络发送函数均由模拟回执代替，各渠道在临时目录独立保存检查点。</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>回放步骤</th>
+<th style="text-align: right;">本地记录</th>
+<th style="text-align: right;">飞书模拟</th>
+<th style="text-align: right;">QQ 模拟</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>首轮建立基线</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>仅更新上游数据</td>
+<td style="text-align: right;">1 条新增待复核</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>补充 libcoap 顺序</td>
+<td style="text-align: right;">3 条转入预警、1 条区间外</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+</tr>
+<tr>
+<td>相同输入再次运行</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table></div>
+<p>查看<a href="verification/回放记录.txt">本地消息回放</a>、<a href="verification/replay.txt">回放计数</a>、<a href="verification/next-day.txt">次日采集日志</a>、<a href="verification/live-1229.txt">规则更新日志</a>及<a href="verification/repeat-1229.txt">重复运行日志</a>。实际采集访问了公开数据源，推送验证只使用模拟回执和本机回环。群聊平台的送达时延仍待有授权的真实环境验证。</p>
+<footer><a href="#top">返回顶部 ↑</a><a href="output/index.html">进入情报看板 ↗</a></footer>
+</article></main></body></html>

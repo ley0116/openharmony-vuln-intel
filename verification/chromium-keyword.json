@@ -1,0 +1,45 @@
+{
+  "v2": {
+    "records": 17634,
+    "upstream": 4007,
+    "chromium_including_mixed": 3077,
+    "p1_all": 3585,
+    "p1_chromium": 2842,
+    "p1_other_upstream": 743,
+    "review_chromium": 2229,
+    "kernel": {
+      "P3": 5509,
+      "P2": 3687
+    }
+  },
+  "current": {
+    "records": 17636,
+    "upstream": 4007,
+    "chromium_including_mixed": 3077,
+    "p1_all": 2033,
+    "p1_chromium": 1290,
+    "p1_other_upstream": 743,
+    "review_chromium": 2229,
+    "kernel": {
+      "P3": 5509,
+      "P2": 3687
+    }
+  },
+  "v2_p1_chromium_cohort": 2842,
+  "cohort_current": {
+    "P1": 1290,
+    "P2": 1552
+  },
+  "cohort_missing": 0,
+  "changed_inputs": 0,
+  "ids_added": 2,
+  "ids_removed": 0,
+  "batch_replay": {
+    "input": 1290,
+    "offline_batches": {
+      "feishu": 1,
+      "qq": 1
+    },
+    "note": "全部历史浏览器 P1 假设在同轮新增，仅测试分组，不发消息"
+  }
+}

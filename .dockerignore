@@ -1,0 +1,9 @@
+*
+!*.py
+!requirements.txt
+!products.txt
+!mapping_sources.json
+!public_references.json
+!version_profiles.json
+!dashboard.html
+!Dockerfile

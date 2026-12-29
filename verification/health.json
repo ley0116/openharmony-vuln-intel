@@ -1,0 +1,45 @@
+{
+  "as_of_utc": "2026-12-29T10:52:23.588+00:00",
+  "collection_7d": {
+    "observed_runs": 9,
+    "degraded_runs": 0,
+    "first_observed_utc": "2026-12-29T05:45:00.174+00:00",
+    "last_completed_utc": "2026-12-29T10:52:22.468+00:00",
+    "expected_interval_min": 15,
+    "max_gap_including_window_edges_sec": 586356.59,
+    "gaps_over_1.5_intervals": 2,
+    "regular_observations": false
+  },
+  "failed_source_calls_7d": {
+    "AVD": 5,
+    "gitcode": 54
+  },
+  "deferred_source_calls_7d": {
+    "gitcode": 52
+  },
+  "receipts_72h": {
+    "feishu": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    },
+    "qq": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    }
+  },
+  "note": "时间窗含两端。轮次间距只能检查缺报，零崩溃需要另查宿主日志。无批次时送达率和时延留空。"
+}

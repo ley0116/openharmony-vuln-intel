@@ -1,0 +1,62 @@
+name: oh-intel
+services:
+  collector:
+    build: .
+    restart: unless-stopped
+    command: ["python", "monitor.py", "--watch", "15"]
+    environment:
+      TZ: Asia/Shanghai
+    volumes:
+      - ./cache:/app/cache
+      - ./output:/app/output
+      - ./state:/app/state
+      - ./inbox:/app/inbox:ro
+
+  bridge:
+    profiles: [bridge]
+    build: .
+    restart: on-failure:3
+    command: ["python", "advisory_feeds.py", "--container"]
+    environment:
+      OH_INGEST_KEY: "${OH_INGEST_KEY:-}"
+    volumes:
+      - ./state/inbox:/app/state/inbox
+    networks: [intake]
+
+  watchvuln:
+    profiles: [bridge]
+    image: zemal/watchvuln:latest
+    restart: unless-stopped
+    depends_on: [bridge]
+    environment:
+      TZ: Asia/Shanghai
+      SOURCES: "avd,oscs,seebug"
+      INTERVAL: 30m
+      WEBHOOK_URL: "http://bridge:8787/watch/${OH_INGEST_KEY:-}"
+      DB_CONN: "sqlite3:///data/watch.sqlite3"
+    volumes:
+      - watch-data:/data
+    networks: [intake, public]
+
+  napcat:
+    profiles: [qq]
+    image: "${OH_NAPCAT_IMAGE:-napcat-local:approved}"
+    pull_policy: never
+    restart: "no"
+    ports:
+      - "127.0.0.1:6099:6099"
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - qq-data:/app/.config/QQ
+      - napcat-settings:/app/napcat/config
+    networks: [gateway]
+
+networks:
+  intake:
+    internal: true
+  public: {}
+  gateway: {}
+volumes:
+  watch-data: {}
+  qq-data: {}
+  napcat-settings: {}

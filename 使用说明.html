@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OpenHarmony 漏洞情报使用说明 · v2.1</title><style>*{box-sizing:border-box}
+:root{--ink:#142f43;--accent:#00766e;--sub:#526b7e;--line:#d7e3e8;--pale:#e9f4f2}
+html{scroll-padding-top:92px}
+body{margin:0;color:var(--ink);background:#f2f6f8;font:16px/1.88 -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif}
+a{color:var(--accent);text-decoration:underline;text-decoration-color:#b1d3cb;text-underline-offset:4px;overflow-wrap:anywhere}
+a:hover{color:#00544e;text-decoration-color:currentColor}
+header{background:#102d40;color:white;position:sticky;z-index:3;top:0}
+header>div,main{width:min(1230px,95%);margin:auto}
+header>div,nav,.actions,footer{display:flex;align-items:center;justify-content:space-between}
+header>div{min-height:66px}
+header strong{font-size:17px;letter-spacing:.3px}
+header strong span{color:#53dbba}
+nav{gap:5px}
+nav a{color:#dbebee;padding:6px 15px;font-size:15px;border-radius:7px;text-decoration:none}
+nav a:hover,nav .active{background:#25475a;color:#fff}
+nav .view{color:#092d36;background:#9de5d5;font-weight:650;margin-left:7px}
+main{display:grid;grid-template-columns:234px minmax(0,1fr);align-items:start;gap:24px;margin-top:24px;margin-bottom:54px}
+aside{position:sticky;top:93px;max-height:calc(100vh - 113px);overflow:auto;padding-top:8px}
+aside small,.meta{letter-spacing:1px;font-weight:650;font-size:13px}
+aside small{color:var(--sub);display:block;margin:0 10px 13px}
+aside>a{display:flex;align-items:baseline;gap:12px;font-size:14px;font-weight:500;color:var(--ink);padding:8px 10px;text-decoration:none;line-height:1.6;border-radius:7px}
+aside>a:hover{background:#deeeec}
+aside span{color:#207a78;font-family:Consolas,monospace;font-size:12px;font-weight:bold;flex:none;white-space:nowrap}
+.actions{border-top:1px solid var(--line);margin:21px 9px 0;padding-top:18px;font-size:13px}
+button{cursor:pointer;font:inherit;background:none;border:1px solid #96b2be;border-radius:6px;padding:3px 9px;color:var(--ink)}
+article{border:1px solid var(--line);background:white;border-radius:13px;padding:38px clamp(22px,4vw,58px);min-width:0;overflow-wrap:anywhere}
+.head{border-bottom:1px solid var(--line);padding-bottom:24px;margin-bottom:18px}
+.meta{color:var(--accent);letter-spacing:.7px}
+h1,h2,h3{margin:0;line-height:1.44;text-wrap:balance}
+h1{font-size:clamp(28px,2.6vw,38px);margin-top:12px;letter-spacing:-.7px}
+h2{margin-top:42px;margin-bottom:18px;font-size:23px;position:relative;padding-left:16px}
+h2::before{content:"";position:absolute;top:.18em;left:0;width:4px;height:1.05em;background:#128479;border-radius:4px}
+h3{font-size:18px;margin-top:25px}
+strong{font-weight:650}
+p{margin:13px 0}
+.head+p{color:var(--sub);font-size:15px}
+ol,ul{padding-left:1.6em}
+li{margin:.6em 0}
+li::marker{font-weight:650;color:var(--accent)}
+.table{overflow:auto;border:1px solid var(--line);border-radius:8px;margin:18px 0 23px}
+table{border-collapse:collapse;font-size:14.5px;min-width:580px;width:100%;line-height:1.7;font-variant-numeric:tabular-nums}
+td,th{padding:11px 13px;vertical-align:top;text-align:left;overflow-wrap:break-word}
+th{background:var(--pale);font-weight:650;color:#124c4e}
+td{border-top:1px solid #e0eaee}
+td:first-child{min-width:110px;font-weight:550}
+tr:nth-child(even) td{background:#f7f9fb}
+tbody tr:hover td{background:#eef8f6}
+code{font-family:"Cascadia Mono",Consolas,monospace;font-size:.91em;padding:2px 5px;background:#eff4f6;color:#1b5368;border-radius:4px}
+pre{background:#123244;color:#d6fcf5;overflow:auto;padding:16px 21px;border-radius:9px;line-height:1.75}
+pre code{background:none;color:inherit;padding:0;font-size:14px}
+footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-size:14px}
+@media(max-width:920px){
+ main{display:block;width:96%;margin-top:12px}
+ aside{position:static;max-height:none;display:grid;grid-template-columns:1fr 1fr;padding:0 2px 12px}
+ aside small,.actions{display:none}
+ aside>a{font-size:13px;padding:4px 6px;gap:8px}
+ nav a{font-size:14px;padding:5px 8px}
+}
+@media(max-width:700px){
+ header>div{display:block;padding:9px 0 10px}
+ nav{margin-top:5px;justify-content:start;gap:1px;flex-wrap:wrap}
+ nav a{font-size:12px;white-space:nowrap;padding:5px 5px}
+ nav .view{margin-left:auto}
+ main{width:100%}
+ aside{display:none}
+ article{border:0;border-radius:0;padding:21px 16px}
+ body{font-size:15px;line-height:1.8}
+ h1{font-size:25px}
+ h2{font-size:20px;margin-top:32px}
+ .meta{font-size:12px}
+ .table::before{content:"左右滑动查看完整表格";font-size:12px;color:var(--sub);padding:6px 11px;position:sticky;left:0}
+}
+@media print{
+ @page{size:A4;margin:17mm 15mm}
+ body{background:white;font-size:10.7pt;line-height:1.65}
+ header,aside,footer{display:none}
+ main{display:block;margin:0;width:100%}
+ article{border:0;padding:0}
+ h1{font-size:22pt}h2{font-size:15pt;margin-top:18pt}h3{font-size:12pt}
+ h1,h2,h3{break-after:avoid}
+ .table{overflow:visible;border:0;border-radius:0}
+ td,th{font-size:9.2pt;padding:6px 5px;border:1px solid var(--line)}
+ td:first-child{min-width:75px}
+ table{min-width:0}
+ tr,li,pre{break-inside:avoid}
+ pre{background:#eff4f6;color:#14334a;white-space:pre-wrap;overflow-wrap:anywhere}
+ a{color:#124951}
+}
+</style></head>
+<body id="top">
+<header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav><a class="" href="调研与首轮验证报告.html">调研报告</a><a class="" href="增量核验.html">增量核验</a><a class="active" href="使用说明.html">使用说明</a><a class="" href="系统设计与演进验收报告.html">演进验收</a><a class="view" href="output/index.html">交互看板 ↗</a></nav></div></header>
+<main>
+<aside><small>本页目录</small><a href="#part1"><span>01</span>先看结果</a><a href="#part2"><span>02</span>更新、离线复算与持续采集</a><a href="#part3"><span>03</span>飞书和 QQ</a><a href="#part4"><span>04</span>如何查证每条情报</a><a href="#part5"><span>05</span>数据刷新与排查</a><a href="#part6"><span>06</span>无人值守与旁路接入</a><a href="#part7"><span>07</span>验收与代码入口</a>
+<div class="actions"><a href="README.md">Markdown 原稿</a><button onclick="window.print()">打印本页</button></div></aside>
+<article>
+<div class="head"><div class="meta">03　/　使用说明　　 本地运行  /  通知接入</div><h1>OpenHarmony 漏洞情报使用说明 · v2.1</h1></div>
+
+<p><a href="output/index.html">交互看板</a> · <a href="系统设计与演进验收报告.html">系统设计与演进验收</a> · <a href="演示/预警卡片.html">预警卡片演示</a> · <a href="调研与首轮验证报告.html">首轮调研</a> · <a href="增量核验.html">增量对照</a></p>
+<p>这个项目面向负责跟踪 OpenHarmony 社区公开安全动态的同学和维护人员。它把官方公告、公开邮件、CVE 状态、上游漏洞记录与分支组件版本整理到一起。所有“初筛”结果都需要再核对补丁和实际构建情况。课题本阶段到版本筛选与消息通知为止。</p>
+<h2 id="part1">1　先看结果</h2>
+<p>解压完整目录，直接用浏览器打开 <a href="output/index.html">output/index.html</a>。本地搜索、筛选和详情无需 Python 或联网。保留 <code>output/data</code> 下的 JSON 和 JS 分片。表格下载依赖同级文件，外部来源链接需要联网。浏览器限制本地脚本时，双击 <code>启动看板.cmd</code> 后访问 <a href="http://127.0.0.1:8765/">本机看板</a>。</p>
+<ol>
+<li>选择“最新一期”，查看官方公告的自身和第三方记录。点一行可看公告、CVE 状态和修复链接。</li>
+<li>选择“RESERVED”或“无 CVE 公告”，查看只依靠公开 CVE 详情可能遗漏的记录。</li>
+<li>点“重置”，再搜 <code>CVE-2026-90781</code>，对照“官方列明的维护分支”和“上游命中分支”。搜 <code>CVE-2026-160841</code> 可复核次日增量样例。</li>
+<li>点“组件版本”，选维护分支并搜 <code>third_party_libcoap</code>，点击条目核实版本文件。展开“数据覆盖与统计口径”下载对应分支的 CycloneDX 清单。</li>
+<li>点“上游初筛”，切换“排除 Chromium 宽泛候选”，再按优先级与维护阶段筛选。该开关只影响显示。点“社区动态”并搜索 <code>OH-PR-chromium_third_party-1221</code>，可核对中文标题与 CVE 的关联。展开“推送时延与数据源状态”查看平台统计。</li>
+</ol>
+<p>默认打开“维护分支公告”。选择分类后，搜索只在该分类中进行。点击已选分类或“重置”可查全部。Linux 单独列出，汇报时不应把内核初筛条数当作产品未修复漏洞总数。</p>
+<h2 id="part2">2　更新、离线复算与持续采集</h2>
+<p>需要 Python 3.11 或更新版本，实测 Python 3.13.4 和 requests 2.34.2。以下命令在本目录的 PowerShell 中执行。依赖已安装时跳过第一条。</p>
+<pre><code class="language-powershell">python -m pip install -r requirements.txt
+python -X utf8 monitor.py --offline
+python -X utf8 verify.py
+</code></pre>
+<p>离线命令用随附的公开数据缓存重新生成 <code>output</code>，沿用快照的日期判断维护期，不会联网、发消息或推进渠道检查点。已有的 <code>changes.txt</code> 和投递记录保留。<code>snapshot</code> 下保存首轮、次日 v1 和 v2 对照，重算不会覆盖。首次在线运行需要留出下载及更新大索引的时间。打包版附带精简后的离线索引，修改 <code>products.txt</code> 后应先执行 <code>python -X utf8 cvelist.py --bootstrap</code> 重建 CVE List 基线，再在线刷新 NVD 索引。</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>操作</th>
+<th>命令或入口</th>
+<th>结果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>更新一次</td>
+<td><code>python -X utf8 monitor.py</code> 或双击 <code>一键更新.cmd</code></td>
+<td>读取公开源，重算看板并记录本地变化。双击脚本还会打开看板</td>
+</tr>
+<tr>
+<td>快速检查</td>
+<td><code>python -X utf8 monitor.py --fast</code></td>
+<td>单次检查公告、邮件、社区、外部通告和增量标签。首次或无本机状态会完整采集</td>
+</tr>
+<tr>
+<td>保持采集</td>
+<td><code>python -X utf8 monitor.py --watch 15</code> 或双击 <code>持续采集.cmd</code></td>
+<td>启动时完整采集，之后每 15 分钟检查一次，每 6 小时执行完整流程。分支资产通常缓存 24 小时</td>
+</tr>
+<tr>
+<td>看板服务</td>
+<td><code>python -X utf8 monitor.py --serve</code> 或双击 <code>启动看板.cmd</code></td>
+<td>单独窗口，只读服务仅监听 127.0.0.1。端口被占用可加 <code>--port 8766</code></td>
+</tr>
+<tr>
+<td>运行统计</td>
+<td><code>python -X utf8 health.py</code></td>
+<td>只读本机 SQLite，查看七天内采集间隔、来源失败与延后次数、近 72 小时真实平台回执。自定义轮询长度时同步设置 <code>--interval</code></td>
+</tr>
+<tr>
+<td>停止采集</td>
+<td>在运行窗口按 <code>Ctrl+C</code></td>
+<td>保留缓存和检查点</td>
+</tr>
+<tr>
+<td>查看参数</td>
+<td><code>python -X utf8 monitor.py --help</code></td>
+<td>查看模式和限制</td>
+</tr>
+</tbody>
+</table></div>
+<p>轮询最短间隔为 15 分钟。只需启动一个采集窗口。命令行退出后就停止，没有安装后台服务、系统计划任务或开机自启。打开的看板需要在采集完成后刷新。上游发布和缓存都有延迟，轮询间隔不代表漏洞披露到收到通知的总时长。</p>
+<h2 id="part3">3　飞书和 QQ</h2>
+<p>默认仅生成<a href="output/preview.txt">消息预览</a>与<a href="output/changes.txt">本轮变化</a>。只有显式提供 <code>--send</code> 和相应环境变量后才会启用外发。首次启用每个渠道只建立该渠道的基线，防止把多年历史消息集中发进群里。后续运行才向已选渠道推送新增或变化的记录。</p>
+<p><strong>飞书。</strong> 在有权限的群里添加<a target="_blank" rel="noopener noreferrer" href="https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot">飞书自定义机器人</a>，取得 Webhook。如启用了签名校验，再配置签名密钥。机器人如配置了关键词，建议包含消息中固定出现的 <code>OpenHarmony</code>。下例适用于 PowerShell 7，输入的凭据仅在当前会话使用。</p>
+<pre><code class="language-powershell">$env:OH_FEISHU_URL = Read-Host '飞书机器人 Webhook' -MaskInput
+$env:OH_FEISHU_SECRET = Read-Host '签名密钥，未启用签名可留空' -MaskInput
+python -X utf8 monitor.py --watch 15 --send feishu
+</code></pre>
+<p><strong>QQ。</strong> 通过有群消息权限、提供 <a target="_blank" rel="noopener noreferrer" href="https://github.com/botuniverse/onebot-11/blob/master/api/public.md">OneBot v11 群消息接口</a> 的现有网关接入，需自行具备可用网关和获准收件的群。此处不含 QQ 账号登录程序。填写网关基础地址，程序会追加 <code>/send_group_msg</code>。HTTP 只允许本机回环，远端须使用 HTTPS。网关启用令牌时填入访问令牌。</p>
+<pre><code class="language-powershell">$env:OH_ONEBOT_URL = 'http://127.0.0.1:3000'
+$env:OH_QQ_GROUP = Read-Host '目标群号'
+$env:OH_ONEBOT_TOKEN = Read-Host '网关令牌，无则留空' -MaskInput
+python -X utf8 monitor.py --watch 15 --send qq
+</code></pre>
+<p>两套变量均配置后，停止单渠道命令，运行 <code>python -X utf8 monitor.py --watch 15 --send feishu qq</code>。不要将 Webhook、令牌或群号写进源代码或打包分享。更换收件群时建议换用新解压的项目副本，避免沿用原群的检查点。</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>分级</th>
+<th>去向和主要规则</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0 即时确认</td>
+<td>涉及维护分支的官方通告、明确点名项目的公开披露。同一月份超过 5 条公告合为一批</td>
+</tr>
+<tr>
+<td>P1 即时预警</td>
+<td>主动维护分支命中中危以上或未评级版本风险，被动维护分支要求 CVSS ≥ 7。仅 Chromium 系列命中时还需核心模块高危证据或相关 TPC 修复记录。同轮超过 3 条浏览器 P1 聚为一批</td>
+</tr>
+<tr>
+<td>P2 每日摘要</td>
+<td>每天本地时间 18 时后的首个可投递轮次合并摘要，包含内核高危、Chromium 宽泛候选、其他待核与低于阈值的条目</td>
+</tr>
+<tr>
+<td>P3 本地归档</td>
+<td>历史记录、已拒绝编号及中低危或未评级的 Linux 内核初筛。已发送的即时项被明确撤销时单独提醒</td>
+</tr>
+</tbody>
+</table></div>
+<p>飞书使用 2.0 交互卡片，QQ 经 OneBot v11 发送转义纯文本。QQ 剩余即时项超过 3 条时每 10 条合并一条。每轮每渠道默认最多 30 批即时消息，另留一批每日摘要。失败不确认为成功，超过配额的即时项留到后续轮次。平台已收但响应中断时可能重发。先看<a href="演示/预警卡片.html">离线模拟页</a>和<a href="verification/demo.json">模拟载荷</a>，两者不会向外发送。</p>
+<h2 id="part4">4　如何查证每条情报</h2>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>文件</th>
+<th>用途</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="output/summary.json">数据摘要</a> · <a href="output/lifecycle.csv">分支生命周期</a></td>
+<td>核查时间、数据快照、分支发布依据、当期安全补丁标签和异常</td>
+</tr>
+<tr>
+<td><a href="output/advisories.csv">官方公告原始行</a> · <a href="output/mail.csv">邮件归档</a></td>
+<td>留存跨月记录、原始版本、SA、公告地址和修复链接</td>
+</tr>
+<tr>
+<td><a href="output/cve_status.csv">CVE 状态表</a> · <a href="output/reserved.csv">预留编号</a></td>
+<td>仅针对公告中出现的 CVE，核查编号状态与来源</td>
+</tr>
+<tr>
+<td><a href="output/inventory.csv">分支组件清单</a> · <a href="output/unmapped.csv">未映射声明</a> · <a href="output/manifest_gaps.csv">公告与清单差异</a></td>
+<td>核对仓库、路径、引用、组件、声明版本和覆盖缺口</td>
+</tr>
+<tr>
+<td><a href="output/maintained.csv">维护分支公告</a> · <a href="output/upstream.csv">普通上游初筛</a> · <a href="output/kernel.csv">内核初筛</a></td>
+<td>三张表按编号互斥，共同构成<a href="output/shortlist.csv">初筛清单</a></td>
+</tr>
+<tr>
+<td><a href="output/evidence.csv">规则明细</a></td>
+<td>按编号、分支、仓库、证据来源核查每条规则。保留命中、区间外与待复核结果</td>
+</tr>
+<tr>
+<td><a href="output/all.csv">全源去重表</a> · <a href="output/records.json">结构化记录</a></td>
+<td>检索全部已归类记录，包括历史、已拒绝和待复核。仅有区间外证据的编号只保留在规则明细中</td>
+</tr>
+<tr>
+<td><a href="output/coverage.csv">映射覆盖</a> · <a href="output/embedded.csv">子目录</a></td>
+<td>逐项区分候选名称、实际获得的规则、版本命中和目录分页状态</td>
+</tr>
+<tr>
+<td><a href="output/bilingual.csv">双语核验</a> · <a href="output/mail_months.csv">邮件月份</a></td>
+<td>分开列明空月份、读取异常与编号差异</td>
+</tr>
+<tr>
+<td><a href="output/community.csv">社区动态</a> · <a href="output/external.csv">外部依据</a></td>
+<td>公开编号、状态、PR 目标、标题与来源链接</td>
+</tr>
+<tr>
+<td><a href="output/last_poll.json">最后轮询</a> · <a href="output/delivery.csv">投递明细</a></td>
+<td>最后一次在线检查及最近 5,000 条平台响应明细。空表表示没有投递明细</td>
+</tr>
+</tbody>
+</table></div>
+<p>CSV 使用带 BOM 的 UTF-8。<code>output/sbom</code> 下每条维护分支有一份 CycloneDX 1.6 JSON，覆盖本轮从源代码仓库提取的声明。实际设备、预编译组件、静态链接库或厂商定制内容需要产品侧物料清单确认。</p>
+<h2 id="part5">5　数据刷新与排查</h2>
+<ul>
+<li><code>cache</code> 放公开资料和索引。<code>state/monitor.sqlite3</code> 使用 WAL 模式，存储情报、规则、资产快照、来源运行日志、摘要队列和渠道检查点。<code>state/history</code> 保存有变化的本地轮次。发布包不包含本机状态。备份 SQLite 时要包含未合并的 WAL，推荐停止采集后使用 SQLite 备份接口。</li>
+<li>每轮重新检查官方索引和最近三期公告。CVE List 按已发布的小时增量更新，跨日先补上前一日最终增量。OSV 批量查询只提交公开组件的包名、标签、版本或提交标识。NVD 采用 FKIE 年度镜像，公开源和缓存时效详见调研报告第七节。</li>
+<li>在线单轮退出码 0 表示本轮没有主流程警告。可选来源仍可能失效，核对 <code>optional_unavailable</code>、<code>sources</code>、<code>warnings</code> 和 <code>last_poll.json</code>。<code>deferred</code> 是冷却期延后请求，<code>failed</code> 是实际失败。公告解析异常或分支清单为空时停止本次生成。主来源降级时暂缓已提醒条目的普通变化，保留新增和明确拒绝。</li>
+<li>GitCode 走进程内直连。可通过环境变量 <code>OH_GITCODE_TOKEN</code> 和 <code>GITHUB_TOKEN</code> 为相应 API 提供最小只读权限。令牌只发给对应 HTTPS API 主机。本项目不需要私有仓库访问权。<code>public_references.json</code> 保存显式列入核对的公开参考链接，日常轮询也读取独立的公开编号和社区安全标记。</li>
+<li>如果已经有<strong>对应的公开源码检出</strong>，在停止采集后运行 <code>python -X utf8 local_inventory.py OpenHarmony-6.1-LTS "D:\src\oh61"</code>，再运行 <code>python -X utf8 monitor.py --offline</code>。参数目录应包含 manifest 的各项目相对路径。该命令遍历所有深度的 <code>README.OpenSource</code>，略过链接与版本控制目录。导入结果保存在 <code>state/manifests</code>，重新导入会替换该分支记录。需自行核实本地分支和检出时间。额外声明不会自动把父仓库的规则套给子组件，也不会自动提交 OSV。</li>
+<li>随附的 CVE List 关注索引足够日常使用。若无基线、已调整 <code>products.txt</code> 或积压较久，可在线执行 <code>python -X utf8 cvelist.py --bootstrap</code> 再执行 <code>python -X utf8 monitor.py</code>。重建需下载当日约 700 MB 的压缩包，另需解压空间和时间。项目不执行下载包内的代码。</li>
+<li>接入新组件时先确认厂商与产品身份。在 <code>products.txt</code> 补充精确厂商和产品对，或在 <code>supplement.py</code> 补充 OSV 生态映射。特殊的版本排序只应接入已经核实的组件和系列。若上游规则复杂或元数据有冲突，应保留待复核理由。</li>
+</ul>
+<p>压缩包包含离线复算所需的缓存 JSON 和两期核验资料，省去了 CVE List 原始大包和 NVD 年度压缩原件。若线上数据更新，程序会按需重新下载受影响的年度包。用户已有的第三方依赖不会随项目打包。</p>
+<h2 id="part6">6　无人值守与旁路接入</h2>
+<p>选择一种采集方式。同一数据目录同时只允许一个采集写入者。看板可单独启动。下面的部署操作均需由使用者主动执行，本次本地验收没有启用开机任务或容器。</p>
+<div class="table" tabindex="0"><table>
+<thead>
+<tr>
+<th>方式</th>
+<th>使用方法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows</td>
+<td>PowerShell 中先用 <code>.\deploy\注册采集任务.ps1 -WhatIf</code> 查看计划，再执行 <code>.\deploy\注册采集任务.ps1</code> 注册当前用户下次登录任务。使用 <code>-Remove</code> 停止并移除。可选 <code>-Send feishu,qq</code> 要求登录任务的环境中有对应凭据，终端临时变量不会自动继承至下次登录</td>
+</tr>
+<tr>
+<td>Linux</td>
+<td>将项目放到 <code>/opt/oh-intel</code>，为 <code>oh-intel</code> 用户建立 <code>.venv</code> 并安装依赖，创建可写的 <code>cache</code>、<code>state</code> 和 <code>output</code>。将 <code>deploy/oh-intel.service</code> 放入系统 unit 目录后，执行 <code>systemctl daemon-reload</code> 和 <code>systemctl enable --now oh-intel</code>。默认只做本地采集</td>
+</tr>
+<tr>
+<td>Docker Compose</td>
+<td><code>docker compose up -d --build collector</code> 启动本地采集，挂载宿主机数据目录。用 <code>docker compose down</code> 停止。未设定任何外发参数。可按部署策略固定已审查的镜像摘要</td>
+</tr>
+<tr>
+<td>watchvuln</td>
+<td>将至少 24 位安全随机字母数字串放入 <code>OH_INGEST_KEY</code>，再运行 <code>docker compose --profile bridge up -d --build collector bridge watchvuln</code>。桥接端只连接内部网络。AVD 只走此类输入，不直接访问校验页。旁路自身数据源的可用性需单独核查</td>
+</tr>
+<tr>
+<td>NapCatQQ</td>
+<td>已有 OneBot 网关时直接按第 3 节接入。旧 NapCat Docker 仓库在本轮核验时返回 404，模板使用本机镜像且禁止自动拉取。可将 <code>OH_NAPCAT_IMAGE</code> 设为已核验的兼容镜像名，核对卷路径后运行 <code>docker compose --profile qq up -d napcat</code>。仅映射宿主机回环 6099 和 3000。经授权登录后设置管理密码，启用带访问令牌的 OneBot HTTP，再由宿主机上的 Python 采集器连接</td>
+</tr>
+</tbody>
+</table></div>
+<p>已有 <a target="_blank" rel="noopener noreferrer" href="https://github.com/zema1/watchvuln">watchvuln</a> 时，也可用 <code>python -X utf8 advisory_feeds.py</code> 启动本机回环接收端。向 <code>http://127.0.0.1:8787/watch/&lt;OH_INGEST_KEY&gt;</code> 提交<a target="_blank" rel="noopener noreferrer" href="https://github.com/zema1/watchvuln/blob/main/examples/webhook/README.md">上游消息格式</a>，或将对应 JSON 单条或数组放在 <code>inbox</code>。只保存通知所需字段，密钥不可写入链接截图或发布包。<code>--container</code> 仅供隔离网络下的桥接容器使用。另见 <a target="_blank" rel="noopener noreferrer" href="https://github.com/NapNeko/NapCatQQ">NapCatQQ 项目主页</a>。</p>
+<h2 id="part7">7　验收与代码入口</h2>
+<pre><code class="language-powershell">python -X utf8 -m unittest -v
+python -X utf8 verify.py
+python -X utf8 audit_rules.py
+python -X utf8 audit_chromium.py
+python -X utf8 demo.py
+python -X utf8 replay.py
+</code></pre>
+<p>单元测试使用临时数据库、本机回环 HTTP 和模拟接口。<code>verify.py</code> 核对去重、分组、CVE 状态、组件清单、分支匹配、规则明细和全部看板分片。<code>audit_rules.py</code> 复核初始 164 个编号。另见<a href="verification/evolution-tests.txt">测试日志</a>、<a href="verification/evolution-integrity.txt">跨文件一致性</a>、<a href="verification/evolution-sbom.txt">清单规范校验</a>及<a href="verification/evolution-ui.txt">桌面和手机宽度检查</a>。</p>
+<p><code>monitor.py</code> 负责主流程，<code>scheduler.py</code> 负责轮询、输入变化与单写锁。<code>collect.py</code>、<code>assets.py</code>、<code>chromium_inventory.py</code> 处理资产。<code>feeds.py</code>、<code>cvelist.py</code>、<code>supplement.py</code>、<code>bulletins.py</code>、<code>gitcode_watch.py</code>、<code>advisory_feeds.py</code> 负责采集。<code>versions.py</code> 和 <code>screen.py</code> 负责初筛。<code>storage.py</code>、<code>routing.py</code> 与 <code>notify.py</code> 负责记账和通知。<code>sbom.py</code> 输出清单，<code>dashboard.html</code> 是模板，使用时打开 <a href="output/index.html">output/index.html</a>。</p>
+<p>课堂演示优先运行 <code>demo.py</code> 查看新版路由。<code>replay.py</code> 另行保留首轮与次日差异的四轮历史回放。两者都不访问群机器人。编辑 Markdown 后，可选执行 <code>python -m pip install Markdown</code> 和 <code>python -X utf8 docs/build.py</code> 重建四份阅读页面。发布包的哈希可用 <code>Get-FileHash -Algorithm SHA256 -LiteralPath .\OpenHarmony漏洞情报_可复现版.zip</code> 与同名 <code>.sha256</code> 对照。</p>
+<p>公开数据受各来源的许可及使用条款约束。This product uses data from the NVD API but is not endorsed or certified by the NVD.</p>
+<footer><a href="#top">返回顶部 ↑</a><a href="output/index.html">进入情报看板 ↗</a></footer>
+</article></main></body></html>

@@ -1,0 +1,29 @@
+﻿OpenHarmony · 新增 · 上游初筛
+CVE-2026-160841  中危  2026-12-28  PUBLISHED
+组件  third_party_libcoap
+组件版本  libcoap: C-Implementation of CoAP 4.3.5
+公告分支  无
+上游初筛  7.0-Release、6.1-LTS
+libcoap 4.3.5-rc1 through 4.3.5b Use-After-Free via coap_notify_observers()
+仅为公开情报，需核对补丁与产品配置。
+https://www.cve.org/CVERecord?id=CVE-2026-160841
+
+OpenHarmony · 新增 · 上游初筛
+CVE-2026-29013  高危  2026-04-17  PUBLISHED
+组件  third_party_libcoap
+组件版本  libcoap: C-Implementation of CoAP 4.3.4、libcoap: C-Implementation of CoAP 4.3.5
+公告分支  无
+上游初筛  7.0-Release、6.1-LTS、6.0-Release、5.1.0-Release
+libcoap Out-of-Bounds Read in OSCORE CBOR Unwrap Handling
+仅为公开情报，需核对补丁与产品配置。
+https://nvd.nist.gov/vuln/detail/CVE-2026-29013
+
+OpenHarmony · 新增 · 上游初筛
+CVE-2025-59391  中危  2025-12-08  PUBLISHED
+组件  third_party_libcoap
+组件版本  libcoap: C-Implementation of CoAP 4.3.4、libcoap: C-Implementation of CoAP 4.3.5
+公告分支  无
+上游初筛  7.0-Release、6.1-LTS、6.0-Release、5.1.0-Release
+A memory disclosure vulnerability exists in libcoap's OSCORE configuration parser in libcoap before release-4.3.5-patches. An out-of-bounds read may occur when parsing certain configuration values, allowing an attacker …
+仅为公开情报，需核对补丁与产品配置。
+https://nvd.nist.gov/vuln/detail/CVE-2025-59391

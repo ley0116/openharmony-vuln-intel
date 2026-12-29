@@ -1,0 +1,4 @@
+PASS PowerShell parser. No operation executed.
+PASS Compose YAML. Profiles optional, gateway loopback, bridge isolated, no automatic sending.
+PASS service configuration parsed. No service installed.
+PASS Scheduled task -WhatIf. No task registered.

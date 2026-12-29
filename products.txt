@@ -1,0 +1,178 @@
+# repository suffix followed by explicit vendor:product identities (CPE / affectedData)
+curl haxx:curl haxx:libcurl curl:curl curl:libcurl
+cares c-ares_project:c-ares c-ares:c-ares
+openssl openssl:openssl
+ffmpeg ffmpeg:ffmpeg
+libxml2 xmlsoft:libxml2 gnome:libxml2 libxml2:libxml2
+libpng libpng:libpng pnggroup:libpng
+libtiff libtiff:libtiff
+libjpeg-turbo libjpeg-turbo:libjpeg-turbo
+sqlite sqlite:sqlite sqlite:sqlite3
+node nodejs:node.js nodejs:node nodejs:nodejs node.js:node.js
+python python:python python:cpython python_software_foundation:cpython
+nghttp2 nghttp2:nghttp2
+jerryscript jerryscript:jerryscript
+grpc grpc:grpc google:grpc grpc:grpc-c++
+zlib zlib:zlib zlib_software:zlib
+mbedtls arm:mbed_tls trustedfirmware:mbed_tls mbed:mbedtls
+cups openprinting:cups apple:cups
+cups-filters openprinting:cups-filters linuxfoundation:cups-filters
+libwebsockets warmcat:libwebsockets libwebsockets:libwebsockets warmcat:libwebsocket
+alsa-lib alsa_project:alsa-lib alsa-project:alsa-lib
+wpa_supplicant w1.fi:wpa_supplicant
+wpa_supplicant@hostapd w1.fi:hostapd
+musl musl-libc:musl
+libuv libuv:libuv
+libusb libusb:libusb
+pcre2 pcre:pcre2
+cJSON cjson_project:cjson davegamble:cjson
+protobuf google:protobuf protobuf:protobuf google_llc:protobuf protocolbuffers:protobuf
+libbpf libbpf_project:libbpf
+libvpx webmproject:libvpx chromium:libvpx google:libvpx
+harfbuzz harfbuzz_project:harfbuzz harfbuzz:harfbuzz
+ntfs-3g tuxera:ntfs-3g
+libcoap libcoap:libcoap obgm:libcoap
+libexif libexif_project:libexif
+libfuse libfuse_project:libfuse libfuse:libfuse
+libinput freedesktop:libinput
+dav1d videolan:dav1d
+expat libexpat_project:libexpat libexpat:expat libexpat:libexpat
+freetype freetype:freetype
+e2fsprogs e2fsprogs_project:e2fsprogs
+littlefs littlefs-project:littlefs
+lwip lwip:lwip lwip_project:lwip
+exfatprogs namjaejeon:exfatprogs
+NuttX apache:nuttx
+ncurses invisible-island:ncurses gnu:ncurses
+bzip2 bzip2_project:bzip2
+lz4 lz4_project:lz4
+brotli google:brotli
+toybox toybox_project:toybox
+icu unicode:international_components_for_unicode unicode:icu4c
+pulseaudio pulseaudio:pulseaudio
+elfutils elfutils_project:elfutils gnu:elfutils
+jinja2 palletsprojects:jinja pallets:jinja
+css-what css-what_project:css-what fb55:css-what
+parse5 inikulin:parse5
+selinux selinux_project:selinux selinuxproject:selinux
+glib gnome:glib
+FatFs elm-chan:fatfs chan:fatfs
+popt rpm-software-management:popt
+rust_rust rust-lang:rust
+libsnd libsndfile_project:libsndfile
+mesa3d mesa3d:mesa mesa_project:mesa mesa:mesa
+elfio serge1:elfio
+abseil-cpp abseil:abseil-cpp
+glslang khronos_group:glslang
+rust_rust-openssl sfackler:openssl
+
+# Additional exact product identities and upstream namespace candidates (see mapping_sources.json).
+alsa-utils alsa-project:alsa-utils
+astc-encoder arm-software:astc-encoder
+backends sane-project:backends
+benchmark google:benchmark
+bounds_checking_function openeuler:libboundscheck
+chromium chromium:chromium google:chrome
+cmsis arm-software:cmsis_6
+decimal.js mikemcl:decimal.js
+egl khronosgroup:egl-registry
+f2fs-tools f2fs-tools_project:f2fs-tools
+flatbuffers google:flatbuffers
+glfw glfw:glfw
+googletest google:googletest
+iptables netfilter:iptables
+json nlohmann:json
+jsoncpp open-source-parsers:jsoncpp
+lame lame_project:lame lameproject:lame
+libdrm mesa:drm
+libevdev libevdev:libevdev
+libffi libffi:libffi libffi_project:libffi
+libnl thom311:libnl
+libphonenumber google:libphonenumber googlei18n:libphonenumber
+libunwind libunwind:libunwind libunwind_project:libunwind
+liburing axboe:liburing
+ltp linux-test-project:ltp
+markupsafe pallets:markupsafe
+meshoptimizer zeux:meshoptimizer
+mindspore mindspore:mindspore-lite
+musl@openEuler:jemalloc jemalloc:jemalloc
+ninja ninja-build:ninja
+noto-cjk googlefonts:noto-cjk
+notofonts notofonts:notofonts.github.io
+opencl-headers khronosgroup:opencl-headers
+opengles khronosgroup:opengl-registry
+openhitls openhitls:openhitls
+openmax khronosgroup:openmax-il-registry
+opensles khronosgroup:opensl-es-registry
+optimized_routines arm-software:optimized-routines
+opus xiph:opus
+pyyaml pyyaml:pyyaml red_hat:pyyaml yaml:pyyaml
+qrcodegen nayuki:qr-code-generator
+re2 google:re2
+rust_aho-corasick burntsushi:aho-corasick
+rust_atty softprops:atty
+rust_autocfg cuviper:autocfg
+rust_bindgen rust-lang:rust-bindgen
+rust_bitflags bitflags:bitflags
+rust_cfg-if rust-lang:cfg-if
+rust_clang-sys kylemayes:clang-sys
+rust_clap clap-rs:clap
+rust_codespan brendanzab:codespan
+rust_cxx dtolnay:cxx
+rust_either bluss:either
+rust_env_logger rust-cli:env_logger
+rust_foreign-types sfackler:foreign-types
+rust_glob rust-lang:glob
+rust_heck withoutboats:heck
+rust_humantime tailhook:humantime
+rust_io-lifetimes sunfishcode:io-lifetimes
+rust_is-terminal sunfishcode:is-terminal
+rust_lazy-static.rs rust-lang-nursery:lazy-static.rs
+rust_lazycell indiv0:lazycell
+rust_libc rust-lang:libc
+rust_libloading nagisa:rust_libloading
+rust_link-cplusplus dtolnay:link-cplusplus
+rust_linux-raw-sys sunfishcode:linux-raw-sys
+rust_log rust-lang:log
+rust_memchr burntsushi:memchr
+rust_memoffset gilnaa:memoffset memoffset_project:memoffset
+rust_minimal-lexical alexhuszagh:minimal-lexical
+rust_nix nix-rust:nix
+rust_nom rust-bakery:nom
+rust_once_cell matklad:once_cell once_cell_project:once_cell
+rust_os_str_bytes dylni:os_str_bytes os_str_bytes_project:os_str_bytes
+rust_peeking_take_while fitzgen:peeking_take_while
+rust_pin-utils rust-lang:pin-utils
+rust_proc-macro-error creepyskeleton:proc-macro-error
+rust_proc-macro2 dtolnay:proc-macro2
+rust_quote dtolnay:quote
+rust_regex rust-lang:regex
+rust_rust-cexpr jethrogb:rust-cexpr
+rust_rustc-hash rust-lang:rustc-hash
+rust_rustix bytecodealliance:rustix
+rust_serde serde-rs:serde
+rust_shlex comex:rust-shlex comex:shlex
+rust_static-assertions-rs nvzqz:static-assertions-rs
+rust_strsim-rs dguo:strsim-rs
+rust_syn dtolnay:syn
+rust_termcolor burntsushi:termcolor
+rust_unicode-ident dtolnay:unicode-ident
+rust_unicode-width unicode-rs:unicode-width
+rust_version_check sergiobenitez:version_check
+rust_which-rs harryfei:which-rs
+sane-airscan alexpevzner:sane-airscan
+sonic waywardgeek:sonic
+spirv-headers khronosgroup:spirv-headers
+spirv-tools khronosgroup:spirv-tools
+tex-hyphen hyphenation:tex-hyphen
+tpc_chromium_v8 google:v8
+typescript microsoft:typescript
+tzdata eggert:tz
+unity throwtheswitch:unity
+vixl linaro:vixl
+vk-gl-cts khronosgroup:vk-gl-cts
+vma gpuopen-librariesandsdks:vulkanmemoryallocator
+vulkan-headers khronosgroup:vulkan-headers
+vulkan-loader khronosgroup:vulkan-loader
+weex-loader apache:weex-loader
+xmp_toolkit_sdk adobe:xmp-toolkit-sdk

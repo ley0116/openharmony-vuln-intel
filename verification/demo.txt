@@ -1,0 +1,8 @@
+{'mode': '仅本地模拟，未访问飞书或 QQ', 'input_kernel': 9196, 'eligible_kernel': 3687, 'archived_kernel': 5509, 'reduction_pct': 99.973}
+P0 单条 {'feishu': 1, 'qq': 1}
+P0 月报 {'feishu': 1, 'qq': 1}
+P1 组件 {'feishu': 1, 'qq': 1}
+Chromium / ArkWeb 批次 {'feishu': 1, 'qq': 1}
+内核入队 {'feishu': 0, 'qq': 0}
+P2 摘要 {'feishu': 1, 'qq': 1}
+重复轮询 {'feishu': 0, 'qq': 0}

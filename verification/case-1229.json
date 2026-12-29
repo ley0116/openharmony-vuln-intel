@@ -1,0 +1,179 @@
+{
+  "data_delta": {
+    "CVE-2026-160841": {
+      "id": "CVE-2026-160841",
+      "kind": "上游",
+      "desc": "libcoap 4.3.5-rc1 through 4.3.5b Use-After-Free via coap_notify_observers()",
+      "level": "中危",
+      "score": 5.9,
+      "date": "2026-12-28",
+      "repos": [
+        "third_party_libcoap"
+      ],
+      "branches": [],
+      "possible": [],
+      "links": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-160841"
+      ],
+      "aliases": [],
+      "status": "PUBLISHED",
+      "nvd": "",
+      "sources": [
+        "CVE List"
+      ],
+      "review": true,
+      "group": "待复核",
+      "fixes": [],
+      "versions": [],
+      "version_hits": [],
+      "months": [],
+      "ranges": [],
+      "uncertain": [
+        "CVE List · 4.3.5 · libcoap:libcoap exact=* versionStartIncluding=4.3.5-rc1 versionEndIncluding=4.3.5b",
+        "CVE List · 4.3.4 · libcoap:libcoap exact=* versionStartIncluding=4.3.5-rc1 versionEndIncluding=4.3.5b"
+      ]
+    }
+  },
+  "version_delta": {
+    "CVE-2024-46304": null,
+    "CVE-2025-59391": {
+      "id": "CVE-2025-59391",
+      "kind": "上游",
+      "desc": "A memory disclosure vulnerability exists in libcoap's OSCORE configuration parser in libcoap before release-4.3.5-patches. An out-of-bounds read may occur when parsing certain configuration values, allowing an attacker to infer or read memory beyond string boundaries in the .rodata section. This could potentially lead to information disclosure or denial of service.",
+      "level": "中危",
+      "score": 6.5,
+      "date": "2025-12-08",
+      "repos": [
+        "third_party_libcoap"
+      ],
+      "branches": [],
+      "possible": [
+        "OpenHarmony-7.0-Release",
+        "OpenHarmony-6.1-LTS",
+        "OpenHarmony-6.0-Release",
+        "OpenHarmony-5.1.0-Release"
+      ],
+      "links": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2025-59391",
+        "https://www.cve.org/CVERecord?id=CVE-2025-59391"
+      ],
+      "aliases": [],
+      "status": "PUBLISHED",
+      "nvd": "Analyzed",
+      "sources": [
+        "NVD/CPE",
+        "NVD",
+        "CVE List"
+      ],
+      "review": false,
+      "group": "上游初筛",
+      "fixes": [],
+      "versions": [],
+      "version_hits": [
+        "OpenHarmony-5.1.0-Release / libcoap: C-Implementation of CoAP 4.3.4 / NVD/CPE",
+        "OpenHarmony-6.0-Release / libcoap: C-Implementation of CoAP 4.3.4 / NVD/CPE",
+        "OpenHarmony-6.1-LTS / libcoap: C-Implementation of CoAP 4.3.5 / NVD/CPE",
+        "OpenHarmony-7.0-Release / libcoap: C-Implementation of CoAP 4.3.5 / NVD/CPE"
+      ],
+      "months": [],
+      "ranges": [
+        "NVD/CPE · libcoap:libcoap versionEndExcluding=4.3.5a exact=*（libcoap 4.3.5 发布顺序为 rc1、rc2、rc3、正式版、a、b）"
+      ],
+      "uncertain": []
+    },
+    "CVE-2026-160841": {
+      "id": "CVE-2026-160841",
+      "kind": "上游",
+      "desc": "libcoap 4.3.5-rc1 through 4.3.5b Use-After-Free via coap_notify_observers()",
+      "level": "中危",
+      "score": 5.9,
+      "date": "2026-12-28",
+      "repos": [
+        "third_party_libcoap"
+      ],
+      "branches": [],
+      "possible": [
+        "OpenHarmony-7.0-Release",
+        "OpenHarmony-6.1-LTS"
+      ],
+      "links": [
+        "https://www.cve.org/CVERecord?id=CVE-2026-160841"
+      ],
+      "aliases": [],
+      "status": "PUBLISHED",
+      "nvd": "",
+      "sources": [
+        "CVE List"
+      ],
+      "review": false,
+      "group": "上游初筛",
+      "fixes": [],
+      "versions": [],
+      "version_hits": [
+        "OpenHarmony-6.1-LTS / libcoap: C-Implementation of CoAP 4.3.5 / CVE List",
+        "OpenHarmony-7.0-Release / libcoap: C-Implementation of CoAP 4.3.5 / CVE List"
+      ],
+      "months": [],
+      "ranges": [
+        "CVE List · libcoap:libcoap exact=* versionStartIncluding=4.3.5-rc1 versionEndIncluding=4.3.5b（libcoap 4.3.5 发布顺序为 rc1、rc2、rc3、正式版、a、b）"
+      ],
+      "uncertain": []
+    },
+    "CVE-2026-29013": {
+      "id": "CVE-2026-29013",
+      "kind": "上游",
+      "desc": "libcoap Out-of-Bounds Read in OSCORE CBOR Unwrap Handling",
+      "level": "高危",
+      "score": 8.8,
+      "date": "2026-04-17",
+      "repos": [
+        "third_party_libcoap"
+      ],
+      "branches": [],
+      "possible": [
+        "OpenHarmony-7.0-Release",
+        "OpenHarmony-6.1-LTS",
+        "OpenHarmony-6.0-Release",
+        "OpenHarmony-5.1.0-Release"
+      ],
+      "links": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-29013",
+        "https://www.cve.org/CVERecord?id=CVE-2026-29013"
+      ],
+      "aliases": [],
+      "status": "PUBLISHED",
+      "nvd": "Analyzed",
+      "sources": [
+        "NVD/CPE",
+        "NVD",
+        "CVE List"
+      ],
+      "review": false,
+      "group": "上游初筛",
+      "fixes": [],
+      "versions": [],
+      "version_hits": [
+        "OpenHarmony-5.1.0-Release / libcoap: C-Implementation of CoAP 4.3.4 / CVE List",
+        "OpenHarmony-5.1.0-Release / libcoap: C-Implementation of CoAP 4.3.4 / NVD/CPE",
+        "OpenHarmony-6.0-Release / libcoap: C-Implementation of CoAP 4.3.4 / CVE List",
+        "OpenHarmony-6.0-Release / libcoap: C-Implementation of CoAP 4.3.4 / NVD/CPE",
+        "OpenHarmony-6.1-LTS / libcoap: C-Implementation of CoAP 4.3.5 / CVE List",
+        "OpenHarmony-6.1-LTS / libcoap: C-Implementation of CoAP 4.3.5 / NVD/CPE",
+        "OpenHarmony-7.0-Release / libcoap: C-Implementation of CoAP 4.3.5 / CVE List",
+        "OpenHarmony-7.0-Release / libcoap: C-Implementation of CoAP 4.3.5 / NVD/CPE"
+      ],
+      "months": [],
+      "ranges": [
+        "NVD/CPE · libcoap:libcoap versionEndExcluding=4.3.5b exact=*（libcoap 4.3.5 发布顺序为 rc1、rc2、rc3、正式版、a、b）",
+        "CVE List · libcoap:libcoap exact=* versionStartIncluding=0 versionEndExcluding=v4.3.5b（libcoap 4.3.5 发布顺序为 rc1、rc2、rc3、正式版、a、b）"
+      ],
+      "uncertain": []
+    }
+  },
+  "outside": {
+    "CVE-2024-46304": {
+      "repo": "third_party_libcoap",
+      "url": "https://nvd.nist.gov/vuln/detail/CVE-2024-46304"
+    }
+  }
+}

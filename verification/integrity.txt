@@ -1,0 +1,5 @@
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 10678
+PASS  Inventory and CycloneDX item consistency 714
+PASS  Version evidence, branch matches and inventory gaps 125005
+PASS  Local dashboard links and embedded data 12157

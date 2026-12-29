@@ -1,0 +1,5 @@
+﻿编号,12月28日首轮,12月29日更新数据后,补充版本顺序后,命中分支,规则或复核说明,记录链接
+CVE-2024-46304,待复核,待复核,区间外,,NVD/CNA · 4.3.5 · libcoap:libcoap exact=4.3.5-rc2 | NVD/CNA · 4.3.4 · libcoap:libcoap exact=4.3.5-rc2,https://www.cve.org/CVERecord?id=CVE-2024-46304
+CVE-2025-59391,待复核,待复核,上游初筛,OpenHarmony-7.0-Release / OpenHarmony-6.1-LTS / OpenHarmony-6.0-Release / OpenHarmony-5.1.0-Release,NVD/CPE · libcoap:libcoap versionEndExcluding=4.3.5a exact=*（libcoap 4.3.5 发布顺序为 rc1、rc2、rc3、正式版、a、b）,https://www.cve.org/CVERecord?id=CVE-2025-59391
+CVE-2026-160841,尚未收录,待复核,上游初筛,OpenHarmony-7.0-Release / OpenHarmony-6.1-LTS,CVE List · libcoap:libcoap exact=* versionStartIncluding=4.3.5-rc1 versionEndIncluding=4.3.5b（libcoap 4.3.5 发布顺序为 rc1、rc2、rc3、正式版、a、b）,https://www.cve.org/CVERecord?id=CVE-2026-160841
+CVE-2026-29013,待复核,待复核,上游初筛,OpenHarmony-7.0-Release / OpenHarmony-6.1-LTS / OpenHarmony-6.0-Release / OpenHarmony-5.1.0-Release,NVD/CPE · libcoap:libcoap versionEndExcluding=4.3.5b exact=*（libcoap 4.3.5 发布顺序为 rc1、rc2、rc3、正式版、a、b） | CVE List · libcoap:libcoap exact=* versionStartIncluding=0 versionEndExcluding=v4.3.5b（libcoap 4.3.5 发布顺序为 rc1、rc2、rc3、正式版、a、b）,https://www.cve.org/CVERecord?id=CVE-2026-29013

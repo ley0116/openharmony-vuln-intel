@@ -1,0 +1,110 @@
+PASS  ZIP unpacked to fresh path 2841 files
+SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Inventory 748
+Evidence 211320
+{'维护分支公告': 687, '上游初筛': 4007, '待复核': 2810, '内核初筛': 9196, '已拒绝': 30, '历史公告': 906} {'P0': 687, 'P1': 1301, 'P2': 9203, 'P3': 6445} []
+
+PASS  Offline mode did not create checkpoints or access external network
+Artifact differences []
+PASS  All 26 CSV, JSON records, and SBOM exports byte-identical
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13890
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211320
+PASS  Chromium routing, disclosed identifiers and community references 61
+PASS  Priorities, local and HTTP shards, first view size 72151
+
+
+..............................................................
+----------------------------------------------------------------------
+Ran 62 tests in 1.907s
+
+OK
+公开记录回放  ·  首轮 / 仅更新情报 / 更新规则 / 重复运行
+local 0 / 1 / 4 / 0
+   OpenHarmony · 新增 · 仅本地 · 待复核 CVE-2026-160841
+   OpenHarmony · 转入预警 · 上游初筛 CVE-2026-160841
+   OpenHarmony · 转入预警 · 上游初筛 CVE-2026-29013
+   OpenHarmony · 转入预警 · 上游初筛 CVE-2025-59391
+   OpenHarmony · 更新 · 仅本地 · 版本区间外 CVE-2024-46304
+feishu 0 / 0 / 3 / 0
+qq 0 / 0 / 3 / 0
+PASS  两个模拟渠道各 3 条。未访问外部接口，未改变运行目录的渠道状态。
+
+{'mode': '仅本地模拟，未访问飞书或 QQ', 'input_kernel': 9196, 'eligible_kernel': 3687, 'archived_kernel': 5509, 'reduction_pct': 99.973}
+P0 单条 {'feishu': 1, 'qq': 1}
+P0 月报 {'feishu': 1, 'qq': 1}
+P1 组件 {'feishu': 1, 'qq': 1}
+Chromium / ArkWeb 批次 {'feishu': 1, 'qq': 1}
+内核入队 {'feishu': 0, 'qq': 0}
+P2 摘要 {'feishu': 1, 'qq': 1}
+重复轮询 {'feishu': 0, 'qq': 0}
+
+rt": 164,
+  "manual_rules": 520,
+  "all_v1_pending": 8159,
+  "aligned_cohort_rows": 2076,
+  "v2": {
+    "待复核": 338,
+    "区间外": 1400,
+    "命中": 290,
+    "平台不适用": 48
+  },
+  "by_cve": {
+    "仍需核对": 74,
+    "全部明确区间": 83,
+    "仅排除平台": 2,
+    "部分明确区间": 5
+  },
+  "conditions": {
+    "平台": 19,
+    "代码提示": 89,
+    "Git": 69,
+    "状态变更": 2
+  },
+  "condition_sets": {
+    "代码提示 + 平台": 8,
+    "代码提示": 76,
+    "平台": 10,
+    "Git + 代码提示": 5,
+    "Git": 63,
+    "平台 + 状态变更": 1,
+    "Git + 状态变更": 1
+  }
+}
+
+  "p1_all": 1301,
+    "p1_chromium": 558,
+    "p1_other_upstream": 743,
+    "review_chromium": 2229,
+    "kernel": {
+      "P3": 5509,
+      "P2": 3687
+    }
+  },
+  "v2_p1_chromium_cohort": 2842,
+  "cohort_current": {
+    "P1": 558,
+    "P2": 2284
+  },
+  "cohort_missing": 0,
+  "changed_inputs": 0,
+  "ids_added": 2,
+  "ids_removed": 0,
+  "batch_replay": {
+    "input": 558,
+    "offline_batches": {
+      "feishu": 1,
+      "qq": 1
+    },
+    "note": "全部历史浏览器 P1 假设在同轮新增，仅测试分组，不发消息"
+  }
+}
+
+PASS  Package verified, no delivery enabled.
+
+PASS  Offline tested build b8862cc69f510d2fef45c53111b04d13225e96e4a3e7b3174dced8d3faf59a97
+PASS  Final archive cc63b130145e3fc3aa1a3a4a0b4237b54a6bfe403cd4903c11e4669e693e80b2 (2842 files, 32562459 bytes)
+PASS  Only documents, link reports and optional gateway template refreshed after offline validation.
+PASS  All Python modules, caches, data and dashboard files are byte-identical to the unpacked tested archive.
+PASS  YAML reparsed. NapCat is opt-in, loopback only, no automatic image pull. No external messages.

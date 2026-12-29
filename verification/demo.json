@@ -1,0 +1,588 @@
+{
+  "mode": "仅本地模拟，未访问飞书或 QQ",
+  "input_kernel": 9196,
+  "eligible_kernel": 3687,
+  "archived_kernel": 5509,
+  "reduction_pct": 99.973,
+  "cases": [
+    {
+      "name": "P0 单条",
+      "hour": 10,
+      "added": 1,
+      "delivered": {
+        "feishu": {
+          "baseline": false,
+          "batches": 1,
+          "records": 1
+        },
+        "qq": {
+          "baseline": false,
+          "batches": 1,
+          "records": 1
+        }
+      },
+      "payload": {
+        "feishu": [
+          {
+            "schema": "2.0",
+            "header": {
+              "title": {
+                "tag": "plain_text",
+                "content": "OpenHarmony · P0 · CVE-2026-59775 · 高危 7.1"
+              },
+              "template": "orange"
+            },
+            "body": {
+              "elements": [
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "RESERVED　官方公告已列明维护分支"
+                  }
+                },
+                {
+                  "tag": "column_set",
+                  "columns": [
+                    {
+                      "tag": "column",
+                      "width": "weighted",
+                      "weight": 1,
+                      "elements": [
+                        {
+                          "tag": "div",
+                          "text": {
+                            "tag": "plain_text",
+                            "content": "涉及组件\nkernel_liteos_a"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "column",
+                      "width": "weighted",
+                      "weight": 1,
+                      "elements": [
+                        {
+                          "tag": "div",
+                          "text": {
+                            "tag": "plain_text",
+                            "content": "官方列明\n6.0-Release、5.1.0-Release"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "column_set",
+                  "columns": [
+                    {
+                      "tag": "column",
+                      "width": "weighted",
+                      "weight": 1,
+                      "elements": [
+                        {
+                          "tag": "div",
+                          "text": {
+                            "tag": "plain_text",
+                            "content": "主动期上游线索\n无"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "column",
+                      "width": "weighted",
+                      "weight": 1,
+                      "elements": [
+                        {
+                          "tag": "div",
+                          "text": {
+                            "tag": "plain_text",
+                            "content": "被动期上游线索\n无"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "kernel_liteos_a 权限管理不当漏洞。本地攻击者可造成任意代码执行"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "仅作公开情报与版本初筛，补丁、配置和产品影响待核对。"
+                  }
+                },
+                {
+                  "tag": "button",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "参考来源"
+                  },
+                  "type": "default",
+                  "behaviors": [
+                    {
+                      "type": "open_url",
+                      "default_url": "https://gitcode.com/openharmony/security/blob/master/zh/security-disclosure/2026/2026-09.md"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "qq": [
+          "OpenHarmony · P0 · 维护分支公告\nCVE-2026-59775  高危  2026-09  RESERVED\n组件  kernel_liteos_a\n公告分支  6.0-Release、5.1.0-Release\n上游初筛  无\nkernel_liteos_a 权限管理不当漏洞。本地攻击者可造成任意代码执行\n仅为公开情报，需核对补丁与产品配置。\nhttps://gitcode.com/openharmony/security/blob/master/zh/security-disclosure/2026/2026-09.md\n官方公告已列明维护分支"
+        ]
+      }
+    },
+    {
+      "name": "P0 月报",
+      "hour": 11,
+      "added": 21,
+      "delivered": {
+        "feishu": {
+          "baseline": false,
+          "batches": 1,
+          "records": 21
+        },
+        "qq": {
+          "baseline": false,
+          "batches": 1,
+          "records": 21
+        }
+      },
+      "payload": {
+        "feishu": [
+          {
+            "schema": "2.0",
+            "header": {
+              "title": {
+                "tag": "plain_text",
+                "content": "OpenHarmony · 月报 · 21 条 · 2026-12"
+              },
+              "template": "blue"
+            },
+            "body": {
+              "elements": [
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "维护分支公告 21\n低危 13 / 高危 3 / 中危 4 / 致命 1"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "P0  CVE-2026-94022  低危  multimedia_video_processing_engine\nP0  CVE-2026-93250  高危  kernel_linux_6.6\nP0  CVE-2026-93207  高危  kernel_linux_6.6\nP0  CVE-2026-90781  中危  third_party_alsa-lib\nP0  CVE-2026-87876  低危  third_party_cups\nP0  CVE-2026-75141  低危  third_party_ffmpeg\nP0  CVE-2026-56109  中危  third_party_alsa-lib\nP0  CVE-2026-38350  中危  third_party_ffmpeg\nP0  CVE-2026-38346  中危  third_party_ffmpeg\nP0  CVE-2026-19773  致命  third_party_libwebsockets\n另有 11 条，详见本地看板和投递明细。"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "仅作公开情报与版本初筛，补丁、配置和产品影响待核对。"
+                  }
+                },
+                {
+                  "tag": "button",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "参考来源"
+                  },
+                  "type": "default",
+                  "behaviors": [
+                    {
+                      "type": "open_url",
+                      "default_url": "https://gitcode.com/openharmony/security/blob/master/zh/security-disclosure/2026/2026-12.md"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "qq": [
+          "OpenHarmony · 月报 · 21 条\n维护分支公告 21\n低危 13 / 高危 3 / 中危 4 / 致命 1\nP0  CVE-2026-94022  低危  multimedia_video_processing_engine\nP0  CVE-2026-93250  高危  kernel_linux_6.6\nP0  CVE-2026-93207  高危  kernel_linux_6.6\nP0  CVE-2026-90781  中危  third_party_alsa-lib\nP0  CVE-2026-87876  低危  third_party_cups\nP0  CVE-2026-75141  低危  third_party_ffmpeg\nP0  CVE-2026-56109  中危  third_party_alsa-lib\nP0  CVE-2026-38350  中危  third_party_ffmpeg\nP0  CVE-2026-38346  中危  third_party_ffmpeg\nP0  CVE-2026-19773  致命  third_party_libwebsockets\n另有 11 条，详见本地看板和投递明细。\n公开情报初筛，需复核版本和配置。\nhttps://gitcode.com/openharmony/security/blob/master/zh/security-disclosure/2026/2026-12.md"
+        ]
+      }
+    },
+    {
+      "name": "P1 组件",
+      "hour": 13,
+      "added": 1,
+      "delivered": {
+        "feishu": {
+          "baseline": false,
+          "batches": 1,
+          "records": 1
+        },
+        "qq": {
+          "baseline": false,
+          "batches": 1,
+          "records": 1
+        }
+      },
+      "payload": {
+        "feishu": [
+          {
+            "schema": "2.0",
+            "header": {
+              "title": {
+                "tag": "plain_text",
+                "content": "OpenHarmony · P1 · CVE-2026-159220 · 中危 5.9"
+              },
+              "template": "wathet"
+            },
+            "body": {
+              "elements": [
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "PUBLISHED　主动维护分支命中中危及以上或未评级记录"
+                  }
+                },
+                {
+                  "tag": "column_set",
+                  "columns": [
+                    {
+                      "tag": "column",
+                      "width": "weighted",
+                      "weight": 1,
+                      "elements": [
+                        {
+                          "tag": "div",
+                          "text": {
+                            "tag": "plain_text",
+                            "content": "涉及组件\nthird_party_ntfs-3g"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "column",
+                      "width": "weighted",
+                      "weight": 1,
+                      "elements": [
+                        {
+                          "tag": "div",
+                          "text": {
+                            "tag": "plain_text",
+                            "content": "官方列明\n无"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "column_set",
+                  "columns": [
+                    {
+                      "tag": "column",
+                      "width": "weighted",
+                      "weight": 1,
+                      "elements": [
+                        {
+                          "tag": "div",
+                          "text": {
+                            "tag": "plain_text",
+                            "content": "主动期上游线索\n6.1-LTS、7.0-Release"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "column",
+                      "width": "weighted",
+                      "weight": 1,
+                      "elements": [
+                        {
+                          "tag": "div",
+                          "text": {
+                            "tag": "plain_text",
+                            "content": "被动期上游线索\n5.1.0-Release、6.0-Release"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "In NTFS-3G before 2026.9.18, there is an infinite loop in ntfs_inode_attach_all_extents() and ntfs_attrlist_need() when a crafted image is mounted. Walking the attribute list of an inode continues forever when there is an entry with a zero length."
+                  }
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "版本　OpenHarmony-5.1.0-Release / NTFS-3G Read/Write Driver 2022.10.3 / CVE List / OpenHarmony-5.1.0-Release / NTFS-3G Read/Write Driver 2022.10.3 / OSV / OpenHarmony-6.0-Release / NTFS-3G Read/Write Driver 2022.10.3 / CVE List / OpenHarmony-6.0-Release / NTFS-3G Read/Write D"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "依据　CVE List · tuxera:ntfs-3g exact=* versionStartIncluding=0 versionEndExcluding=2026.9.18（适用平台待核 Linux）"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "仅作公开情报与版本初筛，补丁、配置和产品影响待核对。"
+                  }
+                },
+                {
+                  "tag": "button",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "参考来源"
+                  },
+                  "type": "default",
+                  "behaviors": [
+                    {
+                      "type": "open_url",
+                      "default_url": "https://www.cve.org/CVERecord?id=CVE-2026-159220"
+                    }
+                  ]
+                },
+                {
+                  "tag": "button",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "查看声明"
+                  },
+                  "type": "default",
+                  "behaviors": [
+                    {
+                      "type": "open_url",
+                      "default_url": "https://raw.gitcode.com/openharmony/third_party_ntfs-3g/raw/OpenHarmony-7.0-Release/README.OpenSource"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "qq": [
+          "OpenHarmony · P1 · 上游初筛\nCVE-2026-159220  中危  2026-12-24  PUBLISHED\n组件  third_party_ntfs-3g\n组件版本  NTFS-3G Read/Write Driver 2022.10.3\n公告分支  无\n上游初筛  7.0-Release、6.1-LTS、6.0-Release、5.1.0-Release\nIn NTFS-3G before 2026.9.18, there is an infinite loop in ntfs_inode_attach_all_extents() and ntfs_attrlist_need() when a crafted image is mounted. Walking the attribute list of an inode continues forever when there is …\n仅为公开情报，需核对补丁与产品配置。\nhttps://www.cve.org/CVERecord?id=CVE-2026-159220\n主动维护分支命中中危及以上或未评级记录\n依据  CVE List · tuxera:ntfs-3g exact=* versionStartIncluding=0 versionEndExcluding=2026.9.18（适用平台待核 Linux）"
+        ]
+      }
+    },
+    {
+      "name": "Chromium / ArkWeb 批次",
+      "hour": 14,
+      "added": 8,
+      "delivered": {
+        "feishu": {
+          "baseline": false,
+          "batches": 1,
+          "records": 8
+        },
+        "qq": {
+          "baseline": false,
+          "batches": 1,
+          "records": 8
+        }
+      },
+      "payload": {
+        "feishu": [
+          {
+            "schema": "2.0",
+            "header": {
+              "title": {
+                "tag": "plain_text",
+                "content": "OpenHarmony · Chromium/ArkWeb 上游批次预警 · 8 条"
+              },
+              "template": "blue"
+            },
+            "body": {
+              "elements": [
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "上游初筛 8\n高危 8"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "P1  CVE-2026-153301  高危  third_party_chromium\nP1  CVE-2026-153289  高危  third_party_chromium\nP1  CVE-2026-153265  高危  third_party_chromium\nP1  CVE-2026-153261  高危  third_party_chromium\nP1  CVE-2026-153253  高危  third_party_chromium\nP1  CVE-2026-153108  高危  third_party_chromium\nP1  CVE-2026-148125  高危  third_party_chromium\nP1  CVE-2026-148124  高危  third_party_chromium"
+                  }
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "仅作公开情报与版本初筛，补丁、配置和产品影响待核对。"
+                  }
+                },
+                {
+                  "tag": "button",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "参考来源"
+                  },
+                  "type": "default",
+                  "behaviors": [
+                    {
+                      "type": "open_url",
+                      "default_url": "https://nvd.nist.gov/vuln/detail/CVE-2026-153301"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "qq": [
+          "OpenHarmony · Chromium/ArkWeb 上游批次预警 · 8 条\n上游初筛 8\n高危 8\nP1  CVE-2026-153301  高危  third_party_chromium\nP1  CVE-2026-153289  高危  third_party_chromium\nP1  CVE-2026-153265  高危  third_party_chromium\nP1  CVE-2026-153261  高危  third_party_chromium\nP1  CVE-2026-153253  高危  third_party_chromium\nP1  CVE-2026-153108  高危  third_party_chromium\nP1  CVE-2026-148125  高危  third_party_chromium\nP1  CVE-2026-148124  高危  third_party_chromium\n公开情报初筛，需复核版本和配置。\nhttps://nvd.nist.gov/vuln/detail/CVE-2026-153301"
+        ]
+      }
+    },
+    {
+      "name": "内核入队",
+      "hour": 16,
+      "added": 9196,
+      "delivered": {
+        "feishu": {
+          "baseline": false,
+          "batches": 0,
+          "records": 0
+        },
+        "qq": {
+          "baseline": false,
+          "batches": 0,
+          "records": 0
+        }
+      },
+      "payload": {
+        "feishu": [],
+        "qq": []
+      }
+    },
+    {
+      "name": "P2 摘要",
+      "hour": 18,
+      "added": 0,
+      "delivered": {
+        "feishu": {
+          "baseline": false,
+          "batches": 1,
+          "records": 3687
+        },
+        "qq": {
+          "baseline": false,
+          "batches": 1,
+          "records": 3687
+        }
+      },
+      "payload": {
+        "feishu": [
+          {
+            "schema": "2.0",
+            "header": {
+              "title": {
+                "tag": "plain_text",
+                "content": "OpenHarmony · P2 摘要 · 3687 条"
+              },
+              "template": "blue"
+            },
+            "body": {
+              "elements": [
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "内核初筛 3687\n高危 3215 / 致命 472"
+                  }
+                },
+                {
+                  "tag": "collapsible_panel",
+                  "expanded": false,
+                  "header": {
+                    "title": {
+                      "tag": "plain_text",
+                      "content": "查看候选编号"
+                    }
+                  },
+                  "elements": [
+                    {
+                      "tag": "div",
+                      "text": {
+                        "tag": "plain_text",
+                        "content": "P2  CVE-2021-47183  高危  kernel_linux_5.10\nP2  CVE-2021-47188  高危  kernel_linux_5.10\nP2  CVE-2021-47247  高危  kernel_linux_5.10\nP2  CVE-2021-47412  高危  kernel_linux_5.10\nP2  CVE-2021-47421  高危  kernel_linux_5.10\nP2  CVE-2021-47489  高危  kernel_linux_5.10\nP2  CVE-2022-48655  高危  kernel_linux_5.10\nP2  CVE-2022-48666  致命  kernel_linux_5.10\nP2  CVE-2022-48733  高危  kernel_linux_5.10\nP2  CVE-2022-48744  高危  kernel_linux_5.10\n另有 3677 条，详见本地看板和投递明细。"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "仅作公开情报与版本初筛，补丁、配置和产品影响待核对。"
+                  }
+                },
+                {
+                  "tag": "button",
+                  "text": {
+                    "tag": "plain_text",
+                    "content": "参考来源"
+                  },
+                  "type": "default",
+                  "behaviors": [
+                    {
+                      "type": "open_url",
+                      "default_url": "https://www.cve.org/CVERecord?id=CVE-2021-47183"
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        ],
+        "qq": [
+          "OpenHarmony · P2 摘要 · 3687 条\n内核初筛 3687\n高危 3215 / 致命 472\nP2  CVE-2021-47183  高危  kernel_linux_5.10\nP2  CVE-2021-47188  高危  kernel_linux_5.10\nP2  CVE-2021-47247  高危  kernel_linux_5.10\nP2  CVE-2021-47412  高危  kernel_linux_5.10\nP2  CVE-2021-47421  高危  kernel_linux_5.10\nP2  CVE-2021-47489  高危  kernel_linux_5.10\nP2  CVE-2022-48655  高危  kernel_linux_5.10\nP2  CVE-2022-48666  致命  kernel_linux_5.10\nP2  CVE-2022-48733  高危  kernel_linux_5.10\nP2  CVE-2022-48744  高危  kernel_linux_5.10\n另有 3677 条，详见本地看板和投递明细。\n公开情报初筛，需复核版本和配置。\nhttps://www.cve.org/CVERecord?id=CVE-2021-47183"
+        ]
+      }
+    },
+    {
+      "name": "重复轮询",
+      "hour": 19,
+      "added": 0,
+      "delivered": {
+        "feishu": {
+          "baseline": false,
+          "batches": 0,
+          "records": 0
+        },
+        "qq": {
+          "baseline": false,
+          "batches": 0,
+          "records": 0
+        }
+      },
+      "payload": {
+        "feishu": [],
+        "qq": []
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "sources": {
+    "recursive": {
+      "requests": 59,
+      "success": 59,
+      "cached": 0,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "embedded": {
+      "requests": 0,
+      "success": 0,
+      "cached": 497,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    }
+  },
+  "roots": 59,
+  "coverage": {
+    "递归分页待续 + 分层回退": 51,
+    "递归完整": 8
+  },
+  "entries": 0
+}

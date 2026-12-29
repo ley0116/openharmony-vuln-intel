@@ -1,0 +1,22 @@
+[Unit]
+Description=OpenHarmony public advisory collection
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=oh-intel
+WorkingDirectory=/opt/oh-intel
+ExecStart=/opt/oh-intel/.venv/bin/python -B -X utf8 -u monitor.py --watch 15
+EnvironmentFile=-/etc/oh-intel.env
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/opt/oh-intel/cache /opt/oh-intel/output /opt/oh-intel/state
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

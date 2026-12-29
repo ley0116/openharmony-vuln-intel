@@ -1,0 +1,8 @@
+1366 331 ms file initial row count 25
+PASS search, issue links, status, priorities, phases, Chromium, latency, pagination
+390 270 ms file initial row count 25
+PASS search, issue links, status, priorities, phases, Chromium, latency, pagination
+1366 867 ms HTTP initial row count 25
+PASS search, issue links, status, priorities, phases, Chromium, latency, pagination
+390 275 ms HTTP initial row count 25
+PASS search, issue links, status, priorities, phases, Chromium, latency, pagination

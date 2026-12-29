@@ -1,0 +1,475 @@
+{
+  "time": "2026-12-29T18:48:33+08:00",
+  "as_of": "2026-12-29",
+  "offline": false,
+  "latest": "2026-12",
+  "months": 59,
+  "rows": 2218,
+  "unique": 2143,
+  "no_cve": 22,
+  "latest_stats": {
+    "自身": 11,
+    "第三方": 10
+  },
+  "records": 17636,
+  "groups": {
+    "维护分支公告": 687,
+    "上游初筛": 4007,
+    "待复核": 2810,
+    "内核初筛": 9196,
+    "已拒绝": 30,
+    "历史公告": 906
+  },
+  "priority": {
+    "P0": 687,
+    "P1": 2033,
+    "P2": 8471,
+    "P3": 6445
+  },
+  "chromium": {
+    "broad": 4015,
+    "upstream": {
+      "P2": 1787,
+      "P1": 1290
+    },
+    "review": 2228
+  },
+  "stage": {
+    "OpenHarmony-7.0-Release": "主动",
+    "OpenHarmony-6.1-LTS": "主动",
+    "OpenHarmony-6.0-Release": "被动",
+    "OpenHarmony-5.1.0-Release": "被动",
+    "OpenHarmony-5.0.3-Release": "已停维"
+  },
+  "coverage": {
+    "all": {
+      "repos": 197,
+      "entries": 748,
+      "configured": 173,
+      "actual": 82,
+      "any_rules": 92,
+      "osv_queries": 167,
+      "osv_evidence": 42,
+      "no_compare": 15
+    },
+    "original": {
+      "repos": 188,
+      "entries": 714,
+      "configured": 171,
+      "actual": 80,
+      "any_rules": 90,
+      "osv_queries": 163,
+      "osv_evidence": 42,
+      "no_compare": 8
+    },
+    "third_party": {
+      "repos": 186,
+      "entries": 706,
+      "configured": 171,
+      "actual": 80,
+      "any_rules": 88,
+      "osv_queries": 163,
+      "osv_evidence": 42,
+      "no_compare": 8
+    }
+  },
+  "sources": {
+    "kernel": {
+      "requests": 0,
+      "success": 0,
+      "cached": 11,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "tpc": {
+      "requests": 0,
+      "success": 0,
+      "cached": 22,
+      "absent": 2,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "embedded": {
+      "requests": 0,
+      "success": 0,
+      "cached": 497,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "commits": {
+      "requests": 0,
+      "success": 0,
+      "cached": 8,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "hyperkitty": {
+      "requests": 3,
+      "success": 3,
+      "cached": 54,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "mailtext": {
+      "requests": 0,
+      "success": 0,
+      "cached": 52,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "english": {
+      "requests": 3,
+      "success": 3,
+      "cached": 57,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "gitcode": {
+      "requests": 1,
+      "success": 0,
+      "cached": 11,
+      "absent": 4,
+      "failed": 1,
+      "deferred": 17,
+      "errors": [
+        "https://api.gitcode.com/api/v5/repos/openharmony/hiviewdfx_hilog/issues?state=all&per_page=30&page=1&sort=updated&direction=desc&since=2026-12-29T05%3A35%3A04Z"
+      ]
+    },
+    "GHSA": {
+      "requests": 1,
+      "success": 1,
+      "cached": 0,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "Chrome": {
+      "requests": 0,
+      "success": 0,
+      "cached": 1,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "OSCS": {
+      "requests": 1,
+      "success": 1,
+      "cached": 0,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "GHSA-search": {
+      "requests": 2,
+      "success": 2,
+      "cached": 0,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "GHSA-detail": {
+      "requests": 0,
+      "success": 0,
+      "cached": 4,
+      "absent": 8,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    }
+  },
+  "mode": "full",
+  "community": 61,
+  "community_unassigned": 2,
+  "archive_months": {
+    "页面明确为空": 8,
+    "有线程": 48
+  },
+  "english": {
+    "一致": 59
+  },
+  "external_fetched": {
+    "GHSA": 132,
+    "Chrome Releases": 401,
+    "OSCS": 10
+  },
+  "external_linked": {
+    "Chrome Releases": 305,
+    "GHSA": 33
+  },
+  "asset_scans": {
+    "已读取": 55,
+    "仓库自身开源许可证声明（无外部组件版本）": 4
+  },
+  "manifest_projects": 1932,
+  "feeds": {
+    "2015": {
+      "count": 8788,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2015.json.xz",
+      "stamp": "2026-12-29T01:26:30Z"
+    },
+    "2016": {
+      "count": 10658,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2016.json.xz",
+      "stamp": "2026-12-29T01:25:18Z"
+    },
+    "2017": {
+      "count": 17116,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2017.json.xz",
+      "stamp": "2026-12-29T01:26:24Z"
+    },
+    "2018": {
+      "count": 17823,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2018.json.xz",
+      "stamp": "2026-12-29T01:26:21Z"
+    },
+    "2019": {
+      "count": 17692,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2019.json.xz",
+      "stamp": "2026-12-29T01:24:50Z"
+    },
+    "2020": {
+      "count": 21147,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2020.json.xz",
+      "stamp": "2026-12-29T01:24:55Z"
+    },
+    "2021": {
+      "count": 23507,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2021.json.xz",
+      "stamp": "2026-12-29T01:25:30Z"
+    },
+    "2022": {
+      "count": 27646,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2022.json.xz",
+      "stamp": "2026-12-29T01:25:09Z"
+    },
+    "2023": {
+      "count": 31526,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2023.json.xz",
+      "stamp": "2026-12-29T01:25:16Z"
+    },
+    "2024": {
+      "count": 39393,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2024.json.xz",
+      "stamp": "2026-12-29T01:24:38Z"
+    },
+    "2025": {
+      "count": 45782,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2025.json.xz",
+      "stamp": "2026-12-29T01:25:48Z"
+    },
+    "2026": {
+      "count": 120374,
+      "url": "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/v2026.12.29-010015/CVE-2026.json.xz",
+      "stamp": "2026-12-29T01:24:35Z"
+    }
+  },
+  "cve_list": {
+    "schema": "4:2d184a241ae6949be133235d1d1ca4b8324c9a534f30b0814caf1042bc13473f",
+    "day": "2026-12-29",
+    "tag": "cve_2026-12-29_1000Z",
+    "url": "https://github.com/CVEProject/cvelistV5/releases/download/cve_2026-12-28_0900Z/2026-12-28_all_CVEs_at_midnight.zip.zip",
+    "digest": "sha256:344971544436aeff2eee1a01fcf6d18f0174c6ff224962a0c291cc0d32490b22",
+    "base_count": 454611,
+    "indexed": "2026-12-29T10:47:36+00:00",
+    "delta": "https://github.com/CVEProject/cvelistV5/releases/download/cve_2026-12-29_1000Z/2026-12-29_delta_CVEs_at_1000Z.zip"
+  },
+  "osv": 411,
+  "curl": 258,
+  "mail": 52,
+  "latest_mail": "[Security-bulletin] 2026年10月安全公告",
+  "cve": {
+    "PUBLISHED": 2022,
+    "REJECTED": 29,
+    "RESERVED": 70
+  },
+  "branches": {
+    "OpenHarmony-7.0-Release": {
+      "repos": 193,
+      "stage": "主动",
+      "third_party": 183,
+      "entries": 195,
+      "versioned": 195,
+      "mapped": 176,
+      "sa": 15,
+      "possible": 12966
+    },
+    "OpenHarmony-6.1-LTS": {
+      "repos": 189,
+      "stage": "主动",
+      "third_party": 179,
+      "entries": 191,
+      "versioned": 191,
+      "mapped": 174,
+      "sa": 179,
+      "possible": 13021
+    },
+    "OpenHarmony-6.0-Release": {
+      "repos": 180,
+      "stage": "被动",
+      "third_party": 170,
+      "entries": 184,
+      "versioned": 184,
+      "mapped": 167,
+      "sa": 651,
+      "possible": 12995
+    },
+    "OpenHarmony-5.1.0-Release": {
+      "repos": 176,
+      "stage": "被动",
+      "third_party": 168,
+      "entries": 178,
+      "versioned": 178,
+      "mapped": 167,
+      "sa": 296,
+      "possible": 13591
+    }
+  },
+  "warnings": [],
+  "checks": {
+    "待复核": 22759,
+    "区间外": 117896,
+    "命中": 70617,
+    "平台不适用": 48
+  },
+  "references": {
+    "lifecycle": {
+      "url": "https://raw.gitcode.com/openharmony/release-management/raw/master/OpenHarmony生命周期发布公告.md",
+      "fetched": "2026-12-28T20:03:28.847252+08:00"
+    },
+    "process": {
+      "url": "https://raw.gitcode.com/openharmony/security/raw/master/zh/security-process/README.md",
+      "fetched": "2026-12-28T20:03:29.085761+08:00"
+    },
+    "notes": {
+      "url": "https://raw.gitcode.com/openharmony/docs/raw/master/zh-cn/release-notes/Readme.md",
+      "fetched": "2026-12-29T08:30:24.948900+08:00"
+    },
+    "branch_source": {
+      "url": "https://raw.gitcode.com/openharmony/security/raw/master/zh/security-disclosure/2026/2026-12.md",
+      "fetched": "2026-12-29T18:40:59.728204+08:00"
+    }
+  },
+  "gaps": {},
+  "inventory": {
+    "entries": 748,
+    "repos": 197,
+    "branch_repos": 738,
+    "mapped": 684
+  },
+  "optional_unavailable": [
+    "gitcode"
+  ],
+  "latency": {
+    "feishu": {
+      "attempts": 0,
+      "acks": 0,
+      "success_pct": null,
+      "delta_sys_median": null,
+      "delta_sys_max": null,
+      "delta_total_median": null,
+      "delta_total_max": null
+    },
+    "qq": {
+      "attempts": 0,
+      "acks": 0,
+      "success_pct": null,
+      "delta_sys_median": null,
+      "delta_sys_max": null,
+      "delta_total_median": null,
+      "delta_total_max": null
+    }
+  },
+  "seconds_to_screen": 456.39,
+  "seconds_to_export": 482.646,
+  "shards": {
+    "维护分支公告": [
+      "data/official-0",
+      "data/official-1"
+    ],
+    "上游初筛": [
+      "data/upstream-0",
+      "data/upstream-1",
+      "data/upstream-2",
+      "data/upstream-3",
+      "data/upstream-4",
+      "data/upstream-5",
+      "data/upstream-6",
+      "data/upstream-7",
+      "data/upstream-8"
+    ],
+    "内核初筛": [
+      "data/kernel-0",
+      "data/kernel-1",
+      "data/kernel-2",
+      "data/kernel-3",
+      "data/kernel-4",
+      "data/kernel-5",
+      "data/kernel-6",
+      "data/kernel-7",
+      "data/kernel-8",
+      "data/kernel-9",
+      "data/kernel-10",
+      "data/kernel-11",
+      "data/kernel-12",
+      "data/kernel-13",
+      "data/kernel-14",
+      "data/kernel-15",
+      "data/kernel-16",
+      "data/kernel-17",
+      "data/kernel-18"
+    ],
+    "待复核": [
+      "data/review-0",
+      "data/review-1",
+      "data/review-2",
+      "data/review-3",
+      "data/review-4",
+      "data/review-5"
+    ],
+    "历史公告": [
+      "data/history-0",
+      "data/history-1"
+    ],
+    "已拒绝": [
+      "data/rejected-0"
+    ],
+    "组件": [
+      "data/inventory-0",
+      "data/inventory-1"
+    ]
+  },
+  "kinds": [
+    "上游",
+    "外部待核",
+    "外部提及",
+    "社区记录",
+    "第三方",
+    "自身",
+    "邮件线索"
+  ],
+  "channels": [
+    "Linux CNA",
+    "NVD + CVE List",
+    "NVD + CVE List / OSV",
+    "NVD + CVE List / OSV / curl",
+    "OSV",
+    "未映射"
+  ]
+}

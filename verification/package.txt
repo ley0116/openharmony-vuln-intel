@@ -1,0 +1,31 @@
+PASS  ZIP unpacked to fresh path 1541 files
+SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+{'维护分支公告': 687, '上游初筛': 798, '待复核': 464, '内核初筛': 9196, '已拒绝': 30, '历史公告': 982} []
+
+PASS  Offline mode did not create checkpoints or access external network
+Artifact differences []
+PASS  All 19 CSV, JSON records, and SBOM exports byte-identical
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 10681
+PASS  Inventory and CycloneDX item consistency 714
+PASS  Version evidence, branch matches and inventory gaps 125009
+PASS  Local dashboard links and embedded data 12157
+
+
+................................
+----------------------------------------------------------------------
+Ran 32 tests in 0.508s
+
+OK
+公开记录回放  ·  首轮 / 仅更新情报 / 更新规则 / 重复运行
+local 0 / 1 / 4 / 0
+   OpenHarmony · 新增 · 仅本地 · 待复核 CVE-2026-160841
+   OpenHarmony · 转入预警 · 上游初筛 CVE-2026-160841
+   OpenHarmony · 转入预警 · 上游初筛 CVE-2026-29013
+   OpenHarmony · 转入预警 · 上游初筛 CVE-2025-59391
+   OpenHarmony · 更新 · 仅本地 · 版本区间外 CVE-2024-46304
+feishu 0 / 0 / 3 / 0
+qq 0 / 0 / 3 / 0
+PASS  两个模拟渠道各 3 条。未访问外部接口，未改变运行目录的渠道状态。
+
+PASS  Package verified, no delivery enabled.

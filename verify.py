@@ -1,0 +1,158 @@
+"""Check the generated dataset independently from collection. Does not use the network."""
+
+import csv
+import json
+import re
+from collections import Counter
+from html.parser import HTMLParser
+
+from collect import OUT, load
+from feeds import CVE
+from screen import check
+
+
+class LinkAudit(HTMLParser):
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            dest = dict(attrs)["href"]
+            if not dest.startswith(("https://", "#")):
+                assert (OUT / dest).is_file(), dest
+
+
+def rows(name):
+    with (OUT / (name + ".csv")).open(encoding="utf-8-sig", newline="") as f:
+        yield from csv.DictReader(f)
+
+
+def audit():
+    s = load(OUT / "summary.json")
+    recs = load(OUT / "records.json")
+    keys = {t["id"]: t for t in recs}
+    assert len(keys) == len(recs) == s["records"]
+    assert Counter(t["group"] for t in recs) == s["groups"]
+    assert len(list(rows("all"))) == len(recs)
+    sa = list(rows("advisories"))
+    assert len(sa) == s["rows"] and len({r["月份"] for r in sa}) == s["months"]
+    assert len({r["编号"] for r in sa}) == s["unique"]
+    assert all(x["月份"] in keys[x["编号"]]["months"] for x in sa)
+    codes = {x["编号"] for x in sa if CVE.fullmatch(x["编号"])}
+    statuses = list(rows("cve_status"))
+    assert {x["编号"] for x in statuses} == codes
+    assert Counter(x["CVE 状态"] for x in statuses) == s["cve"]
+    assert len(codes) == len(statuses)
+    assert {r["编号"] for r in rows("reserved")} == {
+        r["编号"] for r in statuses if r["CVE 状态"] == "RESERVED"
+    }
+    assert all(t["status"] != "REJECTED" or t["group"] == "已拒绝" for t in recs)
+    assert all(t["branches"] or t["group"] != "维护分支公告" for t in recs)
+    assert all(not set(t["aliases"]).intersection(keys) for t in recs)
+    assert all(set(t["branches"] + t["possible"]) <= set(s["branches"]) for t in recs)
+    assert all(t["links"] and t["desc"] and t["level"] for t in recs)
+    print(
+        "PASS  Published bulletin keys, provenance, alias separation and CVE states", len(sa), len(codes)
+    )
+    targets = set()
+    for name, group in [
+        ("maintained", "维护分支公告"),
+        ("kernel", "内核初筛"),
+        ("upstream", "上游初筛"),
+    ]:
+        listing = list(rows(name))
+        ids = {x["编号"] for x in listing}
+        assert len(listing) == len(ids)
+        assert ids == {t["id"] for t in recs if t["group"] == group}
+        assert not targets.intersection(ids)
+        targets.update(ids)
+    assert targets == {x["编号"] for x in rows("shortlist")}
+    assert not {x["编号"] for x in statuses if x["CVE 状态"] == "REJECTED"}.intersection(targets)
+    print("PASS  Disjoint watchlists and rejected-ID exclusion", len(targets))
+    inventory = list(rows("inventory"))
+    branches = list(rows("lifecycle"))
+    assert {r["发行分支"] for r in branches if r["当期维护依据"] == "当期安全补丁标签列明"} == set(
+        s["branches"]
+    )
+    assert all(r["公告月份"] == s["latest"] for r in branches)
+    assert all(r["维护分支"] in s["branches"] for r in inventory)
+    known = {(x["维护分支"], x["仓库"], x["组件"], x["声明版本"]) for x in inventory}
+    assert len(inventory) == s["inventory"]["entries"]
+    for b, stats in s["branches"].items():
+        subset = [x for x in inventory if x["维护分支"] == b]
+        assert stats["repos"] == len({x["仓库"] for x in subset})
+        assert stats["mapped"] == len({x["仓库"] for x in subset if x["上游映射"] != "未映射"})
+        bom = load(OUT / "sbom" / (b + ".cdx.json"))
+        assert bom["specVersion"] == "1.6" and bom["bomFormat"] == "CycloneDX"
+        assert len(bom["components"]) == len(subset) == len({x["bom-ref"] for x in bom["components"]})
+        assert Counter(p.get("version", "") for p in bom["components"]) == Counter(
+            r["声明版本"] for r in subset
+        )
+    print("PASS  Inventory and CycloneDX item consistency", len(inventory))
+    outcomes = Counter()
+    hits = set()
+    for e in rows("evidence"):
+        key = (e["分支"], e["仓库"], e["组件"], e["本地声明版本"])
+        assert key in known, key
+        outcomes[e["单条规则结果"]] += 1
+        if e["单条规则结果"] == "命中":
+            hits.add((e["编号"], e["分支"]))
+            if e["数据源"] == "Linux CNA":
+                line, lo, hi = re.match(
+                    r"Linux (\d+\.\d+)\.x  \[([\d.]+), ([\d.]+)\)", e["匹配依据"]
+                ).groups()
+                assert e["本地声明版本"].startswith(line + ".")
+                assert check(e["本地声明版本"], {"versionStartIncluding": lo, "versionEndExcluding": hi})
+    assert outcomes == s["checks"]
+    assert hits == {(t["id"], b) for t in recs for b in t["possible"]}
+    assert all(r["待核对原因"] for r in rows("unmapped"))
+    assert all(
+        (r["公告列明的维护分支"], r["清单未列同名仓库"]) not in {(x[0], x[1]) for x in known}
+        for r in rows("manifest_gaps")
+    )
+    print("PASS  Version evidence, branch matches and inventory gaps", sum(outcomes.values()))
+    html = (OUT / "index.html").read_text(encoding="utf8")
+    audit = LinkAudit()
+    audit.feed(html)
+    bundle = html.split("const [s,initial]=", 1)[1].split(";\nconst cache=", 1)[0]
+    embedded, initial = json.loads(bundle)
+    assert embedded == s and len(initial) <= 25
+    assert len(html.encode()) + (OUT / "summary.json").stat().st_size < 300000
+    assert Counter(t["priority"] for t in recs) == s["priority"]
+    assert sum(t["chromium_broad"] for t in recs) == s["chromium"]["broad"]
+    assert all(t["priority"] == "P2" and t["chromium_only"] for t in recs if t["chromium_broad"])
+    assert (
+        Counter(t["priority"] for t in recs if t["chromium_only"] and t["group"] == "上游初筛")
+        == s["chromium"]["upstream"]
+    )
+    entries = list(rows("community"))
+    assert len(entries) == s["community"]
+    assert sum(not c["披露编号"] for c in entries) == s["community_unassigned"]
+    for c in entries:
+        if c["本地编号"] == "OH-PR-chromium_third_party-1221":
+            assert "CVE-2025-5068" in c["披露编号"]
+            assert c["公开链接"] in keys["CVE-2025-5068"]["fix_prs"]
+    print("PASS  Chromium routing, disclosed identifiers and community references", len(entries))
+    assert all(t["priority"] in ("P2", "P3") for t in recs if t["group"] == "内核初筛")
+    assert all(t["priority"] == "P3" for t in recs if t["group"] == "已拒绝")
+    assert all(t["stage"] == "screening" and t["patch_verified"] is None for t in recs)
+    assert len(list(rows("coverage"))) == len(inventory)
+    assert all(x["比较基线"] or x["声明版本"] for x in rows("coverage"))
+    for group, paths in s["shards"].items():
+        content = []
+        for path in paths:
+            data = (OUT / (path + ".json")).read_text(encoding="utf8")
+            local = (OUT / (path + ".js")).read_text(encoding="utf8")
+            assert local == 'window.ohReceive("' + path + '",' + data + ");"
+            content.extend(json.loads(data))
+        if group == "组件":
+            assert len(content) == len(inventory)
+            assert {x["branch"] for x in content} == set(s["branches"])
+        else:
+            assert content == [t for t in recs if t["group"] == group]
+    print("PASS  Priorities, local and HTTP shards, first view size", len(html.encode()))
+    if s["warnings"]:
+        print("NOTE  Inspect summary.json warnings", len(s["warnings"]))
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("Run without -O to enable assertions")
+    audit()

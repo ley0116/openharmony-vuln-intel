@@ -1,0 +1,316 @@
+"""Collect public OpenHarmony advisories and declared dependencies. No repository checkout."""
+
+import json
+import os
+import re
+import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.parse import urlsplit
+from xml.etree import ElementTree as ET
+
+import requests
+
+BASE = Path(__file__).resolve().parent
+CACHE = BASE / "cache"
+OUT = BASE / "output"
+BRANCHES = ["OpenHarmony-" + s for s in ("7.0-Release", "6.1-LTS", "6.0-Release", "5.1.0-Release")]
+INDEX = "zh/security-disclosure/"
+issues = []
+local = threading.local()
+
+
+def save(path, data):
+    path.parent.mkdir(exist_ok=True, parents=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(path)
+
+
+def dump(path, obj):
+    save(path, json.dumps(obj, ensure_ascii=False, indent=2).encode())
+
+
+def load(path, default=None):
+    return json.loads(path.read_bytes()) if path.exists() else default
+
+
+def get(url, timeout=18):
+    host = urlsplit(url).hostname or ""
+    options = {}
+    provider = {"api.gitcode.com": "OH_GITCODE_TOKEN", "api.github.com": "GITHUB_TOKEN"}.get(host)
+    if provider and url.startswith("https://" + host + "/") and os.getenv(provider):
+        options = {
+            "headers": {"Authorization": "Bearer " + os.environ[provider]},
+            "allow_redirects": False,
+        }
+    if host == "gitcode.com" or host.endswith(".gitcode.com"):
+        if not hasattr(local, "direct"):
+            local.direct = requests.Session()
+            local.direct.trust_env = False
+            local.direct.headers.update({"User-Agent": "OH-Advisory-Monitor/2.0"})
+        return local.direct.get(url, timeout=timeout, **options)
+    if not hasattr(local, "s"):
+        local.s = requests.Session()
+        local.s.headers.update({"User-Agent": "OH-Advisory-Monitor/1.0"})
+    return local.s.get(url, timeout=timeout, **options)
+
+
+def fetch(key, urls, ttl, offline=False, valid=lambda b: bool(b)):
+    path = CACHE / key
+    old = load(path, {})
+    if old and (offline or time.time() - old["ts"] < ttl):
+        return old
+    errors = []
+    if not offline:
+        for url in urls:
+            for attempt in range(2):
+                try:
+                    r = get(url)
+                    if r.ok and valid(r.content):
+                        data = {
+                            "ts": time.time(),
+                            "url": url,
+                            "body": r.content.decode("utf-8-sig", "replace"),
+                        }
+                        dump(path, data)
+                        return data
+                    reason = str(r.status_code)
+                    if r.status_code in (404, 403, 200):
+                        break
+                    if r.status_code == 429:
+                        time.sleep(5)
+                except (requests.RequestException, ValueError, ET.ParseError) as e:
+                    reason = type(e).__name__
+                time.sleep(1 + attempt)
+            errors.append(reason)
+    issues.append(f"{key} {'旧缓存' if old else '未获取'} {'/'.join(errors)}")
+    return old
+
+
+def raw(repo, ref, file, ttl, offline):
+    urls = [
+        f"https://raw.gitcode.com/openharmony/{repo}/raw/{ref}/{file}",
+        f"https://raw.githubusercontent.com/openharmony/{repo}/{ref}/{file}",
+    ]
+
+    def ok(b):
+        if repo == "docs" and file == "zh-cn/release-notes/Readme.md":
+            return b"OpenHarmony Release Notes" in b and b"-release.md" in b
+        if repo == "release-management":
+            return b"Release" in b and b"LTS" in b
+        if file == "Makefile":
+            return b"SUBLEVEL =" in b and b"PATCHLEVEL =" in b
+        if file.endswith(".xml"):
+            return ET.fromstring(b).tag == "manifest"
+        if file.endswith(".h"):
+            return b"#define SK_MILESTONE" in b
+        if file.endswith(".md"):
+            return (
+                "安全".encode() in b and b"|" in b
+                if file != "zh/security-disclosure/README.md"
+                else b"20" in b and b"security-disclosure/" in b
+            )
+        return b"Name" in b or b"Version" in b
+
+    return fetch(f"{repo}/{ref}/{file}.json", urls, ttl, offline, ok)
+
+
+def parallel(fn, seq):
+    with ThreadPoolExecutor(5) as pool:
+        return list(pool.map(fn, seq))
+
+
+def public_policy(offline):
+    return {
+        "lifecycle": raw(
+            "release-management", "master", "OpenHarmony生命周期发布公告.md", 86400, offline
+        ),
+        "process": raw("security", "master", "zh/security-process/README.md", 86400, offline),
+        "notes": raw("docs", "master", "zh-cn/release-notes/Readme.md", 86400, offline),
+    }
+
+
+def notices(offline, quick=False):
+    idx = raw("security", "master", INDEX + "README.md", 0, offline)
+    months = sorted(set(re.findall(r"/(\d{4}-\d\d)\.md", idx.get("body", ""))), reverse=True)
+    # GitHub may be behind GitCode. Do not drop already cached newer months.
+    cached = {p.name[:7] for p in (CACHE / "security" / "master" / INDEX).glob("20*/20??-??.md.json")}
+    if cached - set(months):
+        issues.append("公告索引缺少历史缓存中的月份，沿用 " + ",".join(sorted(cached - set(months))))
+        months = sorted(set(months) | cached, reverse=True)
+    if not months:
+        raise RuntimeError("无法读取公告索引")
+
+    def read(m):
+        return raw(
+            "security",
+            "master",
+            INDEX + m[:4] + "/" + m + ".md",
+            0 if m in months[:3] else 604800,
+            offline or (quick and m not in months[:2]),
+        )
+
+    pages = dict(zip(months, parallel(read, months)))
+    if not all(pages.values()):
+        issues.append("公告缺月 " + ",".join(m for m, p in pages.items() if not p))
+    return {m: p for m, p in pages.items() if p}
+
+
+KERNELS = {"kernel_liteos_a", "kernel_liteos_m", "kernel_uniproton", "tee_tee_os_kernel"}
+
+
+def projects(branch, offline, all_roots=False):
+    seen = set()
+    result = {}
+
+    def walk(file):
+        if file in seen or ".." in file or not re.fullmatch(r"[\w./-]+\.xml", file):
+            return
+        seen.add(file)
+        src = raw("manifest", branch, file, 86400, offline)
+        if not src:
+            return
+        root = ET.fromstring(src["body"])
+        for el in root.findall("include"):
+            walk(el.get("name"))
+        for el in root.findall("project"):
+            repo = el.get("name", "")
+            if not re.fullmatch(r"[\w.-]+", repo) or repo in (".", ".."):
+                continue
+            if (
+                not all_roots
+                and repo not in KERNELS
+                and not re.fullmatch(r"third_party_[\w.-]+|kernel_linux_\d+\.\d+", repo)
+            ):
+                continue
+            ref = el.get("revision", branch)
+            if not re.fullmatch(r"[\w.-]+", ref):
+                continue
+            result[repo] = {
+                "branch": branch,
+                "repo": repo,
+                "ref": ref,
+                "path": el.get("path"),
+                "manifest": src["url"],
+            }
+
+    walk("default.xml")
+    if not result:
+        issues.append(branch + " 清单为空")
+    return list(result.values())
+
+
+def parse_readme(body):
+    try:
+        records = json.loads(body, strict=False)
+        if isinstance(records, dict):
+            records = [records]
+        return [
+            (str(o.get("Name", "")).strip(), str(o.get("Version Number") or "").strip())
+            for o in records
+            if isinstance(o, dict)
+        ]
+    except ValueError:
+        return list(
+            zip(
+                re.findall(r'"Name"\s*:\s*"([^"]*)"', body, re.IGNORECASE),
+                re.findall(r'"Version Number"\s*:\s*"([^"]*)"', body, re.IGNORECASE),
+            )
+        )
+
+
+def inventory(offline):
+    entries = [p for branch in BRANCHES for p in projects(branch, offline)]
+    keys = list(dict.fromkeys((p["repo"], p["ref"]) for p in entries))
+
+    def read(key):
+        if key[0] in KERNELS and key[0] != "kernel_uniproton":
+            from sources import resource, stamp
+
+            url = f"https://raw.gitcode.com/openharmony/{key[0]}/raw/{key[1]}/bundle.json"
+            m = resource("kernel", url, offline, kind="json")
+            if isinstance(m, dict) and m.get("version"):
+                return {
+                    "body": json.dumps([{"Name": key[0], "Version Number": m["version"]}]),
+                    "url": url,
+                    "ts": stamp("kernel", url),
+                }
+            return {}
+        if key[0].startswith("kernel_linux_"):
+            return raw(*key, "Makefile", 86400, offline)
+        if key == ("third_party_skia", "OpenHarmony-6.0-Release"):
+            return [raw(*key, d + "include/core/SkMilestone.h", 86400, offline) for d in ("", "m133/")]
+        prefix = "icu4c/" if key == ("third_party_icu", "OpenHarmony-5.1.0-Release") else ""
+        return raw(*key, prefix + "README.OpenSource", 86400, offline)
+
+    data = dict(zip(keys, parallel(read, keys)))
+    result = []
+    for p in entries:
+        meta = data[p["repo"], p["ref"]]
+        if isinstance(meta, list):
+            for header in meta:
+                ver = re.search(r"#define SK_MILESTONE\s+(\d+)", header.get("body", ""))
+                result.append(
+                    dict(
+                        **p,
+                        name="Skia (里程碑待复核)",
+                        version="m" + ver[1] if ver else "",
+                        source=header.get("url", ""),
+                        multiple=True,
+                        fetched=datetime.fromtimestamp(header["ts"], UTC).isoformat(timespec="seconds")
+                        if header
+                        else "",
+                    )
+                )
+            continue
+        if p["repo"].startswith("kernel_linux_"):
+            parts = dict(
+                re.findall(
+                    r"^(VERSION|PATCHLEVEL|SUBLEVEL)\s*=\s*(\d+)\s*$", meta.get("body", ""), re.MULTILINE
+                )
+            )
+            ver = (
+                ".".join(parts[k] for k in ("VERSION", "PATCHLEVEL", "SUBLEVEL"))
+                if len(parts) == 3
+                else ""
+            )
+            if not ver.startswith(p["repo"][13:] + "."):
+                issues.append(p["repo"] + " 版本异常")
+                ver = ""
+            records = [("Linux", ver)]
+        else:
+            records = parse_readme(meta.get("body", ""))
+        try:
+            objs = json.loads(meta.get("body", ""), strict=False)
+            if isinstance(objs, dict):
+                objs = [objs]
+        except ValueError:
+            objs = []
+        for j, (name, version) in enumerate(records or [("", "")]):
+            urls = re.findall(r'"Upstream\s*URL"\s*:\s*"([^"\n]+)"', meta.get("body", ""), re.IGNORECASE)
+            upstream = (
+                str(objs[j].get("Upstream URL", "") or "").strip()
+                if isinstance(objs, list) and j < len(objs) and isinstance(objs[j], dict)
+                else ""
+            )
+            result.append(
+                dict(
+                    **p,
+                    name=name,
+                    version=version,
+                    source=meta.get("url", ""),
+                    upstream=upstream or (urls[0] if urls and len(records) == 1 else ""),
+                    origin="内核组件声明" if p["repo"] in KERNELS else "主清单",
+                    note="OpenHarmony bundle 版本，不用于通用上游内核比对"
+                    if p["repo"] in KERNELS - {"kernel_uniproton"}
+                    else "",
+                    fetched=datetime.fromtimestamp(meta["ts"], UTC).isoformat(timespec="seconds")
+                    if meta
+                    else "",
+                    multiple=len(records) > 1,
+                )
+            )
+    return result

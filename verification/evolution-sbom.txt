@@ -1,0 +1,4 @@
+output\sbom\OpenHarmony-5.1.0-Release.cdx.json 178 errors 0
+output\sbom\OpenHarmony-6.0-Release.cdx.json 184 errors 0
+output\sbom\OpenHarmony-6.1-LTS.cdx.json 191 errors 0
+output\sbom\OpenHarmony-7.0-Release.cdx.json 195 errors 0
