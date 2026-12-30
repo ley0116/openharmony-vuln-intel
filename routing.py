@@ -61,10 +61,16 @@ def corrections(db, current, checks, cves, nvd):
     return changes
 
 
-def fingerprint(t):
+def fingerprint(t, *, legacy_blank=False):
     # Order of source arrival and fetch timestamps do not change a notification.
     trail = sorted((x["id"], x["state"]) for x in t.get("related_issues", []))
-    key = [notify.fingerprint(t), t["priority"], t.get("reason"), trail, sorted(t.get("uncertain", []))]
+    key = [
+        notify.fingerprint(t, legacy_blank=legacy_blank),
+        t["priority"],
+        t.get("reason"),
+        trail,
+        sorted(t.get("uncertain", [])),
+    ]
     return hashlib.sha256(storage.pack(key).encode()).hexdigest()
 
 
@@ -245,7 +251,7 @@ def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=
             return {"baseline": True, "batches": 0, "records": 0}
         for i, t in current.items():
             previous = earlier.get(i)
-            if previous and previous["fingerprint"] == prepared[i]:
+            if previous and notify.unchanged(t, previous["fingerprint"], prepared[i], fingerprint):
                 continue
             if previous and degraded and t["group"] != "已拒绝":
                 continue
