@@ -217,10 +217,11 @@
       "page_errors": 0
     },
     "scope": {
-      "public_network": false,
-      "host_reboot_tested": false,
+      "public_network": true,
+      "host_reboot_tested": true,
       "long_polling_tested": false,
-      "real_notifications_sent": false
+      "real_notifications_sent": false,
+      "host_reboot_target": "Debian 12 guest"
     }
   },
   "export_timezone": "UTC+08:00",
@@ -250,5 +251,595 @@
     "mail.csv": "edd703071baddda2b3ea0b8b198288d5d1def92e3bccdb244baf85b906127424",
     "records.json": "e8f3cb306fbbfba022aa196ef988d99980e92ed7f7a9af06624618fcbec0f03f",
     "reserved.csv": "9f2e99e0a85c1e3132f694c2b8c42979acffa2fc16909cadfb935eb242d15ce7"
+  },
+  "online": {
+    "time": "2026-12-30T20:11:19+08:00",
+    "as_of": "2026-12-30",
+    "mode": "full",
+    "latest": "2026-12",
+    "months": 59,
+    "records": 17583,
+    "priority": {
+      "P0": 687,
+      "P1": 1319,
+      "P3": 6512,
+      "P2": 9065
+    },
+    "groups": {
+      "维护分支公告": 687,
+      "上游初筛": 4029,
+      "内核初筛": 9260,
+      "待复核": 2668,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "checks": {
+      "待复核": 18419,
+      "区间外": 122184,
+      "命中": 71005,
+      "平台不适用": 48
+    },
+    "inventory": {
+      "entries": 748,
+      "repos": 197,
+      "branch_repos": 738,
+      "mapped": 684
+    },
+    "warnings": [],
+    "optional_unavailable": [
+      "CVE-upstream",
+      "embedded",
+      "gitcode",
+      "kernel",
+      "recursive",
+      "tpc"
+    ],
+    "community": 61,
+    "cve": {
+      "PUBLISHED": 2022,
+      "REJECTED": 29,
+      "RESERVED": 70
+    },
+    "no_cve": 22,
+    "branches": [
+      "OpenHarmony-7.0-Release",
+      "OpenHarmony-6.1-LTS",
+      "OpenHarmony-6.0-Release",
+      "OpenHarmony-5.1.0-Release"
+    ],
+    "nvd_years": [
+      "2015",
+      "2016",
+      "2017",
+      "2018",
+      "2019",
+      "2020",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2025",
+      "2026"
+    ],
+    "nvd_release": "v2026.12.30-010015",
+    "cve_list": "cve_2026-12-30_1100Z",
+    "source_counts": {
+      "kernel": {
+        "requests": 11,
+        "success": 7,
+        "cached": 0,
+        "absent": 0,
+        "failed": 4,
+        "deferred": 0
+      },
+      "tpc": {
+        "requests": 20,
+        "success": 17,
+        "cached": 0,
+        "absent": 2,
+        "failed": 1,
+        "deferred": 4
+      },
+      "recursive": {
+        "requests": 0,
+        "success": 0,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 59
+      },
+      "embedded": {
+        "requests": 4,
+        "success": 4,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 493
+      },
+      "commits": {
+        "requests": 4,
+        "success": 4,
+        "cached": 4,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "hyperkitty": {
+        "requests": 3,
+        "success": 3,
+        "cached": 54,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "mailtext": {
+        "requests": 0,
+        "success": 0,
+        "cached": 52,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "english": {
+        "requests": 3,
+        "success": 3,
+        "cached": 57,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "gitcode": {
+        "requests": 0,
+        "success": 0,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 33
+      },
+      "GHSA": {
+        "requests": 1,
+        "success": 1,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "Chrome": {
+        "requests": 1,
+        "success": 1,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "OSCS": {
+        "requests": 1,
+        "success": 1,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-search": {
+        "requests": 2,
+        "success": 2,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-detail": {
+        "requests": 12,
+        "success": 4,
+        "cached": 0,
+        "absent": 8,
+        "failed": 0,
+        "deferred": 0
+      },
+      "CVE-upstream": {
+        "requests": 12,
+        "success": 12,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 78
+      }
+    },
+    "version_evidence": 211656,
+    "shortlist": 13976,
+    "run": {
+      "seq": 16,
+      "started_utc": "2026-12-30T11:59:17.303+00:00",
+      "end_utc": "2026-12-30T12:11:55.605+00:00",
+      "seconds": 758.302,
+      "mode": "full",
+      "status": "ok",
+      "metrics": {
+        "requests": 74,
+        "success": 59,
+        "failed": 5,
+        "deferred": 667,
+        "cached": 167
+      },
+      "degraded_sources": {
+        "kernel": {
+          "requests": 11,
+          "success": 7,
+          "cached": 0,
+          "absent": 0,
+          "failed": 4,
+          "deferred": 0
+        },
+        "tpc": {
+          "requests": 20,
+          "success": 17,
+          "cached": 0,
+          "absent": 2,
+          "failed": 1,
+          "deferred": 4
+        },
+        "recursive": {
+          "requests": 0,
+          "success": 0,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 59
+        },
+        "embedded": {
+          "requests": 4,
+          "success": 4,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 493
+        },
+        "gitcode": {
+          "requests": 0,
+          "success": 0,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 33
+        },
+        "CVE-upstream": {
+          "requests": 12,
+          "success": 12,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 78
+        }
+      },
+      "warnings": []
+    },
+    "http_checked": {
+      "shard_pairs": 41,
+      "sbom": 4,
+      "shortlist_rows": 13976
+    },
+    "database_integrity": "ok",
+    "delivery_rows": 0,
+    "verify_passed": 7
+  },
+  "reboot": {
+    "time": "2026-12-30T20:22:02+08:00",
+    "as_of": "2026-12-30",
+    "mode": "full",
+    "latest": "2026-12",
+    "months": 59,
+    "records": 17584,
+    "priority": {
+      "P0": 687,
+      "P1": 1319,
+      "P3": 6512,
+      "P2": 9066
+    },
+    "groups": {
+      "维护分支公告": 687,
+      "上游初筛": 4029,
+      "内核初筛": 9260,
+      "待复核": 2669,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "checks": {
+      "待复核": 18419,
+      "区间外": 122184,
+      "命中": 71005,
+      "平台不适用": 48
+    },
+    "inventory": {
+      "entries": 748,
+      "repos": 197,
+      "branch_repos": 738,
+      "mapped": 684
+    },
+    "warnings": [],
+    "optional_unavailable": [
+      "CVE-upstream"
+    ],
+    "community": 164,
+    "cve": {
+      "PUBLISHED": 2022,
+      "REJECTED": 29,
+      "RESERVED": 70
+    },
+    "no_cve": 22,
+    "branches": [
+      "OpenHarmony-7.0-Release",
+      "OpenHarmony-6.1-LTS",
+      "OpenHarmony-6.0-Release",
+      "OpenHarmony-5.1.0-Release"
+    ],
+    "nvd_years": [
+      "2015",
+      "2016",
+      "2017",
+      "2018",
+      "2019",
+      "2020",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2025",
+      "2026"
+    ],
+    "nvd_release": "v2026.12.30-010015",
+    "cve_list": "cve_2026-12-30_1100Z",
+    "source_counts": {
+      "kernel": {
+        "requests": 4,
+        "success": 4,
+        "cached": 7,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "tpc": {
+        "requests": 5,
+        "success": 5,
+        "cached": 17,
+        "absent": 2,
+        "failed": 0,
+        "deferred": 0
+      },
+      "recursive": {
+        "requests": 51,
+        "success": 51,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "embedded": {
+        "requests": 365,
+        "success": 365,
+        "cached": 124,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "commits": {
+        "requests": 0,
+        "success": 0,
+        "cached": 8,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "hyperkitty": {
+        "requests": 0,
+        "success": 0,
+        "cached": 57,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "mailtext": {
+        "requests": 0,
+        "success": 0,
+        "cached": 52,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "english": {
+        "requests": 0,
+        "success": 0,
+        "cached": 60,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "gitcode": {
+        "requests": 63,
+        "success": 59,
+        "cached": 0,
+        "absent": 4,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "Chrome": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "OSCS": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-search": {
+        "requests": 0,
+        "success": 0,
+        "cached": 2,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-detail": {
+        "requests": 0,
+        "success": 0,
+        "cached": 4,
+        "absent": 8,
+        "failed": 0,
+        "deferred": 0
+      },
+      "CVE-upstream": {
+        "requests": 12,
+        "success": 12,
+        "cached": 12,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 66
+      }
+    },
+    "version_evidence": 211656,
+    "shortlist": 13976,
+    "run": {
+      "seq": 32,
+      "started_utc": "2026-12-30T12:14:25.616+00:00",
+      "end_utc": "2026-12-30T12:22:40.632+00:00",
+      "seconds": 495.016,
+      "mode": "full",
+      "status": "ok",
+      "metrics": {
+        "requests": 500,
+        "success": 496,
+        "failed": 0,
+        "deferred": 66,
+        "cached": 346
+      },
+      "degraded_sources": {
+        "CVE-upstream": {
+          "requests": 12,
+          "success": 12,
+          "cached": 12,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 66
+        }
+      },
+      "warnings": []
+    },
+    "http_checked": {
+      "shard_pairs": 41,
+      "sbom": 4,
+      "shortlist_rows": 13976
+    },
+    "database_integrity": "ok",
+    "delivery_rows": 0,
+    "verify_passed": 7
+  },
+  "autostart": {
+    "before_reboot": {
+      "observed_utc": "2026-12-30T12:12:01.446+00:00",
+      "boot_start_utc": "2026-12-30T11:56:40.986+00:00",
+      "boot_sha256_prefix": "58053c52a0be",
+      "uptime_s": 920.46,
+      "units": {
+        "oh-intel": {
+          "MainPID": "907",
+          "NRestarts": "0",
+          "User": "oh-intel",
+          "ActiveState": "active",
+          "UnitFileState": "enabled",
+          "invocation_sha256_prefix": "7f5b8232143f",
+          "started_after_boot_s": 155.775
+        },
+        "oh-intel-dashboard": {
+          "MainPID": "877",
+          "NRestarts": "0",
+          "User": "oh-intel",
+          "ActiveState": "active",
+          "UnitFileState": "enabled",
+          "invocation_sha256_prefix": "f0482492c44c",
+          "started_after_boot_s": 154.045
+        }
+      },
+      "displayed_summary": "2026-12-30T20:11:19+08:00",
+      "displayed_records": 17583,
+      "observed_runs": 1
+    },
+    "first_check_after_reboot": {
+      "observed_utc": "2026-12-30T12:14:26.414+00:00",
+      "boot_start_utc": "2026-12-30T12:13:12.804+00:00",
+      "boot_sha256_prefix": "d64e28f26dce",
+      "uptime_s": 73.61,
+      "units": {
+        "oh-intel": {
+          "MainPID": "484",
+          "NRestarts": "0",
+          "User": "oh-intel",
+          "ActiveState": "active",
+          "UnitFileState": "enabled",
+          "invocation_sha256_prefix": "0957d938d59e",
+          "started_after_boot_s": 71.686
+        },
+        "oh-intel-dashboard": {
+          "MainPID": "483",
+          "NRestarts": "0",
+          "User": "oh-intel",
+          "ActiveState": "active",
+          "UnitFileState": "enabled",
+          "invocation_sha256_prefix": "5760dd150e4d",
+          "started_after_boot_s": 71.67
+        }
+      },
+      "displayed_summary": "2026-12-30T20:11:19+08:00",
+      "displayed_records": 17583,
+      "observed_runs": 1
+    },
+    "after_new_full_run": {
+      "observed_utc": "2026-12-30T12:22:49.469+00:00",
+      "boot_start_utc": "2026-12-30T12:13:12.799+00:00",
+      "boot_sha256_prefix": "d64e28f26dce",
+      "uptime_s": 576.67,
+      "units": {
+        "oh-intel": {
+          "MainPID": "484",
+          "NRestarts": "0",
+          "User": "oh-intel",
+          "ActiveState": "active",
+          "UnitFileState": "enabled",
+          "invocation_sha256_prefix": "0957d938d59e",
+          "started_after_boot_s": 71.686
+        },
+        "oh-intel-dashboard": {
+          "MainPID": "483",
+          "NRestarts": "0",
+          "User": "oh-intel",
+          "ActiveState": "active",
+          "UnitFileState": "enabled",
+          "invocation_sha256_prefix": "5760dd150e4d",
+          "started_after_boot_s": 71.67
+        }
+      },
+      "displayed_summary": "2026-12-30T20:22:02+08:00",
+      "displayed_records": 17584,
+      "observed_runs": 2
+    },
+    "previous_runs_preserved": true,
+    "post_reboot_manual_service_start": false,
+    "refreshed_previous_failures": {
+      "kernel": 4,
+      "tpc": 1
+    }
   }
 }

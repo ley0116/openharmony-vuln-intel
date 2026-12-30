@@ -1,0 +1,323 @@
+--- v2.2 / GitHub release / Debian guest / installation and baseline ---
+2026-12-30T11:57:45+00:00
+Linux 6.1.0-59-amd64 x86_64 GNU/Linux
+PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+NAME="Debian GNU/Linux"
+VERSION_ID="12"
+VERSION="12 (bookworm)"
+systemd 252 (252.39-1~deb12u2)
+Python 3.11.2
+/dev/sda1        12G 1021M   11G   9% /
+61863b66d5bca769535e6097db01177fd9bd5eb5ac3c1d917f9fc54cde094c3e  oh-intel-linux.tar.gz
+oh-intel-linux.tar.gz: OK
+TZ=Asia/Shanghai
+OH_INTERVAL=15
+OH_SEND_ARGS=
+SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Inventory 748
+Evidence 211320
+{'维护分支公告': 687, '上游初筛': 4017, '待复核': 2668, '内核初筛': 9196, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1307, 'P2': 9065, 'P3': 6448} []
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13900
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211320
+PASS  Chromium routing, disclosed identifiers and community references 61
+PASS  Priorities, local and HTTP shards, first view size 72729
+Created symlink /etc/systemd/system/multi-user.target.wants/oh-intel-dashboard.service → /etc/systemd/system/oh-intel-dashboard.service.
+Dashboard baseline 2026-12-29 offline 17507
+2026-12-30T11:59:16+00:00
+Created symlink /etc/systemd/system/multi-user.target.wants/oh-intel.service → /etc/systemd/system/oh-intel.service.
+enabled
+enabled
+active
+active
+USER     COMMAND
+oh-intel .venv/bin/python -B -X utf8 -u monitor.py --watch 15
+Public sources only. No delivery channels configured.
+
+--- systemctl enable --now oh-intel-dashboard, then oh-intel / service state ---
+{
+  "observed_utc": "2026-12-30T12:12:01.446+00:00",
+  "boot_start_utc": "2026-12-30T11:56:40.986+00:00",
+  "boot_sha256_prefix": "58053c52a0be",
+  "uptime_s": 920.46,
+  "units": {
+    "oh-intel": {
+      "MainPID": "907",
+      "NRestarts": "0",
+      "User": "oh-intel",
+      "ActiveState": "active",
+      "UnitFileState": "enabled",
+      "invocation_sha256_prefix": "7f5b8232143f",
+      "started_after_boot_s": 155.775,
+      "cmd": ".venv/bin/python -B -X utf8 -u monitor.py --watch 15",
+      "Result": "success",
+      "SubState": "running",
+      "DropInPaths": ""
+    },
+    "oh-intel-dashboard": {
+      "MainPID": "877",
+      "NRestarts": "0",
+      "User": "oh-intel",
+      "ActiveState": "active",
+      "UnitFileState": "enabled",
+      "invocation_sha256_prefix": "f0482492c44c",
+      "started_after_boot_s": 154.045,
+      "cmd": ".venv/bin/python -B -X utf8 -u monitor.py --serve --port 8765",
+      "Result": "success",
+      "SubState": "running",
+      "DropInPaths": ""
+    }
+  },
+  "displayed_summary": "2026-12-30T20:11:19+08:00",
+  "displayed_records": 17583,
+  "observed_runs": 1,
+  "dashboard": "127.0.0.1:8765",
+  "deliveries": 0,
+  "channel_rows": 0
+}
+
+--- systemctl show / ExecMainStartTimestamp ---
+{
+  "oh-intel": "Wed 2026-12-30 11:59:16 UTC",
+  "oh-intel-dashboard": "Wed 2026-12-30 11:59:15 UTC"
+}
+
+--- journalctl -b -1 -u oh-intel -u oh-intel-dashboard / UTC / selected lines ---
+2026-12-30T11:59:15+0000 ohlinux systemd[1]: Started oh-intel-dashboard.service - OpenHarmony advisory dashboard (loopback only).
+2026-12-30T11:59:16+0000 ohlinux systemd[1]: Started oh-intel.service - OpenHarmony public advisory collection.
+2026-12-30T11:59:19+0000 ohlinux oh-intel[907]: SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+2026-12-30T12:05:39+0000 ohlinux oh-intel[907]: Inventory 748
+2026-12-30T12:07:49+0000 ohlinux oh-intel[907]: Index CVE-2015.json.xz
+2026-12-30T12:07:53+0000 ohlinux oh-intel[907]: Index CVE-2016.json.xz
+2026-12-30T12:07:58+0000 ohlinux oh-intel[907]: Index CVE-2017.json.xz
+2026-12-30T12:08:06+0000 ohlinux oh-intel[907]: Index CVE-2018.json.xz
+2026-12-30T12:08:12+0000 ohlinux oh-intel[907]: Index CVE-2019.json.xz
+2026-12-30T12:08:19+0000 ohlinux oh-intel[907]: Index CVE-2020.json.xz
+2026-12-30T12:08:28+0000 ohlinux oh-intel[907]: Index CVE-2021.json.xz
+2026-12-30T12:08:37+0000 ohlinux oh-intel[907]: Index CVE-2022.json.xz
+2026-12-30T12:08:50+0000 ohlinux oh-intel[907]: Index CVE-2023.json.xz
+2026-12-30T12:09:03+0000 ohlinux oh-intel[907]: Index CVE-2024.json.xz
+2026-12-30T12:09:18+0000 ohlinux oh-intel[907]: Index CVE-2025.json.xz
+2026-12-30T12:09:41+0000 ohlinux oh-intel[907]: Index CVE-2026.json.xz
+2026-12-30T12:11:07+0000 ohlinux oh-intel[907]: Evidence 211656
+2026-12-30T12:11:55+0000 ohlinux oh-intel[907]: {'维护分支公告': 687, '上游初筛': 4029, '内核初筛': 9260, '待复核': 2668, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1319, 'P3': 6512, 'P2': 9065} []
+2026-12-30T12:12:53+0000 ohlinux systemd[1]: Stopping oh-intel-dashboard.service - OpenHarmony advisory dashboard (loopback only)...
+2026-12-30T12:12:53+0000 ohlinux systemd[1]: Stopping oh-intel.service - OpenHarmony public advisory collection...
+2026-12-30T12:12:53+0000 ohlinux systemd[1]: Stopped oh-intel-dashboard.service - OpenHarmony advisory dashboard (loopback only).
+2026-12-30T12:12:53+0000 ohlinux systemd[1]: Stopped oh-intel.service - OpenHarmony public advisory collection.
+
+--- Online full collection / summary ---
+{
+  "time": "2026-12-30T20:11:19+08:00",
+  "as_of": "2026-12-30",
+  "records": 17583,
+  "groups": {
+    "维护分支公告": 687,
+    "上游初筛": 4029,
+    "内核初筛": 9260,
+    "待复核": 2668,
+    "已拒绝": 30,
+    "历史公告": 909
+  },
+  "priority": {
+    "P0": 687,
+    "P1": 1319,
+    "P3": 6512,
+    "P2": 9065
+  },
+  "checks": {
+    "待复核": 18419,
+    "区间外": 122184,
+    "命中": 71005,
+    "平台不适用": 48
+  },
+  "inventory": {
+    "entries": 748,
+    "repos": 197,
+    "branch_repos": 738,
+    "mapped": 684
+  },
+  "branches": [
+    "OpenHarmony-7.0-Release",
+    "OpenHarmony-6.1-LTS",
+    "OpenHarmony-6.0-Release",
+    "OpenHarmony-5.1.0-Release"
+  ],
+  "warnings": [],
+  "optional_unavailable": [
+    "CVE-upstream",
+    "embedded",
+    "gitcode",
+    "kernel",
+    "recursive",
+    "tpc"
+  ],
+  "cve_list": "cve_2026-12-30_1100Z"
+}
+
+--- last_poll.json, SQLite and HTTP validation ---
+{
+  "last_poll": {
+    "time": "2026-12-30T12:11:55+00:00",
+    "seconds": 758.332,
+    "mode": "full",
+    "recomputed": true,
+    "warnings": []
+  },
+  "runs": [
+    {
+      "seq": 16,
+      "started_utc": "2026-12-30T11:59:17.303+00:00",
+      "end_utc": "2026-12-30T12:11:55.605+00:00",
+      "seconds": 758.302,
+      "mode": "full",
+      "status": "ok",
+      "metrics": {
+        "requests": 74,
+        "success": 59,
+        "failed": 5,
+        "deferred": 667,
+        "cached": 167
+      },
+      "degraded_sources": {
+        "kernel": {
+          "requests": 11,
+          "success": 7,
+          "cached": 0,
+          "absent": 0,
+          "failed": 4,
+          "deferred": 0
+        },
+        "tpc": {
+          "requests": 20,
+          "success": 17,
+          "cached": 0,
+          "absent": 2,
+          "failed": 1,
+          "deferred": 4
+        },
+        "recursive": {
+          "requests": 0,
+          "success": 0,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 59
+        },
+        "embedded": {
+          "requests": 4,
+          "success": 4,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 493
+        },
+        "gitcode": {
+          "requests": 0,
+          "success": 0,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 33
+        },
+        "CVE-upstream": {
+          "requests": 12,
+          "success": 12,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 78
+        }
+      },
+      "warnings": []
+    }
+  ],
+  "unique_records": 17583,
+  "version_evidence": 211656,
+  "db_vulnerabilities": 17583,
+  "db_evidence": 211656,
+  "sqlite_integrity": "ok",
+  "http_checked": {
+    "shard_pairs": 41,
+    "sbom": 4,
+    "shortlist_rows": 13976
+  },
+  "nvd_tag": "v2026.12.30-010015",
+  "nvd_years": [
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020",
+    "2021",
+    "2022",
+    "2023",
+    "2024",
+    "2025",
+    "2026"
+  ],
+  "cve_day": "2026-12-30"
+}
+
+--- oh-intel verify ---
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13976
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211656
+PASS  Chromium routing, disclosed identifiers and community references 61
+PASS  Priorities, local and HTTP shards, first view size 73544
+
+--- oh-intel health / rolling window, not a seven-day soak test ---
+{
+  "as_of_utc": "2026-12-30T12:12:05.550+00:00",
+  "collection_7d": {
+    "observed_runs": 1,
+    "degraded_runs": 1,
+    "first_observed_utc": "2026-12-30T11:59:17.303+00:00",
+    "last_completed_utc": "2026-12-30T12:11:55.605+00:00",
+    "expected_interval_min": 15,
+    "max_gap_including_window_edges_sec": 604031.75,
+    "gaps_over_1.5_intervals": 1,
+    "regular_observations": false
+  },
+  "failed_source_calls_7d": {
+    "kernel": 4,
+    "tpc": 1
+  },
+  "deferred_source_calls_7d": {
+    "tpc": 4,
+    "recursive": 59,
+    "embedded": 493,
+    "gitcode": 33,
+    "CVE-upstream": 78
+  },
+  "receipts_72h": {
+    "feishu": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    },
+    "qq": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    }
+  },
+  "note": "时间窗含两端。轮次间距只能检查缺报，零崩溃需要另查宿主日志。无批次时送达率和时延留空。"
+}

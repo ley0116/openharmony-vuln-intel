@@ -1,0 +1,462 @@
+--- v2.2 / Debian guest / systemctl reboot / no manual service start after reboot ---
+{
+  "time_utc": "2026-12-30T12:12:48+00:00",
+  "before": {
+    "observed_utc": "2026-12-30T12:12:01.446+00:00",
+    "boot_start_utc": "2026-12-30T11:56:40.986+00:00",
+    "boot_sha256_prefix": "58053c52a0be",
+    "uptime_s": 920.46,
+    "units": {
+      "oh-intel": {
+        "MainPID": "907",
+        "NRestarts": "0",
+        "User": "oh-intel",
+        "ActiveState": "active",
+        "UnitFileState": "enabled",
+        "invocation_sha256_prefix": "7f5b8232143f",
+        "started_after_boot_s": 155.775,
+        "cmd": ".venv/bin/python -B -X utf8 -u monitor.py --watch 15",
+        "Result": "success",
+        "SubState": "running",
+        "DropInPaths": ""
+      },
+      "oh-intel-dashboard": {
+        "MainPID": "877",
+        "NRestarts": "0",
+        "User": "oh-intel",
+        "ActiveState": "active",
+        "UnitFileState": "enabled",
+        "invocation_sha256_prefix": "f0482492c44c",
+        "started_after_boot_s": 154.045,
+        "cmd": ".venv/bin/python -B -X utf8 -u monitor.py --serve --port 8765",
+        "Result": "success",
+        "SubState": "running",
+        "DropInPaths": ""
+      }
+    },
+    "displayed_summary": "2026-12-30T20:11:19+08:00",
+    "displayed_records": 17583,
+    "observed_runs": 1,
+    "dashboard": "127.0.0.1:8765",
+    "deliveries": 0,
+    "channel_rows": 0
+  }
+}
+
+--- First read-only observation after reboot ---
+{
+  "observed_utc": "2026-12-30T12:14:26.414+00:00",
+  "boot_start_utc": "2026-12-30T12:13:12.804+00:00",
+  "boot_sha256_prefix": "d64e28f26dce",
+  "uptime_s": 73.61,
+  "units": {
+    "oh-intel": {
+      "MainPID": "484",
+      "NRestarts": "0",
+      "User": "oh-intel",
+      "ActiveState": "active",
+      "UnitFileState": "enabled",
+      "invocation_sha256_prefix": "0957d938d59e",
+      "started_after_boot_s": 71.686,
+      "cmd": ".venv/bin/python -B -X utf8 -u monitor.py --watch 15",
+      "Result": "success",
+      "SubState": "running",
+      "DropInPaths": ""
+    },
+    "oh-intel-dashboard": {
+      "MainPID": "483",
+      "NRestarts": "0",
+      "User": "oh-intel",
+      "ActiveState": "active",
+      "UnitFileState": "enabled",
+      "invocation_sha256_prefix": "5760dd150e4d",
+      "started_after_boot_s": 71.67,
+      "cmd": ".venv/bin/python -B -X utf8 -u monitor.py --serve --port 8765",
+      "Result": "success",
+      "SubState": "running",
+      "DropInPaths": ""
+    }
+  },
+  "displayed_summary": "2026-12-30T20:11:19+08:00",
+  "displayed_records": 17583,
+  "observed_runs": 1,
+  "dashboard": "127.0.0.1:8765",
+  "deliveries": 0,
+  "channel_rows": 0
+}
+
+--- Summary served at first observation ---
+{
+  "time": "2026-12-30T20:11:19+08:00",
+  "as_of": "2026-12-30",
+  "mode": "full",
+  "records": 17583,
+  "priority": {
+    "P0": 687,
+    "P1": 1319,
+    "P3": 6512,
+    "P2": 9065
+  },
+  "groups": {
+    "维护分支公告": 687,
+    "上游初筛": 4029,
+    "内核初筛": 9260,
+    "待复核": 2668,
+    "已拒绝": 30,
+    "历史公告": 909
+  },
+  "checks": {
+    "待复核": 18419,
+    "区间外": 122184,
+    "命中": 71005,
+    "平台不适用": 48
+  },
+  "inventory": {
+    "entries": 748,
+    "repos": 197,
+    "branch_repos": 738,
+    "mapped": 684
+  },
+  "warnings": [],
+  "optional_unavailable": [
+    "CVE-upstream",
+    "embedded",
+    "gitcode",
+    "kernel",
+    "recursive",
+    "tpc"
+  ]
+}
+
+--- journalctl -b -u oh-intel -u oh-intel-dashboard / UTC / selected lines ---
+2026-12-30T12:14:24+0000 ohlinux systemd[1]: Started oh-intel-dashboard.service - OpenHarmony advisory dashboard (loopback only).
+2026-12-30T12:14:24+0000 ohlinux systemd[1]: Started oh-intel.service - OpenHarmony public advisory collection.
+2026-12-30T12:14:27+0000 ohlinux oh-intel[484]: SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+2026-12-30T12:20:29+0000 ohlinux oh-intel[484]: Inventory 748
+2026-12-30T12:21:48+0000 ohlinux oh-intel[484]: Evidence 211656
+2026-12-30T12:22:40+0000 ohlinux oh-intel[484]: {'维护分支公告': 687, '上游初筛': 4029, '内核初筛': 9260, '待复核': 2669, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1319, 'P3': 6512, 'P2': 9066} []
+
+--- State after fresh full run ---
+{
+  "observed_utc": "2026-12-30T12:22:49.469+00:00",
+  "boot_start_utc": "2026-12-30T12:13:12.799+00:00",
+  "boot_sha256_prefix": "d64e28f26dce",
+  "uptime_s": 576.67,
+  "units": {
+    "oh-intel": {
+      "MainPID": "484",
+      "NRestarts": "0",
+      "User": "oh-intel",
+      "ActiveState": "active",
+      "UnitFileState": "enabled",
+      "invocation_sha256_prefix": "0957d938d59e",
+      "started_after_boot_s": 71.686,
+      "cmd": ".venv/bin/python -B -X utf8 -u monitor.py --watch 15",
+      "Result": "success",
+      "SubState": "running",
+      "DropInPaths": ""
+    },
+    "oh-intel-dashboard": {
+      "MainPID": "483",
+      "NRestarts": "0",
+      "User": "oh-intel",
+      "ActiveState": "active",
+      "UnitFileState": "enabled",
+      "invocation_sha256_prefix": "5760dd150e4d",
+      "started_after_boot_s": 71.67,
+      "cmd": ".venv/bin/python -B -X utf8 -u monitor.py --serve --port 8765",
+      "Result": "success",
+      "SubState": "running",
+      "DropInPaths": ""
+    }
+  },
+  "displayed_summary": "2026-12-30T20:22:02+08:00",
+  "displayed_records": 17584,
+  "observed_runs": 2,
+  "dashboard": "127.0.0.1:8765",
+  "deliveries": 0,
+  "channel_rows": 0
+}
+
+--- New full collection / summary ---
+{
+  "time": "2026-12-30T20:22:02+08:00",
+  "as_of": "2026-12-30",
+  "records": 17584,
+  "groups": {
+    "维护分支公告": 687,
+    "上游初筛": 4029,
+    "内核初筛": 9260,
+    "待复核": 2669,
+    "已拒绝": 30,
+    "历史公告": 909
+  },
+  "priority": {
+    "P0": 687,
+    "P1": 1319,
+    "P3": 6512,
+    "P2": 9066
+  },
+  "checks": {
+    "待复核": 18419,
+    "区间外": 122184,
+    "命中": 71005,
+    "平台不适用": 48
+  },
+  "inventory": {
+    "entries": 748,
+    "repos": 197,
+    "branch_repos": 738,
+    "mapped": 684
+  },
+  "branches": [
+    "OpenHarmony-7.0-Release",
+    "OpenHarmony-6.1-LTS",
+    "OpenHarmony-6.0-Release",
+    "OpenHarmony-5.1.0-Release"
+  ],
+  "warnings": [],
+  "optional_unavailable": [
+    "CVE-upstream"
+  ],
+  "cve_list": "cve_2026-12-30_1100Z"
+}
+
+--- Previously failed source URLs / own cache entries after reboot ---
+{
+  "kernel": {
+    "failed_first": 4,
+    "checked_entries": 4,
+    "refreshed_successfully": 4,
+    "entries": [
+      {
+        "host": "raw.gitcode.com",
+        "ok": true,
+        "updated_after_boot": true,
+        "timestamp": "2026-12-30T12:14:27+00:00"
+      },
+      {
+        "host": "raw.gitcode.com",
+        "ok": true,
+        "updated_after_boot": true,
+        "timestamp": "2026-12-30T12:14:27+00:00"
+      },
+      {
+        "host": "raw.gitcode.com",
+        "ok": true,
+        "updated_after_boot": true,
+        "timestamp": "2026-12-30T12:14:27+00:00"
+      },
+      {
+        "host": "raw.gitcode.com",
+        "ok": true,
+        "updated_after_boot": true,
+        "timestamp": "2026-12-30T12:14:27+00:00"
+      }
+    ]
+  },
+  "tpc": {
+    "failed_first": 1,
+    "checked_entries": 1,
+    "refreshed_successfully": 1,
+    "entries": [
+      {
+        "host": "api.gitcode.com",
+        "ok": true,
+        "updated_after_boot": true,
+        "timestamp": "2026-12-30T12:14:28+00:00"
+      }
+    ]
+  }
+}
+
+--- last_poll.json, SQLite and HTTP validation ---
+{
+  "last_poll": {
+    "time": "2026-12-30T12:22:40+00:00",
+    "seconds": 495.048,
+    "mode": "full",
+    "recomputed": true,
+    "warnings": []
+  },
+  "runs": [
+    {
+      "seq": 16,
+      "started_utc": "2026-12-30T11:59:17.303+00:00",
+      "end_utc": "2026-12-30T12:11:55.605+00:00",
+      "seconds": 758.302,
+      "mode": "full",
+      "status": "ok",
+      "metrics": {
+        "requests": 74,
+        "success": 59,
+        "failed": 5,
+        "deferred": 667,
+        "cached": 167
+      },
+      "degraded_sources": {
+        "kernel": {
+          "requests": 11,
+          "success": 7,
+          "cached": 0,
+          "absent": 0,
+          "failed": 4,
+          "deferred": 0
+        },
+        "tpc": {
+          "requests": 20,
+          "success": 17,
+          "cached": 0,
+          "absent": 2,
+          "failed": 1,
+          "deferred": 4
+        },
+        "recursive": {
+          "requests": 0,
+          "success": 0,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 59
+        },
+        "embedded": {
+          "requests": 4,
+          "success": 4,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 493
+        },
+        "gitcode": {
+          "requests": 0,
+          "success": 0,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 33
+        },
+        "CVE-upstream": {
+          "requests": 12,
+          "success": 12,
+          "cached": 0,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 78
+        }
+      },
+      "warnings": []
+    },
+    {
+      "seq": 32,
+      "started_utc": "2026-12-30T12:14:25.616+00:00",
+      "end_utc": "2026-12-30T12:22:40.632+00:00",
+      "seconds": 495.016,
+      "mode": "full",
+      "status": "ok",
+      "metrics": {
+        "requests": 500,
+        "success": 496,
+        "failed": 0,
+        "deferred": 66,
+        "cached": 346
+      },
+      "degraded_sources": {
+        "CVE-upstream": {
+          "requests": 12,
+          "success": 12,
+          "cached": 12,
+          "absent": 0,
+          "failed": 0,
+          "deferred": 66
+        }
+      },
+      "warnings": []
+    }
+  ],
+  "unique_records": 17584,
+  "version_evidence": 211656,
+  "db_vulnerabilities": 17584,
+  "db_evidence": 211656,
+  "sqlite_integrity": "ok",
+  "http_checked": {
+    "shard_pairs": 41,
+    "sbom": 4,
+    "shortlist_rows": 13976
+  },
+  "nvd_tag": "v2026.12.30-010015",
+  "nvd_years": [
+    "2015",
+    "2016",
+    "2017",
+    "2018",
+    "2019",
+    "2020",
+    "2021",
+    "2022",
+    "2023",
+    "2024",
+    "2025",
+    "2026"
+  ],
+  "cve_day": "2026-12-30"
+}
+
+--- oh-intel verify ---
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13976
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211656
+PASS  Chromium routing, disclosed identifiers and community references 164
+PASS  Priorities, local and HTTP shards, first view size 79519
+
+--- oh-intel health / rolling window, not a seven-day soak test ---
+{
+  "as_of_utc": "2026-12-30T12:22:54.528+00:00",
+  "collection_7d": {
+    "observed_runs": 2,
+    "degraded_runs": 2,
+    "first_observed_utc": "2026-12-30T11:59:17.303+00:00",
+    "last_completed_utc": "2026-12-30T12:22:40.632+00:00",
+    "expected_interval_min": 15,
+    "max_gap_including_window_edges_sec": 603382.78,
+    "gaps_over_1.5_intervals": 1,
+    "regular_observations": false
+  },
+  "failed_source_calls_7d": {
+    "kernel": 4,
+    "tpc": 1
+  },
+  "deferred_source_calls_7d": {
+    "tpc": 4,
+    "recursive": 59,
+    "embedded": 493,
+    "gitcode": 33,
+    "CVE-upstream": 144
+  },
+  "receipts_72h": {
+    "feishu": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    },
+    "qq": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    }
+  },
+  "note": "时间窗含两端。轮次间距只能检查缺报，零崩溃需要另查宿主日志。无批次时送达率和时延留空。"
+}
