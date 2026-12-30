@@ -309,9 +309,7 @@ def report(offline, channels, quick=False, inputs=None):
     if any(p["version"] == "" for p in inv):
         issues.append("存在缺失版本，请查看组件清单")
     degraded = scheduler.degraded_inputs()
-    stats["optional_unavailable"] = [
-        k for k, v in sources.stats.items() if v["failed"] or v.get("deferred")
-    ]
+    stats["optional_unavailable"] = scheduler.incomplete_sources()
     stats["latency"] = {}
     deliveries = None
     if not offline:
@@ -502,12 +500,8 @@ def report(offline, channels, quick=False, inputs=None):
     if not offline:
         outside = {h["id"]: h for h in checks if h["result"] == "区间外" and h["id"] not in index}
         changes, first = dispatch(result, degraded=degraded, outside=outside)
-        save(
-            OUT / "changes.txt",
-            (
-                "\n\n".join(changes) or ("已建立基线" if first else "本轮未发现需通知或本地记录的变化")
-            ).encode("utf-8-sig"),
-        )
+        change_text = "\n\n".join(changes) or ("已建立基线" if first else "本轮未发现需通知或本地记录的变化")
+        save(OUT / "changes.txt", scheduler.change_summary(change_text).encode("utf-8-sig"))
         if changes:
             save(
                 BASE / "state" / "history" / (datetime.now().strftime("%Y%m%d-%H%M%S") + ".txt"),

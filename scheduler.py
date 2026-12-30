@@ -20,6 +20,17 @@ from collect import CACHE, OUT, dump, issues, load, save
 CHECK = CACHE / "poll.json"
 
 
+def incomplete_sources():
+    return sorted(k for k, v in sources.stats.items() if v.get("failed") or v.get("deferred"))
+
+
+def change_summary(message):
+    missing = incomplete_sources()
+    if missing:
+        return "采集不完整，以下来源有请求失败或延后：" + "、".join(missing) + "\n" + message
+    return message
+
+
 def degraded_inputs():
     # Cached optional metadata must not indefinitely suspend daily digests.
     optional = {
@@ -124,8 +135,9 @@ def fast(channels, report):
         }
         storage.log_run(db, start, time.time(), "fast", sources.stats, issues)
         dump(OUT / "last_poll.json", info)
-        save(OUT / "changes.txt", "本轮快流未发现输入变化，沿用上次完整筛选。".encode("utf-8-sig"))
-        print("快流无变动", info["seconds"], "秒", issues, flush=True)
+        message = change_summary("本轮快流已获取的数据无变化，沿用上次完整筛选。")
+        save(OUT / "changes.txt", message.encode("utf-8-sig"))
+        print(message, info["seconds"], "秒", issues, flush=True)
         return info
     finally:
         db.close()
