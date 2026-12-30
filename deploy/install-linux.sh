@@ -19,14 +19,35 @@ if getent passwd oh-intel >/dev/null || getent group oh-intel >/dev/null; then
   die "已有同名用户或组 oh-intel，请检查已有部署"
 fi
 
-"${OH_PYTHON:-python3}" -I -c 'import sys,sqlite3,venv; sys.exit(sys.version_info < (3, 11))' ||
-  die "需要 Python 3.11+、sqlite3 和 venv"
+# Both services use ProtectHome and PrivateTmp. A venv still needs its base Python.
+OH_PYTHON=$("${OH_PYTHON:-python3}" -I -c '
+import lzma, os, sqlite3, sys, venv
+if sys.version_info < (3, 11):
+    sys.exit("需要 Python 3.11 或更新版本")
+for path in (sys.executable, sys.base_prefix):
+    if os.path.realpath(path).startswith(("/home/", "/root/", "/run/user/", "/tmp/", "/var/tmp/")):
+        sys.exit("系统服务无法访问家目录或临时目录中的 Python，请用 OH_PYTHON 指定系统解释器")
+print(os.path.realpath(sys.executable))
+') || die "请检查 Python 3.11+、lzma、sqlite3 和 venv 以及解释器路径"
+export OH_PYTHON
 if [[ ! -d deploy/wheelhouse ]]; then
-  "${OH_PYTHON:-python3}" -I -c 'import ensurepip' || die "从源码安装时请先安装 python3-venv"
+  "$OH_PYTHON" -I -c 'import ensurepip' || die "从源码安装时请先安装 python3-venv"
 fi
 
+# Build the venv at its final path. Only move aside a directory we just created,
+# and stop doing so before changing any account, configuration or service.
+save_incomplete_install() {
+  local failed
+  failed=$(mktemp -d -- "$dest.failed-XXXXXXXX")
+  mv -T -- "$dest" "$failed/app"
+  printf '安装未完成，已将本次文件保留在 %s/app。修复后可重新安装。\n' "$failed" >&2
+}
+mkdir -p -- /opt
+mkdir -m 0700 -- "$dest"
+trap save_incomplete_install EXIT
+
 # Only install source, immutable inputs and the optional published seed.
-install -d -m 0755 "$dest" "$dest/deploy"
+install -d -m 0755 "$dest/deploy"
 install -m 0644 ./*.py dashboard.html products.txt mapping_sources.json public_references.json \
   version_profiles.json requirements.txt LINUX.md "$dest/"
 install -m 0755 oh-intel "$dest/"
@@ -40,6 +61,8 @@ if [[ -f deploy/snapshot.tar.gz ]]; then
 fi
 "$dest/oh-intel" init
 chmod -R go+rX "$dest/.venv"
+chmod 0755 "$dest"
+trap - EXIT
 useradd --system --user-group --no-create-home --home-dir "$dest" --shell /usr/sbin/nologin oh-intel
 chown -R oh-intel:oh-intel "$dest"/{cache,output,state,inbox}
 chmod 0700 "$dest"/{cache,output,state,inbox}

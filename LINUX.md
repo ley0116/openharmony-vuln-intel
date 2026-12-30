@@ -32,6 +32,8 @@ ssh -N -L 8765:127.0.0.1:8765 user@server
 
 ## 2　部署 systemd 服务
 
+两个服务都会隔离家目录和临时目录。请选择服务账号可读取、可执行的系统 Python，例如 `sudo OH_PYTHON=/usr/bin/python3.12 bash deploy/install-linux.sh`。家目录里的解释器仍可用于第 1 节的前台验收。
+
 在解压目录中执行以下步骤。安装器仅用于**首次安装**。它新建专用系统用户和组 oh-intel，在 /opt/oh-intel 放置程序及独立虚拟环境，并安装两个服务。应用目录由 root 管理，运行用户只写 cache、state、output 和 inbox。遇到已有目录、账号、组或同名本地服务文件会停止。已有 /etc/oh-intel.env 会保留，请在启用采集前检查内容。
 
 ```bash
@@ -44,6 +46,8 @@ sudo systemctl enable --now oh-intel
 sudo systemctl status oh-intel oh-intel-dashboard --no-pager
 sudo journalctl -u oh-intel -n 40 --no-pager
 ```
+
+若复制程序或初始化失败，安装器会将本次新建的目录移到日志所示的 `/opt/oh-intel.failed-*/app`，修复原因后可重试。确认不再需要诊断文件后可清理该备份。进入创建账号步骤后不会自动迁移目录，失败时先核对账号、服务及配置，保留已有数据。
 
 前台验收目录与 /opt/oh-intel 是两个独立副本。安装器不会从前台目录带入本地数据库、输出、收件箱、密钥或自定义缓存。正式部署时请在 /opt/oh-intel 下查看结果，维护操作使用 `sudo -u oh-intel /opt/oh-intel/oh-intel 命令`。不要在多个副本中同时打开真实推送。
 
