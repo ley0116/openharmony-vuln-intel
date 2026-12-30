@@ -1,0 +1,41 @@
+--- browser.log ---
+viewport 1366 OpenHarmony · 漏洞情报 维护分支公告　·　687 条　·　点击行查看来源
+libcoap 组件声明　·　4 条　·　点击行查看来源
+P1: 上游初筛　·　1317 条　·　点击行查看来源 excluding broad 上游初筛　·　1317 条　·　点击行查看来源
+RESERVED: RESERVED　·　70 条　·　点击行查看来源
+without CVE: 无 CVE 公告　·　22 条　·　点击行查看来源
+community: 社区动态　·　78 条　·　点击行查看来源
+PASS 1366 paging, detail, inventory, P1, RESERVED, no-CVE, community and CVE search; 0 page errors
+viewport 390 OpenHarmony · 漏洞情报 维护分支公告　·　687 条　·　点击行查看来源
+libcoap 组件声明　·　4 条　·　点击行查看来源
+P1: 上游初筛　·　1317 条　·　点击行查看来源 excluding broad 上游初筛　·　1317 条　·　点击行查看来源
+RESERVED: RESERVED　·　70 条　·　点击行查看来源
+without CVE: 无 CVE 公告　·　22 条　·　点击行查看来源
+community: 社区动态　·　78 条　·　点击行查看来源
+PASS 390 paging, detail, inventory, P1, RESERVED, no-CVE, community and CVE search; 0 page errors
+
+--- demo-linux.log ---
+{'mode': '仅本地模拟，未访问飞书或 QQ', 'input_kernel': 9196, 'eligible_kernel': 3687, 'archived_kernel': 5509, 'reduction_pct': 99.973}
+P0 单条 {'feishu': 1, 'qq': 1}
+P0 月报 {'feishu': 1, 'qq': 1}
+P1 组件 {'feishu': 1, 'qq': 1}
+Chromium / ArkWeb 批次 {'feishu': 1, 'qq': 1}
+内核入队 {'feishu': 0, 'qq': 0}
+P2 摘要 {'feishu': 1, 'qq': 1}
+重复轮询 {'feishu': 0, 'qq': 0}
+
+--- local-preview.log ---
+viewport 1366 OpenHarmony · 漏洞情报 维护分支公告　·　687 条　·　点击行查看来源
+libcoap 组件声明　·　4 条　·　点击行查看来源
+P1: 上游初筛　·　1319 条　·　点击行查看来源 excluding broad 上游初筛　·　1319 条　·　点击行查看来源
+RESERVED: RESERVED　·　70 条　·　点击行查看来源
+without CVE: 无 CVE 公告　·　22 条　·　点击行查看来源
+community: 社区动态　·　79 条　·　点击行查看来源
+PASS 1366 paging, detail, inventory, P1, RESERVED, no-CVE, community and CVE search; 0 page errors
+viewport 390 OpenHarmony · 漏洞情报 维护分支公告　·　687 条　·　点击行查看来源
+libcoap 组件声明　·　4 条　·　点击行查看来源
+P1: 上游初筛　·　1319 条　·　点击行查看来源 excluding broad 上游初筛　·　1319 条　·　点击行查看来源
+RESERVED: RESERVED　·　70 条　·　点击行查看来源
+without CVE: 无 CVE 公告　·　22 条　·　点击行查看来源
+community: 社区动态　·　79 条　·　点击行查看来源
+PASS 390 paging, detail, inventory, P1, RESERVED, no-CVE, community and CVE search; 0 page errors

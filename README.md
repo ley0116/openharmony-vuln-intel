@@ -83,7 +83,7 @@ sudo journalctl -u oh-intel -n 40 --no-pager
 - **调整轮询间隔**　用 `sudoedit /etc/oh-intel.env` 设置 `OH_INTERVAL`（分钟，最小 15），再执行 `sudo systemctl restart oh-intel`。如设为 30，手工查看统计时使用 `sudo -u oh-intel /opt/oh-intel/oh-intel health --interval 30`。
 - **停用服务**　执行 `sudo systemctl disable --now oh-intel oh-intel-dashboard` 停止两个服务并取消开机启动，已有数据保留。
 
-已有部署请先备份，按 [Linux 安装与运行手册](LINUX.md) 处理迁移、故障重试和自定义配置。[早期 Debian 12 验收记录](verification/linux/README.md) 对应发布前的构建，校验 v2.2 请使用页首的 SHA-256 文件。
+已有部署请先备份，按 [Linux 安装与运行手册](LINUX.md) 处理迁移、故障重试和自定义配置。[v2.2 正式版验收记录](verification/linux/README.md) 提供发布包校验结果、Debian 12 测试日志和看板截图。校验下载文件时请使用页首的 SHA-256 文件。
 
 <a name="windows"></a>
 

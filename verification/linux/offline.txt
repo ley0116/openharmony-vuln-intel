@@ -1,0 +1,66 @@
+--- v2.2 / Debian 12 / download verification, offline replay, export hashes and HTTP checks ---
+2026-12-30T09:55:15+00:00
+VMware, no default route
+Linux 6.1.0-59-amd64 x86_64 GNU/Linux
+PRETTY_NAME="Debian GNU/Linux 12 (bookworm)"
+NAME="Debian GNU/Linux"
+VERSION_ID="12"
+VERSION="12 (bookworm)"
+systemd 252 (252.39-1~deb12u2)
+Python 3.11.2
+61863b66d5bca769535e6097db01177fd9bd5eb5ac3c1d917f9fc54cde094c3e  oh-intel-linux.tar.gz
+oh-intel-linux.tar.gz: OK
+No broken requirements found.
+已导入公开快照。运行 ./oh-intel offline 和 ./oh-intel verify 生成并核对看板。
+
+----------------------------------------------------------------------
+Ran 161 tests in 7.938s
+
+OK
+Both units: systemd-analyze verify PASS
+Created symlink /etc/systemd/system/multi-user.target.wants/oh-intel-dashboard.service → /etc/systemd/system/oh-intel-dashboard.service.
+active
+enabled
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:8765      0.0.0.0:*
+-- final
+SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Inventory 748
+Evidence 211320
+{'维护分支公告': 687, '上游初筛': 4017, '待复核': 2668, '内核初筛': 9196, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1307, 'P2': 9065, 'P3': 6448} []
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13900
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211320
+PASS  Chromium routing, disclosed identifiers and community references 61
+PASS  Priorities, local and HTTP shards, first view size 72729
+-- service
+SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Inventory 748
+Evidence 211320
+{'维护分支公告': 687, '上游初筛': 4017, '待复核': 2668, '内核初筛': 9196, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1307, 'P2': 9065, 'P3': 6448} []
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13900
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211320
+PASS  Chromium routing, disclosed identifiers and community references 61
+PASS  Priorities, local and HTTP shards, first view size 72729
+ce3587349963a8d71ff8ed297fd2f4b9648e36dbf788e8df2ce6e2bb69c62f54  output/advisories.csv
+e1f82694bec20f6714e41f22908bfcc665eea9cda67d42f7087fe36a260ca82b  output/cve_status.csv
+26f11a638f97105aa342a40ea9d10d68cacf8b1cbb84cbafd2caa3baf2eee5d2  output/evidence.csv
+3b7b030fa237db9961921f00094d5f12bb612320a5ac04ca7f4b133f14eb683b  output/inventory.csv
+edd703071baddda2b3ea0b8b198288d5d1def92e3bccdb244baf85b906127424  output/mail.csv
+e8f3cb306fbbfba022aa196ef988d99980e92ed7f7a9af06624618fcbec0f03f  output/records.json
+9f2e99e0a85c1e3132f694c2b8c42979acffa2fc16909cadfb935eb242d15ce7  output/reserved.csv
+ce3587349963a8d71ff8ed297fd2f4b9648e36dbf788e8df2ce6e2bb69c62f54  /opt/oh-intel/output/advisories.csv
+e1f82694bec20f6714e41f22908bfcc665eea9cda67d42f7087fe36a260ca82b  /opt/oh-intel/output/cve_status.csv
+26f11a638f97105aa342a40ea9d10d68cacf8b1cbb84cbafd2caa3baf2eee5d2  /opt/oh-intel/output/evidence.csv
+3b7b030fa237db9961921f00094d5f12bb612320a5ac04ca7f4b133f14eb683b  /opt/oh-intel/output/inventory.csv
+edd703071baddda2b3ea0b8b198288d5d1def92e3bccdb244baf85b906127424  /opt/oh-intel/output/mail.csv
+e8f3cb306fbbfba022aa196ef988d99980e92ed7f7a9af06624618fcbec0f03f  /opt/oh-intel/output/records.json
+9f2e99e0a85c1e3132f694c2b8c42979acffa2fc16909cadfb935eb242d15ce7  /opt/oh-intel/output/reserved.csv
+HTTP PASS: overview, summary, 41 JSON+JS shard pairs, 4 CycloneDX 1.6 files and shortlist.csv.
+2026-12-30T09:57:24+00:00
+Debian release retest PASS

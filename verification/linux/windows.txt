@@ -1,0 +1,196 @@
+--- v2.2 / Windows compatibility / Linux package Python tests ---
+Index CVE-2016.json.xz
+PASS  NVD snapshot years 2
+test_chinese_title_without_spaces (test_advisory_inputs.AdvisoryInputs.test_chinese_title_without_spaces) ... ok
+test_invalid_entries_do_not_hide_later_events (test_advisory_inputs.AdvisoryInputs.test_invalid_entries_do_not_hide_later_events) ... ok
+test_malformed_optional_rows_are_isolated (test_advisory_inputs.AdvisoryInputs.test_malformed_optional_rows_are_isolated) ... ok
+test_missing_source_key_needs_an_explicit_id (test_advisory_inputs.AdvisoryInputs.test_missing_source_key_needs_an_explicit_id) ... ok
+test_optional_import_failure_keeps_other_alerts_running (test_advisory_inputs.AdvisoryInputs.test_optional_import_failure_keeps_other_alerts_running) ... ok
+test_reference_shape_and_missing_key (test_advisory_inputs.AdvisoryInputs.test_reference_shape_and_missing_key) ... ok
+test_incomplete_or_invalid_year_is_not_published (test_annual_index.AnnualFeed.test_incomplete_or_invalid_year_is_not_published) ... ok
+test_missing_release_or_digest_does_not_drop_previous_year (test_annual_index.AnnualFeed.test_missing_release_or_digest_does_not_drop_previous_year) ... ok
+test_rebuilds_a_corrupt_index_with_a_verified_archive (test_annual_index.AnnualFeed.test_rebuilds_a_corrupt_index_with_a_verified_archive) ... ok
+test_single_record_and_split_record (test_annual_index.AnnualFeed.test_single_record_and_split_record) ... ok
+test_another_release_cannot_supply_a_missing_year (test_annual_index.OfflineSnapshot.test_another_release_cannot_supply_a_missing_year) ... ok
+test_complete_release_has_no_warning (test_annual_index.OfflineSnapshot.test_complete_release_has_no_warning) ... ok
+test_conflicting_release_or_asset_cannot_extend_cutoff (test_annual_index.OfflineSnapshot.test_conflicting_release_or_asset_cannot_extend_cutoff) ... ok
+test_earlier_clock_cannot_silently_truncate_years (test_annual_index.OfflineSnapshot.test_earlier_clock_cannot_silently_truncate_years) ... ok
+test_failed_or_invalid_redownload_keeps_old_indexes (test_annual_index.OfflineSnapshot.test_failed_or_invalid_redownload_keeps_old_indexes) ... ok
+test_foreign_cached_year_is_not_a_fallback_on_timeout (test_annual_index.OfflineSnapshot.test_foreign_cached_year_is_not_a_fallback_on_timeout) ... ok
+test_incomplete_summary_and_damaged_index_cannot_hide_existing_year (test_annual_index.OfflineSnapshot.test_incomplete_summary_and_damaged_index_cannot_hide_existing_year) ... ok
+test_invalid_cached_items_are_not_reused_for_missing_year (test_annual_index.OfflineSnapshot.test_invalid_cached_items_are_not_reused_for_missing_year) ... ok
+test_new_year_without_history_is_not_treated_as_a_lost_year (test_annual_index.OfflineSnapshot.test_new_year_without_history_is_not_treated_as_a_lost_year) ... ok
+test_no_reliable_cutoff_does_not_import_every_local_file (test_annual_index.OfflineSnapshot.test_no_reliable_cutoff_does_not_import_every_local_file) ... ok
+test_nonempty_listing_without_last_year (test_annual_index.OfflineSnapshot.test_nonempty_listing_without_last_year) ... ok
+test_online_failure_does_not_publish_an_unconfirmed_partial_snapshot (test_annual_index.OfflineSnapshot.test_online_failure_does_not_publish_an_unconfirmed_partial_snapshot) ... ok
+test_online_repairs_truncated_file_once_then_hits_cache (test_annual_index.OfflineSnapshot.test_online_repairs_truncated_file_once_then_hits_cache) ... ok
+test_online_timeout_can_still_use_valid_previous_index (test_annual_index.OfflineSnapshot.test_online_timeout_can_still_use_valid_previous_index) ... ok
+test_online_timeout_protects_existing_year_and_next_run_can_rebuild (test_annual_index.OfflineSnapshot.test_online_timeout_protects_existing_year_and_next_run_can_rebuild) ... ok
+test_outer_cache_and_body_damage_are_distinguished (test_annual_index.OfflineSnapshot.test_outer_cache_and_body_damage_are_distinguished) ... ok
+test_release_tag_can_anchor_missing_year_when_summary_is_unavailable (test_annual_index.OfflineSnapshot.test_release_tag_can_anchor_missing_year_when_summary_is_unavailable) ... ok
+test_summary_cannot_extend_the_snapshot_past_its_date (test_annual_index.OfflineSnapshot.test_summary_cannot_extend_the_snapshot_past_its_date) ... ok
+test_summary_missing_last_year_recovers_from_matching_release (test_annual_index.OfflineSnapshot.test_summary_missing_last_year_recovers_from_matching_release) ... ok
+test_unconfirmed_tail_does_not_overwrite_snapshot (test_annual_index.OfflineSnapshot.test_unconfirmed_tail_does_not_overwrite_snapshot) ... ok
+test_valid_current_index_is_reusable_before_summary_catches_up (test_annual_index.OfflineSnapshot.test_valid_current_index_is_reusable_before_summary_catches_up) ... ok
+test_cna_source_controls_interpretation_of_the_cached_rule (test_cna_bounds.CnaBounds.test_cna_source_controls_interpretation_of_the_cached_rule) ... ok
+test_single_or_multiple_numeric_prefixes (test_cna_bounds.CnaBounds.test_single_or_multiple_numeric_prefixes) ... ok
+test_unbounded_still_honours_lower_bound_and_status_changes (test_cna_bounds.CnaBounds.test_unbounded_still_honours_lower_bound_and_status_changes) ... ok
+test_unknown_and_non_cna_formats_stay_conservative (test_cna_bounds.CnaBounds.test_unknown_and_non_cna_formats_stay_conservative) ... ok
+test_error_page_does_not_replace_a_valid_cached_declaration (test_component_metadata.ComponentMetadata.test_error_page_does_not_replace_a_valid_cached_declaration) ... ok
+test_filtered_rows_do_not_shift_upstream_urls (test_component_metadata.ComponentMetadata.test_filtered_rows_do_not_shift_upstream_urls) ... ok
+test_irregular_fields_are_not_fake_versions (test_component_metadata.ComponentMetadata.test_irregular_fields_are_not_fake_versions) ... ok
+test_missing_version_cannot_shift_across_components (test_component_metadata.ComponentMetadata.test_missing_version_cannot_shift_across_components) ... ok
+test_archive_is_not_rejection (test_delivery_state.DeliveryState.test_archive_is_not_rejection) ... ok
+test_busy_p0_queue_reserves_a_slot_for_withdrawal (test_delivery_state.DeliveryState.test_busy_p0_queue_reserves_a_slot_for_withdrawal) ... ok
+test_channel_errors_stop_sending_including_digest (test_delivery_state.DeliveryState.test_channel_errors_stop_sending_including_digest) ... ok
+test_digest_sent_and_channel_isolation (test_delivery_state.DeliveryState.test_digest_sent_and_channel_isolation) ... ok
+test_failed_qq_withdrawal_cannot_block_monthly_or_independent_alerts (test_delivery_state.DeliveryState.test_failed_qq_withdrawal_cannot_block_monthly_or_independent_alerts) ... ok
+test_fast_poll_retries_an_absent_rejection_once (test_delivery_state.DeliveryState.test_fast_poll_retries_an_absent_rejection_once) ... ok
+test_full_withdrawal_queue_reserves_a_slot_for_p0 (test_delivery_state.DeliveryState.test_full_withdrawal_queue_reserves_a_slot_for_p0) ... ok
+test_migration_and_retry_after_restart (test_delivery_state.DeliveryState.test_migration_and_retry_after_restart) ... ok
+test_missing_cve_baseline_does_not_force_repeated_full_work (test_delivery_state.DeliveryState.test_missing_cve_baseline_does_not_force_repeated_full_work) ... ok
+test_no_change_fast_poll_honours_previous_degradation (test_delivery_state.DeliveryState.test_no_change_fast_poll_honours_previous_degradation) ... ok
+test_pending_digest_does_not_silence_retraction (test_delivery_state.DeliveryState.test_pending_digest_does_not_silence_retraction) ... ok
+test_platform_content_error_vs_rate_limit (test_delivery_state.DeliveryState.test_platform_content_error_vs_rate_limit) ... ok
+test_qq_payload_refusal_and_unknown_errors (test_delivery_state.DeliveryState.test_qq_payload_refusal_and_unknown_errors) ... ok
+test_batch_limit_and_independent_channels (test_evolution.DeliveryTests.test_batch_limit_and_independent_channels) ... ok
+test_date_precision (test_evolution.DeliveryTests.test_date_precision) ... ok
+test_failure_retry_and_withdrawal (test_evolution.DeliveryTests.test_failure_retry_and_withdrawal) ... ok
+test_health_counts_partial_rounds_once (test_evolution.DeliveryTests.test_health_counts_partial_rounds_once) ... ok
+test_health_empty_does_not_claim_success (test_evolution.DeliveryTests.test_health_empty_does_not_claim_success) ... ok
+test_no_withdrawal_from_silence (test_evolution.DeliveryTests.test_no_withdrawal_from_silence) ... ok
+test_partial_poll_message_preserves_changes_and_routing (test_evolution.DeliveryTests.test_partial_poll_message_preserves_changes_and_routing) ... ok
+test_queue_daily_and_escalation (test_evolution.DeliveryTests.test_queue_daily_and_escalation) ... ok
+test_signed_feishu_response (test_evolution.DeliveryTests.test_signed_feishu_response) ... ok
+test_chinese_boundaries (test_evolution.ScreeningTests.test_chinese_boundaries) ... ok
+test_chromium_batch_threshold (test_evolution.ScreeningTests.test_chromium_batch_threshold) ... ok
+test_chromium_routing (test_evolution.ScreeningTests.test_chromium_routing) ... ok
+test_cna_hints_and_platform (test_evolution.ScreeningTests.test_cna_hints_and_platform) ... ok
+test_lifecycle (test_evolution.ScreeningTests.test_lifecycle) ... ok
+test_osv_dual_git_tags_commit (test_evolution.ScreeningTests.test_osv_dual_git_tags_commit) ... ok
+test_priority_edges (test_evolution.ScreeningTests.test_priority_edges) ... ok
+test_profiles (test_evolution.ScreeningTests.test_profiles) ... ok
+test_python_prereleases (test_evolution.ScreeningTests.test_python_prereleases) ... ok
+test_rpm_comparison_keeps_package (test_evolution.ScreeningTests.test_rpm_comparison_keeps_package) ... ok
+test_version_change_points (test_evolution.ScreeningTests.test_version_change_points) ... ok
+test_deep_declaration_and_pagination (test_evolution.SourceTests.test_deep_declaration_and_pagination) ... ok
+test_deferred_retains_cursor (test_evolution.SourceTests.test_deferred_retains_cursor) ... ok
+test_github_search_alias (test_evolution.SourceTests.test_github_search_alias) ... ok
+test_nested_metadata_and_paths (test_evolution.SourceTests.test_nested_metadata_and_paths) ... ok
+test_only_bridged_avd (test_evolution.SourceTests.test_only_bridged_avd) ... ok
+test_scheduler_detects_reference_changes (test_evolution.SourceTests.test_scheduler_detects_reference_changes) ... ok
+test_single_writer (test_evolution.SourceTests.test_single_writer) ... ok
+test_supplied_and_disclosed_only (test_evolution.SourceTests.test_supplied_and_disclosed_only) ... ok
+test_tokens_are_scoped (test_evolution.SourceTests.test_tokens_are_scoped) ... ok
+test_unambiguous_official_link (test_evolution.SourceTests.test_unambiguous_official_link) ... ok
+test_unassigned_explicit_public_security_label (test_evolution.SourceTests.test_unassigned_explicit_public_security_label) ... ok
+test_webhook_loopback_idempotent (test_evolution.SourceTests.test_webhook_loopback_idempotent) ... ok
+test_offline_cache_hint_only_for_offline_mode (test_first_run.FirstRun.test_offline_cache_hint_only_for_offline_mode) ... ok
+test_serve_requires_generated_index (test_first_run.FirstRun.test_serve_requires_generated_index) ... ok
+test_commands_in_named_directory_and_no_implicit_sending (test_linux.LinuxLauncher.test_commands_in_named_directory_and_no_implicit_sending) ... skipped 'Linux distribution only'
+test_explicit_options_and_timezone (test_linux.LinuxLauncher.test_explicit_options_and_timezone) ... skipped 'Linux distribution only'
+test_interrupted_seed_can_be_retried_without_replacing_local_data (test_linux.LinuxLauncher.test_interrupted_seed_can_be_retried_without_replacing_local_data) ... skipped 'Linux distribution only'
+test_uninitialized_and_corrupt_bootstrap_are_rejected (test_linux.LinuxLauncher.test_uninitialized_and_corrupt_bootstrap_are_rejected) ... skipped 'Linux distribution only'
+test_watch_excludes_all_writers_but_not_dashboard (test_linux.LinuxLauncher.test_watch_excludes_all_writers_but_not_dashboard) ... skipped 'Linux distribution only'
+test_flattened_table_and_raw_poll_inputs (test_mail.MailTests.test_flattened_table_and_raw_poll_inputs) ... ok
+test_integer_score_and_supplement (test_mail.MailTests.test_integer_score_and_supplement) ... ok
+test_no_guess_from_length_or_incomplete_evidence (test_mail.MailTests.test_no_guess_from_length_or_incomplete_evidence) ... ok
+test_degraded_sources (test_monitor.Delivery.test_degraded_sources) ... ok
+test_feishu_ack_and_signature (test_monitor.Delivery.test_feishu_ack_and_signature) ... ok
+test_first_silent_retry_and_dedup (test_monitor.Delivery.test_first_silent_retry_and_dedup) ... ok
+test_missing_evidence_does_not_remove_review (test_monitor.Delivery.test_missing_evidence_does_not_remove_review) ... ok
+test_qq_insecure_remote_is_rejected (test_monitor.Delivery.test_qq_insecure_remote_is_rejected) ... ok
+test_qq_local_http (test_monitor.Delivery.test_qq_local_http) ... ok
+test_review_appears_locally_without_remote_send (test_monitor.Delivery.test_review_appears_locally_without_remote_send) ... ok
+test_cna_version_exception (test_monitor.Formats.test_cna_version_exception) ... ok
+test_cpe_strict_vendor_and_logic (test_monitor.Formats.test_cpe_strict_vendor_and_logic) ... ok
+test_end_of_life_note_has_priority (test_monitor.Formats.test_end_of_life_note_has_priority) ... ok
+test_git_exact (test_monitor.Formats.test_git_exact) ... ok
+test_interval_boundaries (test_monitor.Formats.test_interval_boundaries) ... ok
+test_label_only_is_review (test_monitor.Formats.test_label_only_is_review) ... ok
+test_legacy_table_and_link_id (test_monitor.Formats.test_legacy_table_and_link_id) ... ok
+test_libcoap_release_order_only (test_monitor.Formats.test_libcoap_release_order_only) ... ok
+test_maintained_switch (test_monitor.Formats.test_maintained_switch) ... ok
+test_manual_not_safe (test_monitor.Formats.test_manual_not_safe) ... ok
+test_numeric_tags (test_monitor.Formats.test_numeric_tags) ... ok
+test_osv_eco (test_monitor.Formats.test_osv_eco) ... ok
+test_sbom_identity (test_monitor.Formats.test_sbom_identity) ... ok
+test_severity (test_monitor.Formats.test_severity) ... ok
+test_source_classification (test_monitor.Formats.test_source_classification) ... ok
+test_cached_fallback (test_monitor.PublicRecords.test_cached_fallback) ... ok
+test_checksum (test_monitor.PublicRecords.test_checksum) ... ok
+test_csv_formula (test_monitor.PublicRecords.test_csv_formula) ... ok
+test_cve_merge_priority (test_monitor.PublicRecords.test_cve_merge_priority) ... ok
+test_day_rollover_applies_previous_final_then_hourly (test_monitor.PublicRecords.test_day_rollover_applies_previous_final_then_hourly) ... ok
+test_explicit_reserved_only (test_monitor.PublicRecords.test_explicit_reserved_only) ... ok
+test_kernel_same_line (test_monitor.PublicRecords.test_kernel_same_line) ... ok
+test_mail_no_cve (test_monitor.PublicRecords.test_mail_no_cve) ... ok
+test_newer_rejection_uses_absolute_time (test_monitor.PublicRecords.test_newer_rejection_uses_absolute_time) ... ok
+test_public_rejection_retained (test_monitor.PublicRecords.test_public_rejection_retained) ... ok
+test_cursors_are_per_query_and_results_stay_aligned (test_osv_pages.OsvPages.test_cursors_are_per_query_and_results_stay_aligned) ... ok
+test_incomplete_cache_cannot_silently_drop_a_query (test_osv_pages.OsvPages.test_incomplete_cache_cannot_silently_drop_a_query) ... ok
+test_invalid_page_does_not_poison_cache (test_osv_pages.OsvPages.test_invalid_page_does_not_poison_cache) ... ok
+test_repeated_cursor_retries_and_preserves_cache (test_osv_pages.OsvPages.test_repeated_cursor_retries_and_preserves_cache) ... ok
+test_failed_second_page_keeps_old_watermark (test_pagination.GitCodePages.test_failed_second_page_keeps_old_watermark) ... ok
+test_first_and_legacy_read_second_page (test_pagination.GitCodePages.test_first_and_legacy_read_second_page) ... ok
+test_incremental_pr_stops_at_old_timestamp (test_pagination.GitCodePages.test_incremental_pr_stops_at_old_timestamp) ... ok
+test_partial_issue_window_survives_restart_and_failure (test_pagination.GitCodePages.test_partial_issue_window_survives_restart_and_failure) ... ok
+test_repeated_failure_does_not_starve_the_rest_of_the_rotation (test_pagination.GitCodePages.test_repeated_failure_does_not_starve_the_rest_of_the_rotation) ... ok
+test_conflicting_osv_label_remains_visible_for_review (test_platform_evidence.PlatformEvidence.test_conflicting_osv_label_remains_visible_for_review) ... ok
+test_mixed_platforms_or_unrelated_product_do_not_override_the_hit (test_platform_evidence.PlatformEvidence.test_mixed_platforms_or_unrelated_product_do_not_override_the_hit) ... ok
+test_official_maintenance_notice_takes_precedence (test_platform_evidence.PlatformEvidence.test_official_maintenance_notice_takes_precedence) ... ok
+test_bad_baseline_cannot_lower_the_minimum (test_poll_recovery.PollRecovery.test_bad_baseline_cannot_lower_the_minimum) ... ok
+test_bad_poll_json_does_not_break_every_future_fast_pass (test_poll_recovery.PollRecovery.test_bad_poll_json_does_not_break_every_future_fast_pass) ... ok
+test_complete_snapshot_is_reusable (test_poll_recovery.PollRecovery.test_complete_snapshot_is_reusable) ... ok
+test_damaged_summary_without_baseline_requires_explicit_recovery (test_poll_recovery.PollRecovery.test_damaged_summary_without_baseline_requires_explicit_recovery) ... ok
+test_failed_poll_is_visible_and_recovers_without_losing_checkpoint (test_poll_recovery.PollRecovery.test_failed_poll_is_visible_and_recovers_without_losing_checkpoint) ... ok
+test_failure_before_lock_or_during_offline_replay_does_not_rewrite_online_state (test_poll_recovery.PollRecovery.test_failure_before_lock_or_during_offline_replay_does_not_rewrite_online_state) ... ok
+test_first_run_can_start_without_an_export (test_poll_recovery.PollRecovery.test_first_run_can_start_without_an_export) ... ok
+test_invalid_manifest_cannot_skip_repair (test_poll_recovery.PollRecovery.test_invalid_manifest_cannot_skip_repair) ... ok
+test_logging_error_does_not_hide_original_failure (test_poll_recovery.PollRecovery.test_logging_error_does_not_hide_original_failure) ... ok
+test_missing_http_or_local_files_trigger_full_refresh (test_poll_recovery.PollRecovery.test_missing_http_or_local_files_trigger_full_refresh) ... ok
+test_real_report_recovers_and_still_rejects_regression (test_poll_recovery.PollRecovery.test_real_report_recovers_and_still_rejects_regression) ... ok
+test_title_or_month_correction_changes_mail_signature (test_poll_recovery.PollRecovery.test_title_or_month_correction_changes_mail_signature) ... ok
+test_watch_retries_full_pass_after_a_fast_exception (test_poll_recovery.PollRecovery.test_watch_retries_full_pass_after_a_fast_exception) ... ok
+test_bad_reply_is_reported_without_promoting_or_blocking_other_alerts (test_upstream_states.MissingUpstreamStatuses.test_bad_reply_is_reported_without_promoting_or_blocking_other_alerts) ... ok
+test_budget_prioritizes_version_matches_and_reuses_warm_cache (test_upstream_states.MissingUpstreamStatuses.test_budget_prioritizes_version_matches_and_reuses_warm_cache) ... ok
+test_cold_offline_does_not_guess_from_nvd (test_upstream_states.MissingUpstreamStatuses.test_cold_offline_does_not_guess_from_nvd) ... ok
+test_existing_channel_checkpoints_do_not_resend_on_upgrade (test_upstream_states.MissingUpstreamStatuses.test_existing_channel_checkpoints_do_not_resend_on_upgrade) ... ok
+test_failed_ids_yield_to_untried_ids_across_restarts (test_upstream_states.MissingUpstreamStatuses.test_failed_ids_yield_to_untried_ids_across_restarts) ... ok
+test_failed_refresh_retains_cached_status_and_waits_before_retry (test_upstream_states.MissingUpstreamStatuses.test_failed_refresh_retains_cached_status_and_waits_before_retry) ... ok
+test_old_blank_checkpoint_is_quiet_without_suppressing_later_changes (test_upstream_states.MissingUpstreamStatuses.test_old_blank_checkpoint_is_quiet_without_suppressing_later_changes) ... ok
+test_only_missing_public_upstream_ids_are_queried (test_upstream_states.MissingUpstreamStatuses.test_only_missing_public_upstream_ids_are_queried) ... ok
+test_ordinary_publication_is_independent_of_source (test_upstream_states.MissingUpstreamStatuses.test_ordinary_publication_is_independent_of_source) ... ok
+test_rejection_wins_over_version_match (test_upstream_states.MissingUpstreamStatuses.test_rejection_wins_over_version_match) ... ok
+
+----------------------------------------------------------------------
+Ran 161 tests in 12.043s
+
+OK (skipped=5)
+
+--- monitor.py --offline ---
+SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Inventory 748
+Evidence 211320
+{'维护分支公告': 687, '上游初筛': 4017, '待复核': 2668, '内核初筛': 9196, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1307, 'P2': 9065, 'P3': 6448} []
+
+--- verify.py ---
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13900
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211320
+PASS  Chromium routing, disclosed identifiers and community references 61
+PASS  Priorities, local and HTTP shards, first view size 72729
+
+--- Export comparison ---
+Windows 11 / Python 3.13.4 / UTC+08:00
+ce3587349963a8d71ff8ed297fd2f4b9648e36dbf788e8df2ce6e2bb69c62f54  output/advisories.csv
+e1f82694bec20f6714e41f22908bfcc665eea9cda67d42f7087fe36a260ca82b  output/cve_status.csv
+26f11a638f97105aa342a40ea9d10d68cacf8b1cbb84cbafd2caa3baf2eee5d2  output/evidence.csv
+3b7b030fa237db9961921f00094d5f12bb612320a5ac04ca7f4b133f14eb683b  output/inventory.csv
+edd703071baddda2b3ea0b8b198288d5d1def92e3bccdb244baf85b906127424  output/mail.csv
+e8f3cb306fbbfba022aa196ef988d99980e92ed7f7a9af06624618fcbec0f03f  output/records.json
+9f2e99e0a85c1e3132f694c2b8c42979acffa2fc16909cadfb935eb242d15ce7  output/reserved.csv
+Compared with Debian foreground and service directory: 7/7 SHA-256 match.
+Offset check / cve_status.csv: 2121 rows, 523 timestamp strings (+00:00 vs +08:00), 0 different instants, 0 differences in the other seven columns.

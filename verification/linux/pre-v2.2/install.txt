@@ -1,0 +1,59 @@
+--- install.log ---
+oh-intel-linux.tar.gz: OK
+-rwxr-xr-x 1 tester tester 2876 Jan  1  1970 deploy/install-linux.sh
+-rwxr-xr-x 1 tester tester 4547 Jan  1  1970 oh-intel
+Looking in links: deploy/wheelhouse
+Processing ./deploy/wheelhouse/certifi-2026.11.20-py3-none-any.whl (from -r deploy/linux.lock (line 1))
+Processing ./deploy/wheelhouse/charset_normalizer-3.5.3-py3-none-any.whl (from -r deploy/linux.lock (line 2))
+Processing ./deploy/wheelhouse/idna-3.22-py3-none-any.whl (from -r deploy/linux.lock (line 3))
+Processing ./deploy/wheelhouse/requests-2.34.2-py3-none-any.whl (from -r deploy/linux.lock (line 4))
+Processing ./deploy/wheelhouse/urllib3-2.8.1-py3-none-any.whl (from -r deploy/linux.lock (line 5))
+Processing ./deploy/wheelhouse/pip-26.3.1-py3-none-any.whl (from -r deploy/linux.lock (line 6))
+Installing collected packages: urllib3, pip, idna, charset_normalizer, certifi, requests
+
+Successfully installed certifi-2026.11.20 charset_normalizer-3.5.3 idna-3.22 pip-26.3.1 requests-2.34.2 urllib3-2.8.1
+No broken requirements found.
+已导入公开快照。运行 ./oh-intel offline 和 ./oh-intel verify 生成并核对看板。
+已安装，未自动启用采集或推送。
+先运行 sudo -u oh-intel /opt/oh-intel/oh-intel offline 和 sudo -u oh-intel /opt/oh-intel/oh-intel verify
+启用本机看板和后台轮询：sudo systemctl enable --now oh-intel-dashboard oh-intel
+systemd-analyze verify PASS
+uid=999(oh-intel) gid=994(oh-intel) groups=994(oh-intel)
+600 root root /etc/oh-intel.env
+644 root root /opt/oh-intel/monitor.py
+755 root root /opt/oh-intel/.venv
+700 oh-intel oh-intel /opt/oh-intel/cache
+700 oh-intel oh-intel /opt/oh-intel/state
+700 oh-intel oh-intel /opt/oh-intel/output
+700 oh-intel oh-intel /opt/oh-intel/inbox
+已有 /opt/oh-intel，停止安装以保留原有部署
+duplicate installation refused, collector and dashboard initially inactive PASS
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+
+----------------------------------------------------------------------
+Ran 160 tests in 6.093s
+
+OK
+SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Inventory 748
+Evidence 211320
+{'维护分支公告': 687, '上游初筛': 4017, '待复核': 2668, '内核初筛': 9196, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1307, 'P2': 9065, 'P3': 6448} []
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13900
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211320
+PASS  Chromium routing, disclosed identifiers and community references 61
+PASS  Priorities, local and HTTP shards, first view size 72729
+e8f3cb306fbbfba022aa196ef988d99980e92ed7f7a9af06624618fcbec0f03f  output/records.json
+3b7b030fa237db9961921f00094d5f12bb612320a5ac04ca7f4b133f14eb683b  output/inventory.csv
+26f11a638f97105aa342a40ea9d10d68cacf8b1cbb84cbafd2caa3baf2eee5d2  output/evidence.csv
+ce3587349963a8d71ff8ed297fd2f4b9648e36dbf788e8df2ce6e2bb69c62f54  output/advisories.csv
+edd703071baddda2b3ea0b8b198288d5d1def92e3bccdb244baf85b906127424  output/mail.csv
+9f2e99e0a85c1e3132f694c2b8c42979acffa2fc16909cadfb935eb242d15ce7  output/reserved.csv
+e1f82694bec20f6714e41f22908bfcc665eea9cda67d42f7087fe36a260ca82b  output/cve_status.csv
+Created symlink /etc/systemd/system/multi-user.target.wants/oh-intel-dashboard.service → /etc/systemd/system/oh-intel-dashboard.service.
+active
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:8765      0.0.0.0:*
+offline release PASS

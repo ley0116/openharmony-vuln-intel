@@ -1,0 +1,898 @@
+{
+  "base": "a48f6b1e0ad35600b1af840b8c07213cd6478b92",
+  "release_sha256": "ac2214e1bc33bddadbb33214f30f06ea168bca7e8e4fdf68d9728fe933b35792",
+  "release_bytes": 10857092,
+  "windows_offline_hashes": {
+    "evidence.csv": "26f11a638f97105aa342a40ea9d10d68cacf8b1cbb84cbafd2caa3baf2eee5d2",
+    "records.json": "e8f3cb306fbbfba022aa196ef988d99980e92ed7f7a9af06624618fcbec0f03f",
+    "advisories.csv": "ce3587349963a8d71ff8ed297fd2f4b9648e36dbf788e8df2ce6e2bb69c62f54",
+    "inventory.csv": "3b7b030fa237db9961921f00094d5f12bb612320a5ac04ca7f4b133f14eb683b",
+    "cve_status.csv": "e1f82694bec20f6714e41f22908bfcc665eea9cda67d42f7087fe36a260ca82b",
+    "mail.csv": "edd703071baddda2b3ea0b8b198288d5d1def92e3bccdb244baf85b906127424",
+    "reserved.csv": "9f2e99e0a85c1e3132f694c2b8c42979acffa2fc16909cadfb935eb242d15ce7"
+  },
+  "linux_offline_hashes": {
+    "records.json": "e8f3cb306fbbfba022aa196ef988d99980e92ed7f7a9af06624618fcbec0f03f",
+    "inventory.csv": "3b7b030fa237db9961921f00094d5f12bb612320a5ac04ca7f4b133f14eb683b",
+    "evidence.csv": "26f11a638f97105aa342a40ea9d10d68cacf8b1cbb84cbafd2caa3baf2eee5d2",
+    "advisories.csv": "ce3587349963a8d71ff8ed297fd2f4b9648e36dbf788e8df2ce6e2bb69c62f54",
+    "mail.csv": "edd703071baddda2b3ea0b8b198288d5d1def92e3bccdb244baf85b906127424",
+    "reserved.csv": "9f2e99e0a85c1e3132f694c2b8c42979acffa2fc16909cadfb935eb242d15ce7",
+    "cve_status.csv": "e1f82694bec20f6714e41f22908bfcc665eea9cda67d42f7087fe36a260ca82b"
+  },
+  "release": {
+    "time": "2026-12-30T13:12:42+08:00",
+    "as_of": "2026-12-29",
+    "mode": "offline",
+    "latest": "2026-12",
+    "months": 59,
+    "records": 17507,
+    "priority": {
+      "P0": 687,
+      "P1": 1307,
+      "P2": 9065,
+      "P3": 6448
+    },
+    "groups": {
+      "维护分支公告": 687,
+      "上游初筛": 4017,
+      "待复核": 2668,
+      "内核初筛": 9196,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "checks": {
+      "待复核": 18419,
+      "区间外": 122176,
+      "命中": 70677,
+      "平台不适用": 48
+    },
+    "inventory": {
+      "entries": 748,
+      "repos": 197,
+      "branch_repos": 738,
+      "mapped": 684
+    },
+    "warnings": [],
+    "optional_unavailable": [],
+    "community": 61,
+    "cve": {
+      "PUBLISHED": 2022,
+      "REJECTED": 29,
+      "RESERVED": 70
+    },
+    "no_cve": 22,
+    "branches": [
+      "OpenHarmony-7.0-Release",
+      "OpenHarmony-6.1-LTS",
+      "OpenHarmony-6.0-Release",
+      "OpenHarmony-5.1.0-Release"
+    ],
+    "nvd_years": [
+      "2015",
+      "2016",
+      "2017",
+      "2018",
+      "2019",
+      "2020",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2025",
+      "2026"
+    ],
+    "source_counts": {
+      "kernel": {
+        "requests": 0,
+        "success": 0,
+        "cached": 11,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "tpc": {
+        "requests": 0,
+        "success": 0,
+        "cached": 22,
+        "absent": 2,
+        "failed": 0,
+        "deferred": 0
+      },
+      "embedded": {
+        "requests": 0,
+        "success": 0,
+        "cached": 497,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "hyperkitty": {
+        "requests": 0,
+        "success": 0,
+        "cached": 57,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "mailtext": {
+        "requests": 0,
+        "success": 0,
+        "cached": 52,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "english": {
+        "requests": 0,
+        "success": 0,
+        "cached": 60,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "Chrome": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "OSCS": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-search": {
+        "requests": 0,
+        "success": 0,
+        "cached": 2,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-detail": {
+        "requests": 0,
+        "success": 0,
+        "cached": 4,
+        "absent": 8,
+        "failed": 0,
+        "deferred": 0
+      },
+      "CVE-upstream": {
+        "requests": 0,
+        "success": 0,
+        "cached": 0,
+        "absent": 91,
+        "failed": 0,
+        "deferred": 0
+      }
+    }
+  },
+  "online": {
+    "time": "2026-12-30T13:13:28+08:00",
+    "as_of": "2026-12-30",
+    "mode": "full",
+    "latest": "2026-12",
+    "months": 59,
+    "records": 17582,
+    "priority": {
+      "P0": 687,
+      "P1": 1317,
+      "P3": 6512,
+      "P2": 9066
+    },
+    "groups": {
+      "维护分支公告": 687,
+      "上游初筛": 4027,
+      "内核初筛": 9260,
+      "待复核": 2669,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "checks": {
+      "待复核": 18419,
+      "区间外": 122184,
+      "命中": 70993,
+      "平台不适用": 48
+    },
+    "inventory": {
+      "entries": 748,
+      "repos": 197,
+      "branch_repos": 738,
+      "mapped": 684
+    },
+    "warnings": [],
+    "optional_unavailable": [
+      "CVE-upstream"
+    ],
+    "community": 164,
+    "cve": {
+      "PUBLISHED": 2022,
+      "REJECTED": 29,
+      "RESERVED": 70
+    },
+    "no_cve": 22,
+    "branches": [
+      "OpenHarmony-7.0-Release",
+      "OpenHarmony-6.1-LTS",
+      "OpenHarmony-6.0-Release",
+      "OpenHarmony-5.1.0-Release"
+    ],
+    "nvd_years": [
+      "2015",
+      "2016",
+      "2017",
+      "2018",
+      "2019",
+      "2020",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2025",
+      "2026"
+    ],
+    "source_counts": {
+      "kernel": {
+        "requests": 0,
+        "success": 0,
+        "cached": 11,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "tpc": {
+        "requests": 0,
+        "success": 0,
+        "cached": 22,
+        "absent": 2,
+        "failed": 0,
+        "deferred": 0
+      },
+      "recursive": {
+        "requests": 51,
+        "success": 51,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "embedded": {
+        "requests": 0,
+        "success": 0,
+        "cached": 489,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "commits": {
+        "requests": 4,
+        "success": 4,
+        "cached": 4,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "hyperkitty": {
+        "requests": 3,
+        "success": 3,
+        "cached": 54,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "mailtext": {
+        "requests": 0,
+        "success": 0,
+        "cached": 52,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "english": {
+        "requests": 3,
+        "success": 3,
+        "cached": 57,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "gitcode": {
+        "requests": 63,
+        "success": 59,
+        "cached": 0,
+        "absent": 4,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA": {
+        "requests": 1,
+        "success": 1,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "Chrome": {
+        "requests": 1,
+        "success": 1,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "OSCS": {
+        "requests": 1,
+        "success": 1,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-search": {
+        "requests": 0,
+        "success": 0,
+        "cached": 2,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-detail": {
+        "requests": 0,
+        "success": 0,
+        "cached": 4,
+        "absent": 8,
+        "failed": 0,
+        "deferred": 0
+      },
+      "CVE-upstream": {
+        "requests": 12,
+        "success": 12,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 79
+      }
+    }
+  },
+  "service": {
+    "time": "2026-12-30T13:15:27+08:00",
+    "as_of": "2026-12-30",
+    "mode": "full",
+    "latest": "2026-12",
+    "months": 59,
+    "records": 17582,
+    "priority": {
+      "P0": 687,
+      "P1": 1317,
+      "P3": 6512,
+      "P2": 9066
+    },
+    "groups": {
+      "维护分支公告": 687,
+      "上游初筛": 4027,
+      "内核初筛": 9260,
+      "待复核": 2669,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "checks": {
+      "待复核": 18419,
+      "区间外": 122184,
+      "命中": 70993,
+      "平台不适用": 48
+    },
+    "inventory": {
+      "entries": 748,
+      "repos": 197,
+      "branch_repos": 738,
+      "mapped": 684
+    },
+    "warnings": [],
+    "optional_unavailable": [
+      "CVE-upstream"
+    ],
+    "community": 164,
+    "cve": {
+      "PUBLISHED": 2022,
+      "REJECTED": 29,
+      "RESERVED": 70
+    },
+    "no_cve": 22,
+    "branches": [
+      "OpenHarmony-7.0-Release",
+      "OpenHarmony-6.1-LTS",
+      "OpenHarmony-6.0-Release",
+      "OpenHarmony-5.1.0-Release"
+    ],
+    "nvd_years": [
+      "2015",
+      "2016",
+      "2017",
+      "2018",
+      "2019",
+      "2020",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2025",
+      "2026"
+    ],
+    "source_counts": {
+      "kernel": {
+        "requests": 0,
+        "success": 0,
+        "cached": 11,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "tpc": {
+        "requests": 0,
+        "success": 0,
+        "cached": 22,
+        "absent": 2,
+        "failed": 0,
+        "deferred": 0
+      },
+      "embedded": {
+        "requests": 0,
+        "success": 0,
+        "cached": 489,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "commits": {
+        "requests": 0,
+        "success": 0,
+        "cached": 8,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "hyperkitty": {
+        "requests": 0,
+        "success": 0,
+        "cached": 57,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "mailtext": {
+        "requests": 0,
+        "success": 0,
+        "cached": 52,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "english": {
+        "requests": 0,
+        "success": 0,
+        "cached": 60,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "gitcode": {
+        "requests": 28,
+        "success": 28,
+        "cached": 14,
+        "absent": 4,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "Chrome": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "OSCS": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-search": {
+        "requests": 0,
+        "success": 0,
+        "cached": 2,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-detail": {
+        "requests": 0,
+        "success": 0,
+        "cached": 4,
+        "absent": 8,
+        "failed": 0,
+        "deferred": 0
+      },
+      "CVE-upstream": {
+        "requests": 12,
+        "success": 12,
+        "cached": 12,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 67
+      }
+    }
+  },
+  "reboot": {
+    "time": "2026-12-30T13:20:03+08:00",
+    "as_of": "2026-12-30",
+    "mode": "full",
+    "latest": "2026-12",
+    "months": 59,
+    "records": 17583,
+    "priority": {
+      "P0": 688,
+      "P1": 1317,
+      "P3": 6512,
+      "P2": 9066
+    },
+    "groups": {
+      "维护分支公告": 687,
+      "上游初筛": 4027,
+      "内核初筛": 9260,
+      "待复核": 2670,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "checks": {
+      "待复核": 18419,
+      "区间外": 122184,
+      "命中": 70993,
+      "平台不适用": 48
+    },
+    "inventory": {
+      "entries": 748,
+      "repos": 197,
+      "branch_repos": 738,
+      "mapped": 684
+    },
+    "warnings": [],
+    "optional_unavailable": [
+      "CVE-upstream"
+    ],
+    "community": 165,
+    "cve": {
+      "PUBLISHED": 2022,
+      "REJECTED": 29,
+      "RESERVED": 70
+    },
+    "no_cve": 22,
+    "branches": [
+      "OpenHarmony-7.0-Release",
+      "OpenHarmony-6.1-LTS",
+      "OpenHarmony-6.0-Release",
+      "OpenHarmony-5.1.0-Release"
+    ],
+    "nvd_years": [
+      "2015",
+      "2016",
+      "2017",
+      "2018",
+      "2019",
+      "2020",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2025",
+      "2026"
+    ],
+    "source_counts": {
+      "kernel": {
+        "requests": 0,
+        "success": 0,
+        "cached": 11,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "tpc": {
+        "requests": 0,
+        "success": 0,
+        "cached": 22,
+        "absent": 2,
+        "failed": 0,
+        "deferred": 0
+      },
+      "embedded": {
+        "requests": 0,
+        "success": 0,
+        "cached": 489,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "commits": {
+        "requests": 0,
+        "success": 0,
+        "cached": 8,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "hyperkitty": {
+        "requests": 0,
+        "success": 0,
+        "cached": 57,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "mailtext": {
+        "requests": 0,
+        "success": 0,
+        "cached": 52,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "english": {
+        "requests": 0,
+        "success": 0,
+        "cached": 60,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "gitcode": {
+        "requests": 38,
+        "success": 38,
+        "cached": 13,
+        "absent": 4,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "Chrome": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "OSCS": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-search": {
+        "requests": 0,
+        "success": 0,
+        "cached": 2,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-detail": {
+        "requests": 0,
+        "success": 0,
+        "cached": 4,
+        "absent": 8,
+        "failed": 0,
+        "deferred": 0
+      },
+      "CVE-upstream": {
+        "requests": 12,
+        "success": 12,
+        "cached": 24,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 55
+      }
+    }
+  },
+  "long": {
+    "time": "2026-12-30T13:34:38+08:00",
+    "as_of": "2026-12-30",
+    "mode": "fast",
+    "latest": "2026-12",
+    "months": 59,
+    "records": 17585,
+    "priority": {
+      "P0": 688,
+      "P1": 1319,
+      "P3": 6512,
+      "P2": 9066
+    },
+    "groups": {
+      "维护分支公告": 687,
+      "上游初筛": 4029,
+      "内核初筛": 9260,
+      "待复核": 2670,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "checks": {
+      "待复核": 18419,
+      "区间外": 122184,
+      "命中": 71005,
+      "平台不适用": 48
+    },
+    "inventory": {
+      "entries": 748,
+      "repos": 197,
+      "branch_repos": 738,
+      "mapped": 684
+    },
+    "warnings": [],
+    "optional_unavailable": [],
+    "community": 165,
+    "cve": {
+      "PUBLISHED": 2022,
+      "REJECTED": 29,
+      "RESERVED": 70
+    },
+    "no_cve": 22,
+    "branches": [
+      "OpenHarmony-7.0-Release",
+      "OpenHarmony-6.1-LTS",
+      "OpenHarmony-6.0-Release",
+      "OpenHarmony-5.1.0-Release"
+    ],
+    "nvd_years": [
+      "2015",
+      "2016",
+      "2017",
+      "2018",
+      "2019",
+      "2020",
+      "2021",
+      "2022",
+      "2023",
+      "2024",
+      "2025",
+      "2026"
+    ],
+    "source_counts": {
+      "gitcode": {
+        "requests": 18,
+        "success": 18,
+        "cached": 11,
+        "absent": 4,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "Chrome": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "OSCS": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-search": {
+        "requests": 0,
+        "success": 0,
+        "cached": 2,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "english": {
+        "requests": 3,
+        "success": 3,
+        "cached": 57,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "hyperkitty": {
+        "requests": 3,
+        "success": 3,
+        "cached": 54,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "mailtext": {
+        "requests": 0,
+        "success": 0,
+        "cached": 52,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "kernel": {
+        "requests": 0,
+        "success": 0,
+        "cached": 11,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "tpc": {
+        "requests": 0,
+        "success": 0,
+        "cached": 22,
+        "absent": 2,
+        "failed": 0,
+        "deferred": 0
+      },
+      "embedded": {
+        "requests": 0,
+        "success": 0,
+        "cached": 489,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-detail": {
+        "requests": 0,
+        "success": 0,
+        "cached": 4,
+        "absent": 8,
+        "failed": 0,
+        "deferred": 0
+      },
+      "CVE-upstream": {
+        "requests": 0,
+        "success": 0,
+        "cached": 35,
+        "absent": 55,
+        "failed": 0,
+        "deferred": 0
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
---- release-test.log ---
+--- Debian 12 / v2.2 / ./oh-intel test -v ---
 test_chinese_title_without_spaces (test_advisory_inputs.AdvisoryInputs.test_chinese_title_without_spaces) ... ok
 test_invalid_entries_do_not_hide_later_events (test_advisory_inputs.AdvisoryInputs.test_invalid_entries_do_not_hide_later_events) ... ok
 test_malformed_optional_rows_are_isolated (test_advisory_inputs.AdvisoryInputs.test_malformed_optional_rows_are_isolated) ... ok
@@ -89,6 +89,7 @@ test_offline_cache_hint_only_for_offline_mode (test_first_run.FirstRun.test_offl
 test_serve_requires_generated_index (test_first_run.FirstRun.test_serve_requires_generated_index) ... ok
 test_commands_in_named_directory_and_no_implicit_sending (test_linux.LinuxLauncher.test_commands_in_named_directory_and_no_implicit_sending) ... ok
 test_explicit_options_and_timezone (test_linux.LinuxLauncher.test_explicit_options_and_timezone) ... ok
+test_interrupted_seed_can_be_retried_without_replacing_local_data (test_linux.LinuxLauncher.test_interrupted_seed_can_be_retried_without_replacing_local_data) ... ok
 test_uninitialized_and_corrupt_bootstrap_are_rejected (test_linux.LinuxLauncher.test_uninitialized_and_corrupt_bootstrap_are_rejected) ... ok
 test_watch_excludes_all_writers_but_not_dashboard (test_linux.LinuxLauncher.test_watch_excludes_all_writers_but_not_dashboard) ... ok
 test_flattened_table_and_raw_poll_inputs (test_mail.MailTests.test_flattened_table_and_raw_poll_inputs) ... ok
@@ -163,6 +164,6 @@ test_ordinary_publication_is_independent_of_source (test_upstream_states.Missing
 test_rejection_wins_over_version_match (test_upstream_states.MissingUpstreamStatuses.test_rejection_wins_over_version_match) ... ok
 
 ----------------------------------------------------------------------
-Ran 160 tests in 6.093s
+Ran 161 tests in 7.938s
 
 OK
