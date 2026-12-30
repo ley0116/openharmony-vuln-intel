@@ -6,6 +6,7 @@ import time
 import uuid
 from collections import Counter, defaultdict
 from datetime import datetime
+from itertools import zip_longest
 from urllib.parse import urlsplit
 
 import requests
@@ -20,10 +21,7 @@ CHROME_BATCH = "Chromium/ArkWeb 上游批次预警"
 
 def corrections(db, current, checks, cves, nvd):
     """Only positive withdrawal evidence can retire an earlier immediate alert."""
-    sent = {
-        r[0]
-        for r in db.execute("SELECT DISTINCT id FROM routing WHERE sent=1 AND priority IN ('P0','P1')")
-    }
+    sent = {r[0] for r in db.execute("SELECT DISTINCT id FROM open_alerts")}
     absent = sent.difference(current)
     if not absent:
         return []
@@ -189,32 +187,38 @@ def card(kind, items):
 
 
 def plan(batches, channel):
-    result = []
+    announcements, withdrawals, alerts = [], [], []
     months = defaultdict(list)
-    others = []
+    singles = defaultdict(list)
     browser = []
     for kind, t in batches:
-        if kind == "P0" and t["group"] == "维护分支公告":
+        if kind == "状态撤销":
+            withdrawals.append((kind, [t]))
+        elif kind == "P0" and t["group"] == "维护分支公告":
             months[t["date"][:7]].append(t)
         elif kind == "P1" and chromium_only(t):
             browser.append(t)
         else:
-            others.append((kind, t))
-    for month, group in sorted(months.items(), reverse=True):
+            singles[kind].append(t)
+    for _, group in sorted(months.items(), reverse=True):
         if len(group) > 5:
-            result.append(("月报", group))
+            announcements.append(("月报", group))
         else:
-            others.extend(("P0", t) for t in group)
+            singles["P0"].extend(group)
     if len(browser) > 3:
-        result.append((CHROME_BATCH, browser))
+        alerts.append((CHROME_BATCH, browser))
     else:
-        others.extend(("P1", t) for t in browser)
-    others.sort(key=lambda pair: (pair[0] == "P1", pair[1]["level"] not in ("致命", "高危")))
-    if channel == "qq" and len(others) > 3:
-        result.extend(("合并", [t for k, t in others[j : j + 10]]) for j in range(0, len(others), 10))
-    else:
-        result.extend((k, [t]) for k, t in others)
-    return result
+        singles["P1"].extend(browser)
+    for kind, queue in (("P0", announcements), ("P1", alerts)):
+        rows = singles[kind]
+        rows.sort(key=lambda t: t["level"] not in ("致命", "高危"))
+        if channel == "qq" and len(rows) > 3:
+            queue.extend(("合并", rows[j : j + 10]) for j in range(0, len(rows), 10))
+        else:
+            queue.extend((kind, [t]) for t in rows)
+    # Apply the shared limit after interleaving. A sole remaining slot goes to P0.
+    turns = zip_longest(announcements, withdrawals, alerts)
+    return [batch for turn in turns for batch in turn if batch is not None]
 
 
 def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=None):
@@ -225,6 +229,7 @@ def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=
     today = now.date().isoformat()
     channel_state = db.execute("SELECT * FROM channels WHERE name=?", (channel,)).fetchone()
     earlier = {row["id"]: row for row in db.execute("SELECT * FROM routing WHERE channel=?", (channel,))}
+    alerted = {r[0] for r in db.execute("SELECT id FROM open_alerts WHERE channel=?", (channel,))}
     current = {x["id"]: x for x in records}
     prepared = {i: fingerprint(t) for i, t in current.items()}
 
@@ -235,6 +240,10 @@ def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=
             (channel, i, prepared[i], t["priority"], int(sent)),
         )
         db.execute("DELETE FROM digest_queue WHERE channel=? AND id=?", (channel, i))
+        if sent and t["priority"] in ("P0", "P1"):
+            db.execute("INSERT OR IGNORE INTO open_alerts VALUES(?,?)", (channel, i))
+        elif sent and t["priority"] == "P3":
+            db.execute("DELETE FROM open_alerts WHERE channel=? AND id=?", (channel, i))
 
     immediate = []
     with db:
@@ -253,9 +262,8 @@ def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=
                 immediate.append((t["priority"], t))
             elif (
                 t["priority"] == "P3"
-                and previous
-                and previous["sent"]
-                and previous["priority"] in ("P0", "P1")
+                and i in alerted
+                and t["group"] in ("已拒绝", "平台不适用")
             ):
                 immediate.append(("状态撤销", t))
             else:
@@ -280,7 +288,9 @@ def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=
         if pending:
             work.append(("P2 摘要", pending))
     done = n = 0
-    for kind, items in work:
+    for pos, (kind, items) in enumerate(work):
+        if pos and not transport:
+            time.sleep(1)
         if channel == "feishu":
             payload = card(kind, items)
         elif kind in ("月报", "合并", "P2 摘要", CHROME_BATCH):
@@ -312,6 +322,14 @@ def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=
             with db:
                 storage.log_send(db, channel, batch, kind, items, start, None, type(exc).__name__)
             issues.append(channel + " 外发失败，未推进该批次 " + type(exc).__name__)
+            if isinstance(exc, notify.BatchRejected):
+                continue
+            if (
+                isinstance(exc, requests.HTTPError)
+                and exc.response is not None
+                and exc.response.status_code in (413, 422)
+            ):
+                continue
             break
         with db:
             storage.log_send(db, channel, batch, kind, items, start, time.time())
@@ -321,6 +339,4 @@ def deliver(db, records, channel, degraded=False, limit=30, now=None, transport=
                 db.execute("UPDATE channels SET digest_day=? WHERE name=?", (today, channel))
         done += 1
         n += len(items)
-        if not transport and done < len(work):
-            time.sleep(1)
     return {"baseline": False, "batches": done, "records": n}

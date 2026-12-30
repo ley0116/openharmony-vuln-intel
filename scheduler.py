@@ -90,30 +90,38 @@ def fast(channels, report):
     sources.stats.clear()
     issues.clear()
     roots = [p for b in prev["branches"] for p in collect.projects(b, True, True)]
+    # A missing baseline cannot apply a release tag. Compare the same empty
+    # tag stored by the full pass until the index has actually been installed.
+    missing_index = not cvelist.INDEX.is_file()
     with ThreadPoolExecutor(5) as pool:
         a = pool.submit(collect.notices, False, True)
         b = pool.submit(bulletins.archive, False, True)
         c = pool.submit(gitcode_watch.collect, roots, False, 2)
         d = pool.submit(advisory_feeds.gather, False, True)
-        e = pool.submit(cvelist.metadata)
+        e = None if missing_index else pool.submit(cvelist.metadata)
         pages = a.result()
         english = bulletins.bilingual(pages, False, True)
         mail, months = b.result()
         community = c.result()
         events = d.result()
-        tag = e.result().get("tag_name", "")
+        tag = e.result().get("tag_name", "") if e else ""
     sig = signature(pages, english, mail, community, events, tag)
-    if prev["signature"] != sig or load(OUT / "summary.json", {}).get("offline"):
+    summary = load(OUT / "summary.json", {})
+    if prev["signature"] != sig or summary.get("offline"):
         print("快流发现输入变动，复用慢流缓存重算", flush=True)
         return report(False, channels, True, (pages, english, mail, months, community, events, start))
+    if missing_index:
+        issues.append("未安装 CVE List 基线，可运行 python cvelist.py --bootstrap")
     db = storage.connect()
     try:
         if channels:
             records = load(OUT / "records.json")
-            degraded = degraded_inputs()
+            # A quick poll does not revalidate the slow sources behind records.json.
+            degraded = degraded_inputs() or prev.get("degraded", bool(summary.get("warnings")))
+            pending = prev.get("corrections", [])
             last = db.execute("SELECT MAX(seq) FROM delivery_logs").fetchone()[0]
             for ch in dict.fromkeys(channels):
-                print(ch, routing.deliver(db, records, ch, degraded=degraded), flush=True)
+                print(ch, routing.deliver(db, records + pending, ch, degraded=degraded), flush=True)
             if last != db.execute("SELECT MAX(seq) FROM delivery_logs").fetchone()[0]:
                 import dashboard
                 import reporting
@@ -121,7 +129,6 @@ def fast(channels, report):
 
                 metrics, deliveries = storage.metrics(db)
                 reporting.export_delivery(table, deliveries)
-                summary = load(OUT / "summary.json")
                 summary["latency"] = metrics
                 dashboard.render(summary, records)
                 dump(OUT / "summary.json", summary)
