@@ -1,10 +1,13 @@
 """Exercise the Linux launcher with a throwaway application and no external I/O."""
 
+import hashlib
+import io
 import json
 import os
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import unittest
 from pathlib import Path
@@ -91,6 +94,7 @@ class LinuxLauncher(unittest.TestCase):
         )
 
     def test_watch_excludes_all_writers_but_not_dashboard(self):
+        self.env["OH_PYTHON"] = shutil.which("false")
         with subprocess.Popen(
             ["bash", self.launcher, "watch"],
             env=self.env,
@@ -102,6 +106,7 @@ class LinuxLauncher(unittest.TestCase):
             try:
                 self.assertIn("--watch", watcher.stdout.readline())
                 for action in (
+                    "init",
                     "watch",
                     "update",
                     "offline",
@@ -115,6 +120,41 @@ class LinuxLauncher(unittest.TestCase):
                 watcher.communicate(timeout=10)
         self.assertEqual(watcher.returncode, 0)
         self.launch("update")
+
+    def test_interrupted_seed_can_be_retried_without_replacing_local_data(self):
+        # Stub only Python installation. Use the real launcher, tar and file locks.
+        (self.root / "cache").rmdir()
+        python = self.root / ".venv/bin/python"
+        python.unlink()
+        python.symlink_to(shutil.which("true"))
+        self.env["OH_PYTHON"] = str(python)
+        deploy = self.root / "deploy"
+        wheels = deploy / "wheelhouse"
+        wheels.mkdir(parents=True)
+        (wheels / "pip-1-py3-none-any.whl").write_bytes(b"stub")
+        digest = hashlib.sha256(b"stub").hexdigest()
+        (deploy / "linux.lock").write_text(f"pip==1 --hash=sha256:{digest}\n")
+        archive = deploy / "snapshot.tar.gz"
+        with tarfile.open(archive, "w:gz") as tar:
+            for name in ("cache/nvd/release.json", "output/summary.json"):
+                info = tarfile.TarInfo(name)
+                info.size = 2
+                tar.addfile(info, io.BytesIO(b"{}"))
+        good = archive.read_bytes()
+        archive.write_bytes(good[:-8])
+        self.launch("init", expected=2)
+        for name in ("cache", "output", "state"):
+            self.assertFalse((self.root / name).exists())
+        self.assertFalse(list(self.root.glob(".oh-seed-*")))
+
+        archive.write_bytes(good)
+        self.launch("init")
+        summary = self.root / "output/summary.json"
+        self.assertEqual(summary.read_bytes(), b"{}")
+        self.assertTrue((self.root / "cache/nvd/release.json").is_file())
+        summary.write_bytes(b"local")
+        self.launch("init")
+        self.assertEqual(summary.read_bytes(), b"local")
 
     def test_uninitialized_and_corrupt_bootstrap_are_rejected(self):
         (self.root / ".venv/bin/python").unlink()
