@@ -2,6 +2,7 @@
 
 import html
 import re
+from collections import defaultdict
 from datetime import date
 
 from collect import parallel
@@ -53,6 +54,42 @@ def bilingual(pages, offline, quick=False):
         }
 
     return parallel(compare, all_months)
+
+
+def align_mail(letters, rows):
+    """Reconcile flattened bulletin tables, including older caches that retain only IDs."""
+    official = defaultdict(set)
+    scores = defaultdict(dict)
+    for row in rows:
+        key, month = row["id"], row["month"]
+        official[month].add(key)
+        if row["kind"] == "第三方" and key.startswith("CVE-") and row["score"]:
+            scores[month][key] = row["score"].split(".")[0]
+
+    def align(item):
+        # HyperKitty may join adjacent CVE and CVSS cells, e.g. CVE-2023-71047.3.
+        # A long CVE alone is legitimate. Require the entire third-party table
+        # to agree with the dated bulletin and never override a listed ID.
+        title = item.get("title") or ""
+        m = re.search(r"(?:(\d{4})年)?(\d{1,2})月(?:提前披露)?安全公告", title)
+        if not m:
+            return item
+        year = m[1] or (item.get("date") or "")[:4]
+        month = f"{year}-{int(m[2]):02d}"
+        expected = scores.get(month, {})
+        ids = set(item["ids"])
+        extras = {i for i in ids - official[month] if i.startswith("CVE-")}
+        if len(extras) < 2 or extras.intersection(codes(title)):
+            return item
+        fixes = {i + n: i for i, n in expected.items() if n.isdigit() and i not in ids}
+        if not extras.issubset(fixes):
+            return item
+        aligned = (ids - extras) | {fixes[i] for i in extras}
+        if not expected.keys() <= aligned or len(aligned) != len(ids):
+            return item
+        return dict(item, ids=sorted(aligned))
+
+    return [align(item) for item in letters]
 
 
 def archive(offline, quick=False, as_of=None):
