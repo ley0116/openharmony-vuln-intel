@@ -80,7 +80,7 @@ def order_key(value, component=None):
     return None
 
 
-def check(version, rule, component=None):
+def check(version, rule, component=None, *, cna=False):
     v = order_key(version, component)
     if v is None or rule.get("kind") == "git" or rule.get("excluded"):
         return None
@@ -102,6 +102,16 @@ def check(version, rule, component=None):
         ("versionEndExcluding", lambda a, b: a < b),
     ):
         if key in rule:
+            # CVE Record Format: a final asterisk in lessThan represents an
+            # arbitrarily large component. Keep the lower bound and changes.
+            if cna and key == "versionEndExcluding" and "versionStartIncluding" in rule:
+                end = str(rule[key])
+                if end == "*":
+                    continue
+                if re.fullmatch(r"(?:[0-9]{1,9}\.){1,5}\*", end):
+                    prefix = tuple(map(int, end[:-2].split(".")))
+                    bounds.append(v[:len(prefix)] <= prefix)
+                    continue
             x = parse(rule[key])
             if x is None:
                 uncertain = True
