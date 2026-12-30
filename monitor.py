@@ -122,16 +122,37 @@ def resolve_states(pages, ids, cves, meta, offline):
     return data
 
 
+def previous_summary():
+    path = OUT / "summary.json"
+    try:
+        summary = load(path, {})
+    except ValueError:
+        summary = {}
+    baseline = scheduler.verified_baseline()
+    if baseline and (not scheduler.valid_months(summary) or summary["months"] < baseline["months"]):
+        return baseline
+    if scheduler.valid_months(summary):
+        return summary
+    backup = scheduler.CHECK.with_name("report-baseline.json")
+    if any(p.exists() for p in (path, backup, scheduler.CHECK, OUT / "records.json", OUT / "index.html")):
+        raise RuntimeError(
+            "缺少可信公告月数基线，请从同一快照恢复 output/summary.json 或 cache/report-baseline.json"
+        )
+    return {}
+
+
 def report(offline, channels, quick=False, inputs=None):
     started = inputs[-1] if inputs else time.time()
     if not inputs:
         sources.stats.clear()
         issues.clear()
+    previous = previous_summary()
     pages = inputs[0] if inputs else notices(offline)
+    if previous and len(pages) < previous["months"]:
+        raise RuntimeError("公告数量下降，保留上次结果并检查来源")
     # Freeze lifecycle cutoffs and month windows for offline classroom replays.
     as_of = date.today()
     if offline:
-        previous = load(OUT / "summary.json", {})
         day = previous.get("as_of") or previous.get("time", "")[:10]
         if day:
             as_of = date.fromisoformat(day)
@@ -144,7 +165,7 @@ def report(offline, channels, quick=False, inputs=None):
     if not rows or not all(any(r["month"] == m for r in rows) for m in pages):
         raise RuntimeError("公告解析异常，保留上次结果")
     month = max(pages)
-    if quick and set(active) != set(load(OUT / "summary.json", {}).get("branches", {})):
+    if quick and set(active) != set(previous.get("branches", {})):
         quick = False
     if quick and load(scheduler.CHECK, {}).get("degraded"):
         issues.append("本轮沿用降级数据，待完整采集后重新确认")
@@ -307,10 +328,8 @@ def report(offline, channels, quick=False, inputs=None):
         "branch_repos": len({(p["branch"], p["repo"]) for p in inv}),
         "mapped": sum(a["mapped"] for a in stats["branches"].values()),
     }
-    if len(pages) < load(OUT / "summary.json", {}).get("months", 0) or not all(
-        a["repos"] for a in stats["branches"].values()
-    ):
-        raise RuntimeError("公告数量下降或分支清单为空，保留上次结果并检查来源")
+    if not all(a["repos"] for a in stats["branches"].values()):
+        raise RuntimeError("分支清单为空，保留上次结果并检查来源")
     waiting_month = not offline and month < now[:7]
     if any(p["version"] == "" for p in inv):
         issues.append("存在缺失版本，请查看组件清单")
@@ -334,7 +353,7 @@ def report(offline, channels, quick=False, inputs=None):
         finally:
             db.close()
     else:
-        stats["latency"] = load(OUT / "summary.json", {}).get("latency", {})
+        stats["latency"] = previous.get("latency", {})
         if not (OUT / "delivery.csv").exists():
             deliveries = []
     reporting.export_extra(
@@ -549,6 +568,7 @@ def report(offline, channels, quick=False, inputs=None):
                 "warnings": issues,
             },
         )
+    scheduler.save_baseline(stats)
     print(stats["groups"], stats["priority"], issues, flush=True)
     return stats
 

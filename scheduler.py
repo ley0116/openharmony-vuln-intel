@@ -2,9 +2,10 @@
 
 import hashlib
 import os
+import sqlite3
 import time
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import date
 
 import advisory_feeds
@@ -16,6 +17,7 @@ import routing
 import sources
 import storage
 from collect import CACHE, OUT, dump, issues, load, save
+from dashboard import GROUPS, SHARD_SIZE
 
 CHECK = CACHE / "poll.json"
 
@@ -72,7 +74,7 @@ def signature(pages, english, mail, community, events, tag):
         tag,
         [(m, p["body"]) for m, p in sorted(pages.items())],
         sorted((x["id"], x["state"], x["title"], x["ref"], x["ids"], x["declared"]) for x in community),
-        [(x["link"], x["ids"]) for x in mail],
+        [(x["link"], x["ids"], x.get("title"), x.get("date")) for x in mail],
         [(x["month"], x["status"], x["only_en"]) for x in english],
         [
             (x["source"], x["key"], x["date"], x["title"], x["ids"], x["url"], x["own"], x["topic"])
@@ -83,10 +85,70 @@ def signature(pages, english, mail, community, events, tag):
     return hashlib.sha256(storage.pack(obj).encode()).hexdigest()
 
 
+def valid_months(summary):
+    return isinstance(summary, dict) and type(summary.get("months")) is int and summary["months"] > 0
+
+
+def save_baseline(summary):
+    """Save only after the report has been exported, independently of poll.json."""
+    data = {key: summary[key] for key in ("months", "as_of", "latest", "latency")}
+    digest = hashlib.sha256(storage.pack(data).encode()).hexdigest()
+    dump(CHECK.with_name("report-baseline.json"), {"data": data, "sha256": digest})
+
+
+def verified_baseline():
+    try:
+        saved = load(CHECK.with_name("report-baseline.json"), {})
+    except ValueError:
+        return {}
+    data = saved.get("data") if isinstance(saved, dict) else None
+    if valid_months(data) and saved.get("sha256") == hashlib.sha256(storage.pack(data).encode()).hexdigest():
+        return data
+    return {}
+
+
+def previous_poll():
+    """Reuse an export only if both local and HTTP dashboard views still exist."""
+    if not storage.DB.is_file() or not (OUT / "records.json").is_file():
+        return None
+    try:
+        prev = load(CHECK, {})
+        last = load(OUT / "last_poll.json", {})
+        summary = load(OUT / "summary.json", {})
+    except ValueError:
+        return None
+    if not isinstance(prev, dict) or not prev.get("signature") or not isinstance(prev.get("branches"), list):
+        return None
+    if not valid_months(summary) or not isinstance(last, dict) or not last or last.get("failed"):
+        return None
+    if summary["months"] < verified_baseline().get("months", 0):
+        return None
+    shards = summary.get("shards")
+    if not (OUT / "index.html").is_file() or not isinstance(shards, dict) or shards.keys() != GROUPS.keys():
+        return None
+    groups = summary.get("groups")
+    inventory = summary.get("inventory")
+    if not isinstance(groups, dict) or not isinstance(inventory, dict):
+        return None
+    for group, key in GROUPS.items():
+        names = shards[group]
+        count = inventory.get("entries") if key == "inventory" else groups.get(group, 0)
+        if type(count) is not int or count < 0 or not isinstance(names, list):
+            return None
+        if len(names) != (count + SHARD_SIZE - 1) // SHARD_SIZE:
+            return None
+        for i, stem in enumerate(names):
+            if stem != f"data/{key}-{i}":
+                return None
+            if not all((OUT / (stem + ext)).is_file() for ext in (".json", ".js")):
+                return None
+    return prev
+
+
 def fast(channels, report):
     start = time.time()
-    prev = load(CHECK, {})
-    if not prev or not storage.DB.exists() or not (OUT / "records.json").exists():
+    prev = previous_poll()
+    if not prev:
         return report(False, channels)
     sources.stats.clear()
     issues.clear()
@@ -152,6 +214,36 @@ def fast(channels, report):
         db.close()
 
 
+def record_failure(start, mode, exc):
+    # Never write exception text, request arguments or destination URLs to public files.
+    notice = f"本轮采集失败（{type(exc).__name__}），结果可能不完整，下轮将重新采集"
+    end = time.time()
+    info = {
+        "mode": mode, "time": sources.iso(end), "seconds": round(end - start, 3),
+        "failed": True, "warnings": [notice],
+    }
+    try:
+        dump(OUT / "last_poll.json", info)
+        save(OUT / "changes.txt", notice.encode("utf-8-sig"))
+    except OSError as err:
+        print(sources.iso(), type(err).__name__, "未能更新采集失败提示", flush=True)
+    try:
+        with closing(storage.connect()) as db:
+            storage.log_run(db, start, end, mode, {}, [notice])
+    except (OSError, sqlite3.Error) as err:
+        print(sources.iso(), type(err).__name__, "未能记录采集失败轮次", flush=True)
+
+
+def run_once(args, report, full):
+    start = time.time()
+    try:
+        return report(args.offline, args.send) if full else fast(args.send, report)
+    except Exception as exc:
+        if not args.offline:
+            record_failure(start, "full" if full else "fast", exc)
+        raise
+
+
 def loop(args, report):
     full_due = 0
     while True:
@@ -159,15 +251,14 @@ def loop(args, report):
         try:
             with single_writer():
                 full = not args.fast and (not args.watch or started >= full_due)
+                info = run_once(args, report, full)
                 if full:
-                    info = report(args.offline, args.send)
                     full_due = started + 6 * 3600
-                else:
-                    info = fast(args.send, report)
                 if not args.watch:
                     return int(bool(info["warnings"]))
         except Exception as exc:
             if not args.watch:
                 raise
+            full_due = 0
             print(sources.iso(), type(exc).__name__, "本轮异常，下轮重试", flush=True)
         time.sleep(max(1, args.watch * 60 - (time.monotonic() - started)))
