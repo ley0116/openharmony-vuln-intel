@@ -58,15 +58,31 @@ def get(url, timeout=18):
     return local.s.get(url, timeout=timeout, **options)
 
 
-def fetch(key, urls, ttl, offline=False, valid=lambda b: bool(b)):
+def fetch(key, urls, ttl, offline=False, valid=lambda b: bool(b), *, repair_cache=False):
     path = CACHE / key
-    old = load(path, {})
+    repairing = False
+    try:
+        old = load(path, {})
+        if repair_cache and not offline and path.is_file() and (
+            not isinstance(old, dict)
+            or not isinstance(old.get("ts"), (float, int))
+            or not isinstance(old.get("body"), str)
+            or not valid(old["body"].encode("utf-8"))
+        ):
+            raise ValueError("invalid cache")
+    except ValueError:
+        if not repair_cache or offline:
+            raise
+        # Keep the bad file until a validated response can replace it atomically.
+        old = {}
+        repairing = True
+        issues.append(f"{key} 本地缓存损坏，尝试重新获取")
     if old and (offline or time.time() - old["ts"] < ttl):
         return old
     errors = []
     if not offline:
         for url in urls:
-            for attempt in range(2):
+            for attempt in range(1 if repairing else 2):
                 try:
                     r = get(url)
                     if r.ok and valid(r.content):
@@ -78,14 +94,19 @@ def fetch(key, urls, ttl, offline=False, valid=lambda b: bool(b)):
                         dump(path, data)
                         return data
                     reason = str(r.status_code)
-                    if r.status_code in (404, 403, 200):
+                    if repairing or r.status_code in (404, 403, 200):
                         break
                     if r.status_code == 429:
                         time.sleep(5)
                 except (requests.RequestException, ValueError, ET.ParseError) as e:
                     reason = type(e).__name__
+                    if repairing:
+                        break
                 time.sleep(1 + attempt)
             errors.append(reason)
+            if repairing:
+                issues.append(f"{key} 重取失败，保留原缓存 {reason}")
+                return old
     issues.append(f"{key} {'旧缓存' if old else '未获取'} {'/'.join(errors)}")
     return old
 
