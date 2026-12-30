@@ -95,6 +95,7 @@ CSV 使用带 BOM 的 UTF-8。`output/sbom` 下每条维护分支有一份 Cyclo
 - `cache` 放公开资料和索引。`state/monitor.sqlite3` 使用 WAL 模式，存储情报、规则、资产快照、来源运行日志、摘要队列和渠道检查点。`state/history` 保存有变化的本地轮次。发布包不包含本机状态。备份 SQLite 时要包含未合并的 WAL，推荐停止采集后使用 SQLite 备份接口。
 - 每轮重新检查官方索引和最近三期公告。CVE List 按已发布的小时增量更新，跨日先补上前一日最终增量。OSV 批量查询只提交公开组件的包名、标签、版本或提交标识。NVD 采用 FKIE 年度镜像，公开源和缓存时效详见调研报告第七节。
 - 在线单轮退出码 0 表示本轮没有主流程警告。可选来源仍可能失效，核对 `optional_unavailable`、`sources`、`warnings` 和 `last_poll.json`。`deferred` 是冷却期延后请求，`failed` 是实际失败。公告解析异常或分支清单为空时停止本次生成。主来源降级时暂缓已提醒条目的普通变化，保留新增和明确拒绝。
+- GitCode 社区动态按仓库分别读取 Issue 和 PR。首次采集从各自最近 90 条中筛选，升级旧检查点时补读近期页面。后续按更新时间增量读取，每轮每类最多 3 页，未读完时保留原时间边界，下一次轮到该仓库时续读。该表不保证覆盖全部历史。
 - GitCode 走进程内直连。可通过环境变量 `OH_GITCODE_TOKEN` 和 `GITHUB_TOKEN` 为相应 API 提供最小只读权限。令牌只发给对应 HTTPS API 主机。本项目不需要私有仓库访问权。`public_references.json` 保存显式列入核对的公开参考链接，日常轮询也读取独立的公开编号和社区安全标记。
 - 如果已经有**对应的公开源码检出**，在停止采集后运行 `python -X utf8 local_inventory.py OpenHarmony-6.1-LTS "D:\src\oh61"`，再运行 `python -X utf8 monitor.py --offline`。参数目录应包含 manifest 的各项目相对路径。该命令遍历所有深度的 `README.OpenSource`，略过链接与版本控制目录。导入结果保存在 `state/manifests`，重新导入会替换该分支记录。需自行核实本地分支和检出时间。额外声明不会自动把父仓库的规则套给子组件，也不会自动提交 OSV。
 - 随附的 CVE List 关注索引足够日常使用。若无基线、已调整 `products.txt` 或积压较久，可在线执行 `python -X utf8 cvelist.py --bootstrap` 再执行 `python -X utf8 monitor.py`。重建需下载当日约 700 MB 的压缩包，另需解压空间和时间。项目不执行下载包内的代码。
