@@ -243,7 +243,10 @@ def snapshot_feeds(offline, assets, tag):
         incomplete("摘要中的年度来源无效")
     saved = {int(y): row for y, row in rows.items() if re.fullmatch(r"20\d{2}", y)}
     if not offline:
-        return saved, date.today().year
+        current = date.today().year
+        if saved and max(saved) > current:
+            incomplete(f"本机年份早于已保存的 {max(saved)} 年，请核对系统日期")
+        return saved, current
 
     # Neither the last saved feed nor the newest file on disk defines the snapshot.
     issued = release_day(tag)
@@ -303,6 +306,7 @@ def matches_snapshot(data, expected, tag, filename, entry):
 def nvd(ids, offline):
     assets, tag = release_files(offline)
     saved, last_year = snapshot_feeds(offline, assets, tag)
+    prior_export = (OUT / "records.json").is_file()
     out = {}
     versions = {}
     for yr in range(2015, last_year + 1):
@@ -311,6 +315,8 @@ def nvd(ids, offline):
         expected = saved.get(yr)
         index = CACHE / "nvd" / f"{yr}.json"
         source = CACHE / "nvd" / name
+        # An incomplete summary can omit a year whose index is still on disk.
+        protected = yr in saved or (prior_export and index.is_file())
         try:
             data = load(index, {})
             if not isinstance(data, dict) or (
@@ -328,6 +334,9 @@ def nvd(ids, offline):
             data = {}
             issues.append(f"NVD {yr} 年度索引损坏")
         matches = matches_snapshot(data, expected, tag, name, entry)
+        if not offline and data and not matches and not matches_snapshot(data, None, tag, name, entry):
+            issues.append(f"NVD {yr} 本地索引与已保存来源和当前清单均不符，尝试重建")
+            data = {}
         if offline and saved and yr not in saved and (not entry or (data and not matches)):
             incomplete(f"摘要缺少 {yr} 年且索引与发布清单无法互证")
         if offline and entry and isinstance(expected, dict) and (
@@ -339,7 +348,7 @@ def nvd(ids, offline):
         if not entry:
             if matches:
                 issues.append(f"NVD {yr} 清单缺包，沿用同一快照的年度索引")
-            elif offline or saved:
+            elif offline or saved or protected:
                 incomplete(f"{yr} 年缺包且无法确认索引来源")
             else:
                 issues.append(f"NVD {yr} 无年度包，未使用未核实的本地索引")
@@ -404,6 +413,8 @@ def nvd(ids, offline):
                         f"NVD {yr} 更新失败 {type(e).__name__} "
                         + ("沿用旧索引" if data else "无可用索引")
                     )
+        if not offline and protected and not data:
+            incomplete(f"{yr} 年无可用年度索引，不能覆盖已有快照")
         if offline and not matches_snapshot(data, expected, tag, name, entry):
             incomplete(f"{yr} 年没有匹配的有效索引")
         if offline and saved and yr not in saved:

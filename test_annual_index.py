@@ -240,6 +240,100 @@ class OfflineSnapshot(unittest.TestCase):
         clock.today.return_value = date(2016, 12, 31)
         return clock
 
+    def online_download(self, outcomes):
+        self.write_release(self.assets)
+        response = Mock(ok=True, status_code=200, content=feeds.load(self.release)["body"].encode())
+        self.enterContext(patch.object(feeds, "date", self.clock()))
+        self.enterContext(patch.object(collect, "get", return_value=response))
+        self.enterContext(patch.object(feeds.time, "sleep"))
+        return self.enterContext(patch.object(feeds, "get", side_effect=outcomes))
+
+    def test_online_timeout_protects_existing_year_and_next_run_can_rebuild(self):
+        index = self.path / "2016.json"
+        index.write_text("{", encoding="utf-8")
+        summary = feeds.OUT / "summary.json"
+        before = summary.read_bytes()
+        code = "CVE-2016-0001"
+        body = pack([{"id": code}])
+        self.assets[-1]["digest"] = "sha256:" + hashlib.sha256(body).hexdigest()
+        get = self.online_download([requests.Timeout()] * 4 + [Mock(content=body)])
+        with self.assertRaisesRegex(RuntimeError, "不完整.*2016"):
+            feeds.nvd({code}, False)
+        self.assertEqual(get.call_count, 4)
+        self.assertEqual(summary.read_bytes(), before)
+        self.assertEqual(index.read_text(encoding="utf-8"), "{")
+        self.warnings.clear()
+        records, years = feeds.nvd({code}, False)
+        self.assertEqual(years, self.saved)
+        self.assertIn(code, records)
+        self.assertIn(code, feeds.load(index)["items"])
+        self.assertEqual(get.call_count, 5)
+
+    def test_online_timeout_can_still_use_valid_previous_index(self):
+        index = self.path / "2016.json"
+        before = index.read_bytes()
+        self.assets[-1]["digest"] = "sha256:" + "b" * 64
+        get = self.online_download(requests.Timeout())
+        records, years = feeds.nvd(set(), False)
+        self.assertEqual(get.call_count, 4)
+        self.assertEqual(years, self.saved)
+        self.assertEqual(records["CVE-2016-0001"], {"desc": "2016"})
+        self.assertEqual(index.read_bytes(), before)
+        self.assertTrue(any("2016" in w and "沿用旧索引" in w for w in self.warnings))
+
+    def test_new_year_without_history_is_not_treated_as_a_lost_year(self):
+        (self.path / "2016.json").unlink()
+        summary = feeds.OUT / "summary.json"
+        summary.unlink()
+        get = self.online_download(requests.Timeout())
+        _, years = feeds.nvd(set(), False)
+        self.assertEqual(get.call_count, 4)
+        self.assertEqual(set(years), {"2015"})
+        self.assertTrue(any("2016" in w and "无可用索引" in w for w in self.warnings))
+        feeds.dump(summary, {"as_of": "2015-12-31", "feeds": years})
+        self.assertEqual(feeds.nvd(set(), False)[1], years)
+
+    def test_incomplete_summary_and_damaged_index_cannot_hide_existing_year(self):
+        summary = feeds.OUT / "summary.json"
+        (self.path / "2016.json").write_text("{", encoding="utf-8")
+        feeds.dump(feeds.OUT / "records.json", [])
+        get = self.online_download(requests.Timeout())
+        partial = {"as_of": "2016-12-31", "feeds": {"2015": self.saved["2015"]}}
+        for raw in (json.dumps(partial), "{"):
+            with self.subTest(raw=raw):
+                summary.write_text(raw, encoding="utf-8")
+                get.reset_mock()
+                with self.assertRaisesRegex(RuntimeError, "不完整.*2016"):
+                    feeds.nvd(set(), False)
+                self.assertEqual(get.call_count, 4)
+                self.assertEqual(summary.read_text(encoding="utf-8"), raw)
+
+    def test_foreign_cached_year_is_not_a_fallback_on_timeout(self):
+        index = self.path / "2016.json"
+        index.write_bytes((self.path / "2017.json").read_bytes())
+        self.assets[-1]["digest"] = "sha256:" + "b" * 64
+        get = self.online_download(requests.Timeout())
+        with self.assertRaisesRegex(RuntimeError, "不完整.*2016"):
+            feeds.nvd(set(), False)
+        self.assertEqual(get.call_count, 4)
+
+    def test_valid_current_index_is_reusable_before_summary_catches_up(self):
+        # An earlier run may have saved this index before failing on another year.
+        older = dict(self.saved["2016"], stamp="2016-12-29T01:05:00Z")
+        saved = {**self.saved, "2016": older}
+        feeds.dump(feeds.OUT / "summary.json", {"as_of": "2016-12-29", "feeds": saved})
+        get = self.online_download(requests.Timeout())
+        self.assertEqual(feeds.nvd(set(), False)[1], self.saved)
+        get.assert_not_called()
+        self.assertEqual(self.warnings, [])
+
+    def test_earlier_clock_cannot_silently_truncate_years(self):
+        get = self.online_download(requests.Timeout())
+        feeds.date.today.return_value = date(2015, 12, 31)
+        with self.assertRaisesRegex(RuntimeError, "不完整.*2016"):
+            feeds.nvd(set(), False)
+        get.assert_not_called()
+
     def test_failed_or_invalid_redownload_keeps_old_indexes(self):
         self.release.write_text("{")
         incomplete = json.dumps({"tag_name": self.tag, "assets": self.assets[:1]}).encode()
