@@ -4,9 +4,10 @@ import csv
 import json
 import re
 from collections import Counter
+from datetime import date
 from html.parser import HTMLParser
 
-from collect import OUT, load
+from collect import CACHE, OUT, load
 from feeds import CVE
 from screen import check
 
@@ -24,8 +25,27 @@ def rows(name):
         yield from csv.DictReader(f)
 
 
+def check_nvd_years(summary):
+    """Derive the expected coverage independently of the exported feed keys."""
+    cutoff = date.fromisoformat(summary["as_of"]).year
+    try:
+        wrapper = load(CACHE / "nvd" / "release.json", {})
+        release = json.loads(wrapper["body"])
+    except (KeyError, TypeError, ValueError):
+        release = {}
+    if isinstance(release, dict):
+        tag = re.fullmatch(r"v(20\d{2})\.\d{2}\.\d{2}-\d{6}", str(release.get("tag_name")))
+        if tag:
+            assert int(tag[1]) == cutoff, "NVD 发布年份与快照日期不符"
+    expected = {str(y) for y in range(2015, cutoff + 1)}
+    actual = set(summary["feeds"])
+    assert actual == expected, f"NVD 年份不符，缺失 {sorted(expected - actual)}，多出 {sorted(actual - expected)}"
+    print("PASS  NVD snapshot years", len(expected))
+
+
 def audit():
     s = load(OUT / "summary.json")
+    check_nvd_years(s)
     recs = load(OUT / "records.json")
     keys = {t["id"]: t for t in recs}
     assert len(keys) == len(recs) == s["records"]

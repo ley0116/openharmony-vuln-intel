@@ -3,11 +3,15 @@ import json
 import lzma
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+
+import requests
 
 import collect
 import feeds
+import verify
 
 
 def pack(items, count=None):
@@ -112,6 +116,7 @@ class OfflineSnapshot(unittest.TestCase):
         self.enterContext(patch.object(feeds, "issues", self.warnings))
         self.enterContext(patch.object(collect, "issues", self.warnings))
         self.path = feeds.CACHE / "nvd"
+        self.enterContext(patch.object(verify, "CACHE", feeds.CACHE))
         self.release = self.path / "release.json"
         self.tag = "v2016.12.30-010000"
         self.assets = []
@@ -152,6 +157,104 @@ class OfflineSnapshot(unittest.TestCase):
     def test_nonempty_listing_without_last_year(self):
         self.check_snapshot()
         self.assertTrue(any("2016" in w and "沿用" in w for w in self.warnings))
+
+    def test_summary_missing_last_year_recovers_from_matching_release(self):
+        self.write_release(self.assets)
+        partial = {"as_of": "2016-12-31", "feeds": {"2015": self.saved["2015"]}}
+        feeds.dump(feeds.OUT / "summary.json", partial)
+        self.check_snapshot()
+        self.assertTrue(any("摘要" in w and "2016" in w for w in self.warnings))
+        with self.assertRaisesRegex(AssertionError, "2016"):
+            verify.check_nvd_years(partial)
+        verify.check_nvd_years(dict(partial, feeds=self.saved))
+
+    def test_unconfirmed_tail_does_not_overwrite_snapshot(self):
+        partial = {"as_of": "2016-12-31", "feeds": {"2015": self.saved["2015"]}}
+        feeds.dump(feeds.OUT / "summary.json", partial)
+        path = self.path / "2016.json"
+        original = feeds.load(path)
+        self.write_release(self.assets)
+        for changes in ({"stamp": "2017"}, {"url": "https://example.org/wrong"}, {"key": "other"}):
+            with self.subTest(changes=changes):
+                feeds.dump(path, dict(original, **changes))
+                before = path.read_bytes()
+                with self.assertRaisesRegex(RuntimeError, "不完整"):
+                    feeds.nvd(set(), True)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual(feeds.load(feeds.OUT / "summary.json"), partial)
+        feeds.dump(path, original)
+        self.release.write_text("{")
+        with self.assertRaisesRegex(RuntimeError, "不完整"):
+            feeds.nvd(set(), True)
+
+    def test_conflicting_release_or_asset_cannot_extend_cutoff(self):
+        partial = {"as_of": "2016-12-31", "feeds": {"2015": self.saved["2015"]}}
+        feeds.dump(feeds.OUT / "summary.json", partial)
+        self.write_release([*self.assets, {"name": "CVE-2017.json.xz"}])
+        with self.assertRaisesRegex(RuntimeError, "不完整"):
+            feeds.nvd(set(), True)
+        self.write_release([*self.assets, self.assets[-1]])
+        with self.assertRaisesRegex(RuntimeError, "重复年度包"):
+            feeds.nvd(set(), True)
+        foreign = dict(self.assets[0], browser_download_url="https://example.org/foreign")
+        self.write_release([foreign, self.assets[1]])
+        with self.assertRaisesRegex(RuntimeError, "来源与清单冲突"):
+            feeds.nvd(set(), True)
+        self.tag = "v2017.01.01-010000"
+        self.write_release(self.assets)
+        with self.assertRaisesRegex(RuntimeError, "不完整"):
+            feeds.nvd(set(), True)
+
+    def test_online_repairs_truncated_file_once_then_hits_cache(self):
+        self.release.write_text("{")
+        body = json.dumps({"tag_name": self.tag, "assets": self.assets}).encode()
+        response = Mock(ok=True, status_code=200, content=body)
+        with (
+            patch.object(collect, "get", return_value=response) as get,
+            patch.object(feeds, "date", self.clock()),
+        ):
+            self.assertEqual(feeds.nvd(set(), False)[1], self.saved)
+            get.assert_called_once_with(feeds.API)
+            self.assertEqual(feeds.load(self.release)["body"], body.decode())
+            self.warnings.clear()
+            self.assertEqual(feeds.nvd(set(), False)[1], self.saved)
+            self.assertEqual(self.warnings, [])
+            get.assert_called_once()
+
+    def test_online_failure_does_not_publish_an_unconfirmed_partial_snapshot(self):
+        saved = {"as_of": "2016-12-31", "feeds": {"2015": self.saved["2015"]}}
+        feeds.dump(feeds.OUT / "summary.json", saved)
+        self.release.write_text("{")
+        with (
+            patch.object(collect, "get", side_effect=requests.Timeout()) as get,
+            patch.object(feeds, "date", self.clock()),
+            self.assertRaisesRegex(RuntimeError, "不完整"),
+        ):
+            feeds.nvd(set(), False)
+        get.assert_called_once_with(feeds.API)
+        self.assertEqual(feeds.load(feeds.OUT / "summary.json"), saved)
+        self.assertEqual(self.release.read_text(), "{")
+
+    def clock(self):
+        clock = Mock(wraps=date)
+        clock.today.return_value = date(2016, 12, 31)
+        return clock
+
+    def test_failed_or_invalid_redownload_keeps_old_indexes(self):
+        self.release.write_text("{")
+        incomplete = json.dumps({"tag_name": self.tag, "assets": self.assets[:1]}).encode()
+        bad = [requests.ConnectionError(), Mock(ok=True, status_code=200, content=incomplete)]
+        for outcome in bad:
+            self.warnings.clear()
+            with (
+                patch.object(collect, "get", side_effect=[outcome]) as get,
+                patch.object(feeds, "date", self.clock()),
+            ):
+                before = {p: p.read_bytes() for p in self.path.glob("*.json")}
+                self.assertEqual(feeds.nvd(set(), False)[1], self.saved)
+                self.assertEqual(before, {p: p.read_bytes() for p in before})
+                get.assert_called_once_with(feeds.API)
+                self.assertTrue(any("重取失败" in w for w in self.warnings))
 
     def test_outer_cache_and_body_damage_are_distinguished(self):
         self.release.write_text("{")

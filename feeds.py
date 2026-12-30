@@ -5,13 +5,14 @@ import json
 import lzma
 import re
 import time
-from datetime import date
+from datetime import date, datetime
 
 import requests
 
 from collect import BASE, CACHE, OUT, dump, fetch, get, issues, load, save
 
 API = "https://api.github.com/repos/fkie-cad/nvd-json-data-feeds/releases/latest"
+DOWNLOAD = "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/"
 MAP = BASE / "products.txt"
 PAIRS = {
     x: row.split()[0]
@@ -166,9 +167,41 @@ def annual_files(obj):
     ]
 
 
+def release_day(tag):
+    if isinstance(tag, str) and re.fullmatch(r"v20\d{2}\.\d{2}\.\d{2}-\d{6}", tag):
+        try:
+            return datetime.strptime(tag, "v%Y.%m.%d-%H%M%S").date()
+        except ValueError:
+            pass
+    return None
+
+
+def valid_release(body):
+    """Only publish a complete, internally consistent replacement manifest."""
+    obj = json.loads(body)
+    assets = annual_files(obj)
+    tag = obj.get("tag_name") if isinstance(obj, dict) else None
+    day = release_day(tag)
+    if not day or day.year < 2015:
+        return False
+    files = {a["name"]: a for a in assets}
+    expected = {f"CVE-{year}.json.xz" for year in range(2015, day.year + 1)}
+    if len(files) != len(assets) or not expected.issubset(files):
+        return False
+    return all(
+        int(name[4:8]) <= day.year
+        and entry.get("browser_download_url") == f"{DOWNLOAD}{tag}/{name}"
+        and isinstance(entry.get("updated_at"), str)
+        and entry["updated_at"]
+        and re.fullmatch(r"sha256:[0-9a-f]{64}", str(entry.get("digest")))
+        for name, entry in files.items()
+        if int(name[4:8]) >= 2015
+    )
+
+
 def release_files(offline):
     try:
-        release = fetch("nvd/release.json", [API], 3600, offline, lambda b: bool(annual_files(b)))
+        release = fetch("nvd/release.json", [API], 3600, offline, valid_release, repair_cache=True)
     except (OSError, ValueError, KeyError, TypeError):
         issues.append("NVD 发布清单外层缓存损坏，检查 cache/nvd/release.json")
         return {}, ""
@@ -184,9 +217,12 @@ def release_files(offline):
     except ValueError:
         issues.append("NVD 发布清单正文损坏或无年度包")
         return {}, ""
-    if not re.fullmatch(r"v20\d{2}\.\d{2}\.\d{2}-\d{6}", str(tag)):
+    if not release_day(tag):
         tag = ""
-    return {a["name"]: a for a in assets}, tag
+    files = {a["name"]: a for a in assets}
+    if len(files) != len(assets):
+        incomplete("发布清单存在重复年度包")
+    return files, tag
 
 
 def incomplete(reason):
@@ -195,53 +231,80 @@ def incomplete(reason):
     raise RuntimeError(message)
 
 
-def snapshot_feeds(offline):
+def snapshot_feeds(offline, assets, tag):
     try:
         summary = load(OUT / "summary.json", {})
     except ValueError:
         summary = {}
-    if not isinstance(summary, dict) or not isinstance(summary.get("feeds"), dict):
-        return {}
-    saved = {int(y): row for y, row in summary["feeds"].items() if re.fullmatch(r"20\d{2}", y)}
-    if offline and saved:
-        day = summary.get("as_of") or str(summary.get("time", ""))[:10]
-        try:
-            cutoff = date.fromisoformat(day).year if day else max(saved)
-        except (ValueError, TypeError):
-            incomplete("摘要中的快照日期无效")
-        if max(saved) > cutoff:
-            incomplete("年度索引超出摘要的快照时间")
-        if min(saved) < 2015 or not all(isinstance(row, dict) for row in saved.values()):
-            incomplete("摘要中的年度来源无效")
-    return saved
+    if not isinstance(summary, dict):
+        summary = {}
+    rows = summary.get("feeds", {})
+    if not isinstance(rows, dict):
+        incomplete("摘要中的年度来源无效")
+    saved = {int(y): row for y, row in rows.items() if re.fullmatch(r"20\d{2}", y)}
+    if not offline:
+        return saved, date.today().year
+
+    # Neither the last saved feed nor the newest file on disk defines the snapshot.
+    issued = release_day(tag)
+    day = summary.get("as_of") or str(summary.get("time", ""))[:10]
+    try:
+        cutoff = date.fromisoformat(day) if day else issued
+    except (ValueError, TypeError):
+        incomplete("摘要中的快照日期无效")
+    if not cutoff or cutoff.year < 2015:
+        incomplete("无法确认截止年份及来源")
+    if issued and (issued > cutoff or issued.year != cutoff.year):
+        incomplete("发布标签与快照日期冲突")
+    if any(int(name[4:8]) > cutoff.year for name in assets):
+        incomplete("年度包超出快照日期")
+    years = set(range(2015, cutoff.year + 1))
+    if not years.issuperset(saved) or not all(isinstance(row, dict) for row in saved.values()):
+        incomplete("摘要中的年度来源或年份无效")
+    if years.difference(saved):
+        if not issued:
+            incomplete("摘要缺年且无法确认发布标签")
+        for yr, row in saved.items():
+            name = f"CVE-{yr}.json.xz"
+            if row.get("url") != f"{DOWNLOAD}{tag}/{name}":
+                incomplete(f"{yr} 年已保存来源与发布标签冲突")
+            if name in assets and (
+                row.get("url") != assets[name].get("browser_download_url")
+                or row.get("stamp") != assets[name].get("updated_at")
+            ):
+                incomplete(f"{yr} 年已保存来源与清单冲突")
+    return saved, cutoff.year
 
 
-def matches_snapshot(data, expected, tag, filename):
+def index_key(digest):
+    return digest + hashlib.sha256(b"v4" + MAP.read_bytes()).hexdigest()
+
+
+def matches_snapshot(data, expected, tag, filename, entry):
     if not data:
         return False
     if expected is not None:
         return isinstance(expected, dict) and all(
             data[k] == expected.get(k) for k in ("count", "url", "stamp")
         )
-    prefix = "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/"
-    return bool(tag) and data["url"] == f"{prefix}{tag}/{filename}"
+    if not tag or data["url"] != f"{DOWNLOAD}{tag}/{filename}":
+        return False
+    if not entry:
+        return True
+    digest = entry.get("digest")
+    return (
+        data["url"] == entry.get("browser_download_url")
+        and data["stamp"] == entry.get("updated_at")
+        and bool(re.fullmatch(r"sha256:[0-9a-f]{64}", str(digest)))
+        and data.get("key") == index_key(digest)
+    )
 
 
 def nvd(ids, offline):
     assets, tag = release_files(offline)
-    saved = snapshot_feeds(offline)
+    saved, last_year = snapshot_feeds(offline, assets, tag)
     out = {}
     versions = {}
-    # A directory can contain newer downloads from an unrelated run.
-    if offline:
-        if saved:
-            last_year = max(saved)
-        elif tag:
-            last_year = int(tag[1:5])
-        else:
-            incomplete("无法确认截止年份及来源")
-    else:
-        last_year = date.today().year
     for yr in range(2015, last_year + 1):
         name = f"CVE-{yr}.json.xz"
         entry = assets.get(name)
@@ -264,7 +327,9 @@ def nvd(ids, offline):
         except ValueError:
             data = {}
             issues.append(f"NVD {yr} 年度索引损坏")
-        matches = matches_snapshot(data, expected, tag, name)
+        matches = matches_snapshot(data, expected, tag, name, entry)
+        if offline and saved and yr not in saved and (not entry or (data and not matches)):
+            incomplete(f"摘要缺少 {yr} 年且索引与发布清单无法互证")
         if offline and entry and isinstance(expected, dict) and (
             entry.get("browser_download_url") != expected.get("url")
             or entry.get("updated_at") != expected.get("stamp")
@@ -274,7 +339,7 @@ def nvd(ids, offline):
         if not entry:
             if matches:
                 issues.append(f"NVD {yr} 清单缺包，沿用同一快照的年度索引")
-            elif offline or yr in saved:
+            elif offline or saved:
                 incomplete(f"{yr} 年缺包且无法确认索引来源")
             else:
                 issues.append(f"NVD {yr} 无年度包，未使用未核实的本地索引")
@@ -284,9 +349,9 @@ def nvd(ids, offline):
         else:
             # Refresh enrichment with the next mirrored release. A new hourly CVE
             # cannot change a previously published NVD archive.
-            sig = hashlib.sha256(b"v4" + MAP.read_bytes()).hexdigest()
             digest = entry["digest"]
-            if data.get("key") != digest + sig:
+            key = index_key(digest)
+            if data.get("key") != key:
                 try:
 
                     def valid(b, expected=digest):
@@ -317,11 +382,11 @@ def nvd(ids, offline):
                     updated = {
                         "items": items,
                         "count": count,
-                        "key": digest + sig,
+                        "key": key,
                         "url": entry["browser_download_url"],
                         "stamp": entry["updated_at"],
                     }
-                    if offline and not matches_snapshot(updated, expected, tag, name):
+                    if offline and not matches_snapshot(updated, expected, tag, name, entry):
                         incomplete(f"{yr} 年重建结果与快照不符")
                     dump(index, updated)
                     data = updated
@@ -339,8 +404,10 @@ def nvd(ids, offline):
                         f"NVD {yr} 更新失败 {type(e).__name__} "
                         + ("沿用旧索引" if data else "无可用索引")
                     )
-        if offline and not matches_snapshot(data, expected, tag, name):
+        if offline and not matches_snapshot(data, expected, tag, name, entry):
             incomplete(f"{yr} 年没有匹配的有效索引")
+        if offline and saved and yr not in saved:
+            issues.append(f"NVD 摘要缺少 {yr} 年，已按发布清单与同源索引恢复")
         if data:
             out.update(data["items"])
             versions[str(yr)] = {k: data[k] for k in ("count", "url", "stamp")}
