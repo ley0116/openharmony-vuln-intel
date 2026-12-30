@@ -213,6 +213,15 @@ def requested(p):
     return [(eco, name, x) for x in dict.fromkeys(labels) if x]
 
 
+def valid_hits(row):
+    return isinstance(row, list) and all(
+        isinstance(m, dict)
+        and isinstance(m.get("id"), str)
+        and re.fullmatch(r"[\w.-]+", m["id"])
+        for m in row
+    )
+
+
 def osv(inv, offline):
     groups = {}
     for p in inv:
@@ -225,12 +234,26 @@ def osv(inv, offline):
     ]
     sig = hashlib.sha256(json.dumps(query).encode()).hexdigest()
     path = CACHE / "osv" / (sig + ".json")
-    data = load(path, {})
+    try:
+        data = load(path, {})
+        if data or path.exists():
+            rows = data["results"]
+            if (
+                not isinstance(rows, list)
+                or len(rows) != len(keys)
+                or not all(valid_hits(row) for row in rows)
+                or not isinstance(data.get("ts", 0), (float, int))
+            ):
+                raise ValueError()
+    except (ValueError, KeyError, TypeError):
+        issues.append("OSV 批量缓存不完整，已忽略")
+        data = {}
     if query and not offline and time.time() - data.get("ts", 0) > 3600:
         for k in range(3):
             try:
                 matched = [[] for _ in keys]
                 pending = dict(enumerate(query))
+                seen = [set() for _ in keys]
                 while pending:
                     batch = dict(list(pending.items())[:100])
                     r = requests.post(
@@ -240,21 +263,28 @@ def osv(inv, offline):
                     )
                     r.raise_for_status()
                     page = r.json()["results"]
-                    if len(page) != len(batch):
+                    if not isinstance(page, list) or len(page) != len(batch):
                         raise ValueError()
                     more = {j: q for j, q in pending.items() if j not in batch}
                     for idx, ans in zip(batch, page):
+                        if not isinstance(ans, dict) or not valid_hits(ans.get("vulns", [])):
+                            raise ValueError()
                         matched[idx].extend(ans.get("vulns", []))
-                        if ans.get("next_page_token"):
-                            more[idx] = dict(query[idx], page_token=ans["next_page_token"])
+                        token = ans.get("next_page_token")
+                        if token:
+                            if not isinstance(token, str) or token in seen[idx]:
+                                raise ValueError()
+                            seen[idx].add(token)
+                            more[idx] = dict(query[idx], page_token=token)
                     pending = more
                 data = {"ts": time.time(), "results": matched}
                 dump(path, data)
                 break
-            except (requests.RequestException, ValueError, KeyError):
+            except (requests.RequestException, ValueError, KeyError, TypeError):
                 if k == 2:
                     issues.append("OSV 批量查询失败")
-                time.sleep(2)
+                else:
+                    time.sleep(2)
     if not data:
         issues.append("OSV 缺少对应清单的结果")
         return [], 0
@@ -269,7 +299,7 @@ def osv(inv, offline):
         )
         return json.loads(cached.get("body", "{}"))
 
-    ids = sorted({m["id"] for row in data["results"] for m in row if re.fullmatch(r"[\w.-]+", m["id"])})
+    ids = sorted({m["id"] for row in data["results"] for m in row})
     info = dict(zip(ids, parallel(detail, ids)))
     result = []
     for key, row in zip(keys, data["results"]):
