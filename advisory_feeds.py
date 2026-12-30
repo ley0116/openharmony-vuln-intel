@@ -23,7 +23,7 @@ CHROME = "https://chromereleases.googleblog.com/feeds/posts/default?alt=json&max
 OSCS = "https://www.oscs1024.com/oscs/v1/intelligence/list"
 TOPIC = re.compile(
     r"\b(?:openharmony|arkcompiler|arkui|arkweb|arkts|liteos(?:-[am])?|hdf|harmonyos)\b|开源鸿蒙",
-    re.IGNORECASE,
+    re.IGNORECASE | re.ASCII,
 )
 OWN = re.compile(r"(?<![a-z])openharmony(?![a-z])|开源鸿蒙", re.IGNORECASE)
 QUEUE = BASE / "state" / "inbox"
@@ -35,8 +35,12 @@ def clean(value):
 
 
 def event(source, key, title, url, when="", other=(), severity="", summary=""):
-    if not isinstance(url, str) or not url.startswith("https://") or not urlsplit(url).hostname:
+    try:
+        if not isinstance(url, str) or not url.startswith("https://") or not urlsplit(url).hostname:
+            return None
+    except ValueError:
         return None
+    key = str(key or "").strip()
     title = clean(title)[:360]
     refs = list(dict.fromkeys(codes(str(key) + " " + title) + list(other)))
     explicit = sorted({x for x in refs if CVE.fullmatch(x)})
@@ -46,7 +50,7 @@ def event(source, key, title, url, when="", other=(), severity="", summary=""):
     return {
         "id": unique,
         "ids": explicit or [key],
-        "key": key,
+        "key": key or unique,
         "title": title,
         "url": url,
         "date": str(when or ""),
@@ -63,10 +67,11 @@ def watch_event(obj):
     c = obj.get("content") or {}
     if not isinstance(c, dict):
         return None
-    key = str(c.get("unique_key", ""))
+    key = str(c.get("unique_key") or "")
     if not re.fullmatch(r"[\w.-]{3,110}", key):
         return None
-    links = [c.get("from")] + list(c.get("references", []) or [])
+    refs = c.get("references")
+    links = [c.get("from")] + (refs if isinstance(refs, list) else [refs])
     url = next((x for x in links if isinstance(x, str) and x.startswith("https://")), None)
     if not url:
         return None
@@ -94,6 +99,15 @@ def webhook(port=8787, bind="127.0.0.1"):
         def do_POST(self):
             if not hmac.compare_digest(self.path.encode(), ("/watch/" + secret).encode()):
                 self.send_error(403)
+                # On Windows closing over unread POST bytes can reset a sent 403.
+                # Discard at most one bounded read. Never parse or queue this body.
+                try:
+                    size = int(self.headers.get("Content-Length", "0"))
+                    if 0 < size <= 131072:
+                        self.connection.settimeout(0.2)
+                        self.rfile.read1(size)
+                except (ValueError, OSError):
+                    pass
                 return
             try:
                 n = int(self.headers.get("Content-Length", "0"))
@@ -140,9 +154,16 @@ def domestic(offline):
     else:
         track("OSCS", "cached" if data else "absent")
     for x in data.get("rows", []):
-        yield event(
+        if not isinstance(x, dict) or not x.get("title"):
+            track("OSCS", "failed", OSCS)
+            continue
+        row = event(
             "OSCS", x.get("mps"), x["title"], x.get("url"), x.get("public_time"), severity=x.get("level")
         )
+        if row:
+            yield row
+        else:
+            track("OSCS", "failed", OSCS)
     # AVD is supplied only by the optional watchvuln bridge or a local JSON export.
 
 
@@ -210,13 +231,27 @@ def github_details(packages, offline):
             "GHSA",
             i,
             d.get("summary"),
-            d["html_url"],
+            d.get("html_url"),
             d.get("published_at"),
-            codes(d.get("cve_id")),
+            codes(str(d.get("cve_id") or "")),
             d.get("severity"),
         )
 
     return [x for x in parallel(detail, ids) if x]
+
+
+def valid_queued_event(item):
+    """The webhook queue contains normalized events, not the original request body."""
+    return (
+        isinstance(item, dict)
+        and item.get("source") == "watchvuln"
+        and all(isinstance(item.get(k), str) for k in ("key", "title", "date", "url"))
+        and bool(item["key"])
+        and isinstance(item.get("ids"), list)
+        and bool(item["ids"])
+        and all(isinstance(i, str) and i for i in item["ids"])
+        and all(isinstance(item.get(k), bool) for k in ("topic", "own"))
+    )
 
 
 def gather(offline, quick=False):
@@ -224,6 +259,9 @@ def gather(offline, quick=False):
     docs = resource("GHSA", GH, offline, 1800, "json") or []
     if isinstance(docs, list):
         for d in docs:
+            if not isinstance(d, dict) or not d.get("ghsa_id") or not d.get("html_url"):
+                track("GHSA", "failed", GH)
+                continue
             if d.get("withdrawn_at"):
                 continue
             events.append(
@@ -233,29 +271,55 @@ def gather(offline, quick=False):
                     d.get("summary"),
                     d["html_url"],
                     d.get("published_at"),
-                    codes(d.get("cve_id")),
+                    codes(str(d.get("cve_id") or "")),
                     d.get("severity"),
                     str(d.get("description") or "")[:1200],
                 )
             )
     chrome = resource("Chrome", CHROME, offline or quick, 21600, "json") or {}
-    for post in chrome.get("feed", {}).get("entry", []):
-        name = post["title"]["$t"]
-        link = next((x["href"] for x in post.get("link", []) if x["rel"] == "alternate"), "")
-        ids = codes(clean(post.get("content", {}).get("$t")))
+    try:
+        posts = chrome["feed"].get("entry", []) if chrome else []
+        if not isinstance(posts, list):
+            raise TypeError()
+    except (KeyError, TypeError, AttributeError):
+        track("Chrome", "failed", CHROME)
+        posts = []
+    for post in posts:
+        try:
+            name = post["title"]["$t"]
+            link = next(x["href"] for x in post.get("link", []) if x.get("rel") == "alternate")
+            ids = codes(clean(post.get("content", {}).get("$t")))
+            published = post["published"]["$t"]
+        except (KeyError, TypeError, AttributeError, StopIteration):
+            track("Chrome", "failed", CHROME)
+            continue
         for i in ids:
             if CVE.fullmatch(i):
-                events.append(event("Chrome Releases", i, name, link, post["published"]["$t"]))
+                events.append(event("Chrome Releases", i, name, link, published))
     events.extend(domestic(offline or quick))
     events.extend(keyword_advisories(offline or quick))
     for path in sorted(QUEUE.glob("*.json")):
-        events.append(load(path))
+        try:
+            item = load(path)
+            if not valid_queued_event(item):
+                raise ValueError()
+            # Older queues used Unicode word boundaries for mixed-language titles.
+            if TOPIC.search(item["title"]):
+                item["topic"] = True
+            events.append(item)
+        except (ValueError, OSError):
+            track("watchvuln", "failed", path.name)
     # Optional exported watchvuln payloads. No remote URL is evaluated from input.
     for path in sorted((BASE / "inbox").glob("*.json")):
         try:
             obj = load(path)
-            events.extend(watch_event(x) for x in (obj if isinstance(obj, list) else [obj]))
-        except (TypeError, ValueError, KeyError):
+            for raw in obj if isinstance(obj, list) else [obj]:
+                item = watch_event(raw)
+                if item:
+                    events.append(item)
+                elif isinstance(raw, dict) and raw.get("type") == "watchvuln-vulninfo":
+                    track("watchvuln", "failed", path.name)
+        except (TypeError, ValueError, KeyError, OSError):
             track("watchvuln", "failed", path.name)
     return [x for x in events if x]
 
