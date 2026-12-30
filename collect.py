@@ -113,6 +113,8 @@ def raw(repo, ref, file, ttl, offline):
                 if file != "zh/security-disclosure/README.md"
                 else b"20" in b and b"security-disclosure/" in b
             )
+        if file.endswith("README.OpenSource"):
+            return any(name and version for name, version in parse_readme(b.decode("utf-8-sig")))
         return b"Name" in b or b"Version" in b
 
     return fetch(f"{repo}/{ref}/{file}.json", urls, ttl, offline, ok)
@@ -203,23 +205,45 @@ def projects(branch, offline, all_roots=False):
     return list(result.values())
 
 
-def parse_readme(body):
+def readme_components(body):
+    """Keep each version and upstream URL with the component that declared it."""
+    if not isinstance(body, str):
+        return []
     try:
         records = json.loads(body, strict=False)
-        if isinstance(records, dict):
-            records = [records]
-        return [
-            (str(o.get("Name", "")).strip(), str(o.get("Version Number") or "").strip())
-            for o in records
-            if isinstance(o, dict)
-        ]
     except ValueError:
-        return list(
-            zip(
-                re.findall(r'"Name"\s*:\s*"([^"]*)"', body, re.IGNORECASE),
-                re.findall(r'"Version Number"\s*:\s*"([^"]*)"', body, re.IGNORECASE),
+        # Some public files contain trailing commas or concatenated objects.
+        # Recover intact declarations only. Never zip independent field lists.
+        records = []
+        for block in re.findall(r"\{[^{}]*\}", body):
+            try:
+                records.append(json.loads(re.sub(r",\s*}$", "}", block), strict=False))
+            except ValueError:
+                continue
+    if isinstance(records, dict):
+        records = [records]
+    if not isinstance(records, list):
+        return []
+    result = []
+    for obj in records:
+        if not isinstance(obj, dict):
+            continue
+        fields = {k.lower().replace(" ", ""): v for k, v in obj.items()}
+        name = fields.get("name")
+        version = fields.get("versionnumber")
+        url = fields.get("upstreamurl")
+        result.append(
+            (
+                name.strip() if isinstance(name, str) else "",
+                str(version).strip() if type(version) in (str, int, float) else "",
+                url.strip() if isinstance(url, str) else "",
             )
         )
+    return result
+
+
+def parse_readme(body):
+    return [(name, version) for name, version, _ in readme_components(body)]
 
 
 def inventory(offline):
@@ -280,29 +304,17 @@ def inventory(offline):
             if not ver.startswith(p["repo"][13:] + "."):
                 issues.append(p["repo"] + " 版本异常")
                 ver = ""
-            records = [("Linux", ver)]
+            records = [("Linux", ver, "")]
         else:
-            records = parse_readme(meta.get("body", ""))
-        try:
-            objs = json.loads(meta.get("body", ""), strict=False)
-            if isinstance(objs, dict):
-                objs = [objs]
-        except ValueError:
-            objs = []
-        for j, (name, version) in enumerate(records or [("", "")]):
-            urls = re.findall(r'"Upstream\s*URL"\s*:\s*"([^"\n]+)"', meta.get("body", ""), re.IGNORECASE)
-            upstream = (
-                str(objs[j].get("Upstream URL", "") or "").strip()
-                if isinstance(objs, list) and j < len(objs) and isinstance(objs[j], dict)
-                else ""
-            )
+            records = readme_components(meta.get("body", ""))
+        for name, version, upstream in records or [("", "", "")]:
             result.append(
                 dict(
                     **p,
                     name=name,
                     version=version,
                     source=meta.get("url", ""),
-                    upstream=upstream or (urls[0] if urls and len(records) == 1 else ""),
+                    upstream=upstream,
                     origin="内核组件声明" if p["repo"] in KERNELS else "主清单",
                     note="OpenHarmony bundle 版本，不用于通用上游内核比对"
                     if p["repo"] in KERNELS - {"kernel_uniproton"}
