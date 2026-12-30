@@ -4,6 +4,8 @@
 
 这个项目面向负责跟踪 OpenHarmony 社区公开安全动态的同学和维护人员。它把官方公告、公开邮件、CVE 状态、上游漏洞记录与分支组件版本整理到一起。所有“初筛”结果都需要再核对补丁和实际构建情况。课题本阶段到版本筛选与消息通知为止。
 
+**Linux 服务器部署**　请先看 [Linux 安装与运行手册](LINUX.md) 和 [Debian 12 验收记录](verification/linux/README.md)。Linux 发布包内含离线依赖和 2026-12-29 公开快照，解压后可运行 `./oh-intel init`、`./oh-intel test`、`./oh-intel offline` 和 `./oh-intel verify`。从 Git 克隆时按手册第 5 节建立在线基线。
+
 ## 1　先看结果
 
 **查看已有结果**　从 [v2.1 发布页](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.1) 下载附件 `OpenHarmony.zip`。Git 克隆和 GitHub 自动生成的 Source code 压缩包均不含 `cache`、`output` 和 `snapshot`。
@@ -20,7 +22,7 @@
 
 ## 2　更新、离线复算与持续采集
 
-需要 Python 3.11 或更新版本，实测 Python 3.13.4 和 requests 2.34.2。以下命令在项目根目录的 PowerShell 中执行。依赖已安装时跳过安装步骤。
+需要 Python 3.11 或更新版本，实测 Python 3.13.4 和 requests 2.34.2。本节命令在项目根目录的 PowerShell 中执行。Linux 入口见 [Linux 安装与运行手册](LINUX.md)。依赖已安装时跳过安装步骤。
 
 **从源码首次运行**　先安装依赖并联网建立基线。CVE List 首次下载约 700 MB。跳过此步会缺少这一路数据，普通更新只会提示基线缺失。看到更新告警时，请先查看 `output/summary.json` 中的 `warnings` 和数据源状态。
 
@@ -121,12 +123,12 @@ CSV 使用带 BOM 的 UTF-8。`output/sbom` 下每条维护分支有一份 Cyclo
 
 ## 6　无人值守与旁路接入
 
-选择一种采集方式。同一数据目录同时只允许一个采集写入者。看板可单独启动。下面的部署操作均需由使用者主动执行，本次本地验收没有启用开机任务或容器。
+选择一种采集方式。同一数据目录同时只允许一个采集写入者。看板可单独启动。安装和设为开机启动是两个独立步骤，按实际环境选择。
 
 | 方式 | 使用方法 |
 |---|---|
 | Windows | PowerShell 中先用 `.\deploy\注册采集任务.ps1 -WhatIf` 查看计划，再执行 `.\deploy\注册采集任务.ps1` 注册当前用户下次登录任务。使用 `-Remove` 停止并移除。可选 `-Send feishu,qq` 要求登录任务的环境中有对应凭据，终端临时变量不会自动继承至下次登录 |
-| Linux | 将项目放到 `/opt/oh-intel`，为 `oh-intel` 用户建立 `.venv` 并安装依赖，创建可写的 `cache`、`state` 和 `output`。将 `deploy/oh-intel.service` 放入系统 unit 目录后，执行 `systemctl daemon-reload` 和 `systemctl enable --now oh-intel`。默认只做本地采集 |
+| Linux | 在新部署上执行 `sudo bash deploy/install-linux.sh`，创建专用账号及独立的采集和看板服务。按 [Linux 手册](LINUX.md) 初始化数据、核验并启用。看板只绑定回环地址，服务默认不外发 |
 | Docker Compose | `docker compose up -d --build collector` 启动本地采集，挂载宿主机数据目录。用 `docker compose down` 停止。未设定任何外发参数。可按部署策略固定已审查的镜像摘要 |
 | watchvuln | 将至少 24 位安全随机字母数字串放入 `OH_INGEST_KEY`，再运行 `docker compose --profile bridge up -d --build collector bridge watchvuln`。桥接端只连接内部网络。AVD 只走此类输入，不直接访问校验页。旁路自身数据源的可用性需单独核查 |
 | NapCatQQ | 已有 OneBot 网关时直接按第 3 节接入。旧 NapCat Docker 仓库在本轮核验时返回 404，模板使用本机镜像且禁止自动拉取。可将 `OH_NAPCAT_IMAGE` 设为已核验的兼容镜像名，核对卷路径后运行 `docker compose --profile qq up -d napcat`。仅映射宿主机回环 6099 和 3000。经授权登录后设置管理密码，启用带访问令牌的 OneBot HTTP，再由宿主机上的 Python 采集器连接 |

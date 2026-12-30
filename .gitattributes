@@ -1,0 +1,7 @@
+oh-intel text eol=lf
+*.sh text eol=lf
+*.service text eol=lf
+*.env.example text eol=lf
+deploy/linux.lock text eol=lf
+# The CVE List and NVD indexes store a digest of the original mapping bytes.
+products.txt -text

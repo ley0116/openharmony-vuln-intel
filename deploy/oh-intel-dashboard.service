@@ -1,0 +1,20 @@
+[Unit]
+Description=OpenHarmony advisory dashboard (loopback only)
+After=network.target
+
+[Service]
+Type=simple
+User=oh-intel
+WorkingDirectory=/opt/oh-intel
+ExecStart=/opt/oh-intel/oh-intel serve --port 8765
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+InaccessiblePaths=-/opt/oh-intel/cache -/opt/oh-intel/state -/opt/oh-intel/inbox
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

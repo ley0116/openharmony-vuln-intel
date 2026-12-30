@@ -1,0 +1,191 @@
+--- long.log ---
+2026-12-30T06:50:55+00:00
+Dec 30 05:18:57 ohlinux systemd[1]: Started oh-intel.service - OpenHarmony public advisory collection.
+Dec 30 05:19:00 ohlinux oh-intel[486]: SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Dec 30 05:19:01 ohlinux oh-intel[486]: Inventory 748
+Dec 30 05:19:52 ohlinux oh-intel[486]: Evidence 211644
+Dec 30 05:20:36 ohlinux oh-intel[486]: {'维护分支公告': 687, '上游初筛': 4027, '内核初筛': 9260, '待复核': 2670, '已拒绝': 30, '历史公告': 909} {'P0': 688, 'P1': 1317, 'P3': 6512, 'P2': 9066} []
+Dec 30 05:34:15 ohlinux oh-intel[486]: 快流发现输入变动，复用慢流缓存重算
+Dec 30 05:34:15 ohlinux oh-intel[486]: SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Dec 30 05:34:16 ohlinux oh-intel[486]: Inventory 748
+Dec 30 05:34:34 ohlinux oh-intel[486]: Evidence 211656
+Dec 30 05:35:08 ohlinux oh-intel[486]: {'维护分支公告': 687, '上游初筛': 4029, '内核初筛': 9260, '待复核': 2670, '已拒绝': 30, '历史公告': 909} {'P0': 688, 'P1': 1319, 'P3': 6512, 'P2': 9066} []
+Dec 30 05:49:15 ohlinux oh-intel[486]: 本轮快流已获取的数据无变化，沿用上次完整筛选。 16.843 秒 []
+Dec 30 06:04:15 ohlinux oh-intel[486]: 本轮快流已获取的数据无变化，沿用上次完整筛选。 16.882 秒 []
+Dec 30 06:19:15 ohlinux oh-intel[486]: 本轮快流已获取的数据无变化，沿用上次完整筛选。 17.342 秒 []
+Dec 30 06:34:15 ohlinux oh-intel[486]: 本轮快流已获取的数据无变化，沿用上次完整筛选。 16.684 秒 []
+Dec 30 06:49:15 ohlinux oh-intel[486]: 本轮快流已获取的数据无变化，沿用上次完整筛选。 17.259 秒 []
+NRestarts=0
+User=oh-intel
+ActiveState=active
+
+NRestarts=0
+User=oh-intel
+ActiveState=active
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13976
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211656
+PASS  Chromium routing, disclosed identifiers and community references 165
+PASS  Priorities, local and HTTP shards, first view size 79304
+HTTP PASS: overview, summary, 41 JSON+JS shard pairs, 4 CycloneDX files, shortlist.csv. Records 17585 mode fast 2026-12-30
+2026-12-30T05:14:36.319641+00:00 full time 81.8 interval 0
+2026-12-30T05:18:58.612434+00:00 full time 98.1 interval 262.3
+2026-12-30T05:33:58.589869+00:00 fast time 69.4 interval 900.0
+2026-12-30T05:48:58.589394+00:00 fast time 16.8 interval 900.0
+2026-12-30T06:03:58.589200+00:00 fast time 16.9 interval 900.0
+2026-12-30T06:18:58.589495+00:00 fast time 17.3 interval 900.0
+2026-12-30T06:33:58.589875+00:00 fast time 16.7 interval 900.0
+2026-12-30T06:48:58.590488+00:00 fast time 17.3 interval 900.0
+database, intervals and empty platform receipts PASS
+local changes 20261230-132035.txt ['OH-PR-hiviewdfx_hiview-4763']
+local changes 20261230-133506.txt ['CVE-2026-162324', 'CVE-2026-162325']
+upstream IDs without status 55
+d65c167608edb6cdf1ad38f6c7a3e36e16d27a28f9e77695ff4d359ecbc20095  preview.tar.gz
+2026-12-30T06:51:35+00:00
+
+--- long-health.json ---
+{
+  "as_of_utc": "2026-12-30T06:50:33.974+00:00",
+  "collection_7d": {
+    "observed_runs": 8,
+    "degraded_runs": 2,
+    "first_observed_utc": "2026-12-30T05:14:36.319+00:00",
+    "last_completed_utc": "2026-12-30T06:49:15.849+00:00",
+    "expected_interval_min": 15,
+    "max_gap_including_window_edges_sec": 599042.35,
+    "gaps_over_1.5_intervals": 1,
+    "regular_observations": false
+  },
+  "failed_source_calls_7d": {},
+  "deferred_source_calls_7d": {
+    "CVE-upstream": 122
+  },
+  "receipts_72h": {
+    "feishu": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    },
+    "qq": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    }
+  },
+  "note": "时间窗含两端。轮次间距只能检查缺报，零崩溃需要另查宿主日志。无批次时送达率和时延留空。"
+}
+
+--- postcompare.log ---
+2026-12-30T06:50:15+00:00
+sqlite integrity: OK
+overall logs [('full', 'ok'), ('full', 'ok'), ('fast', 'ok'), ('fast', 'ok'), ('fast', 'ok'), ('fast', 'ok'), ('fast', 'ok'), ('fast', 'ok')]
+platform delivery logs 0
+schema [('vulnerabilities',), ('inventory_snapshots',), ('source_runs',), ('delivery_logs',), ('evidence',), ('channels',), ('routing',), ('open_alerts',), ('digest_queue',)]
+17585 17585
+snapshots 17582 17585
+removed IDs 0
+new IDs 3
+{'id': 'CVE-2026-162324', 'kind': '上游', 'priority': 'P1', 'group': '上游初筛', 'status': 'PUBLISHED', 'sources': ['CVE List'], 'date': '2026-12-30', 'links': ['https://www.cve.org/CVERecord?id=CVE-2026-162324'], 'reason': '主动维护分支命中中危及以上或未评级记录'}
+{'id': 'CVE-2026-162325', 'kind': '上游', 'priority': 'P1', 'group': '上游初筛', 'status': 'PUBLISHED', 'sources': ['CVE List'], 'date': '2026-12-30', 'links': ['https://www.cve.org/CVERecord?id=CVE-2026-162325'], 'reason': '主动维护分支命中中危及以上或未评级记录'}
+{'id': 'OH-PR-hiviewdfx_hiview-4763', 'kind': '社区记录', 'priority': 'P0', 'group': '待复核', 'status': '', 'sources': ['GitCode'], 'date': '2026-12-16', 'links': ['https://gitcode.com/openharmony/hiviewdfx_hiview/pull/4763'], 'reason': '公开安全通告提及项目，需核实范围'}
+existing ID changed priority 0
+2026-12-30T06:50:21+00:00
+{
+  "mode": "fast",
+  "time": "2026-12-30T06:49:15+00:00",
+  "seconds": 17.259,
+  "changed": false,
+  "tag": "cve_2026-12-30_0500Z",
+  "sources": {
+    "hyperkitty": {
+      "requests": 0,
+      "success": 0,
+      "cached": 57,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "gitcode": {
+      "requests": 18,
+      "success": 18,
+      "cached": 11,
+      "absent": 4,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "GHSA": {
+      "requests": 0,
+      "success": 0,
+      "cached": 1,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "Chrome": {
+      "requests": 0,
+      "success": 0,
+      "cached": 1,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "OSCS": {
+      "requests": 0,
+      "success": 0,
+      "cached": 1,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "GHSA-search": {
+      "requests": 0,
+      "success": 0,
+      "cached": 2,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "mailtext": {
+      "requests": 0,
+      "success": 0,
+      "cached": 52,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    },
+    "english": {
+      "requests": 3,
+      "success": 3,
+      "cached": 57,
+      "absent": 0,
+      "failed": 0,
+      "deferred": 0,
+      "errors": []
+    }
+  },
+  "warnings": []
+}
+195M	/opt/oh-intel/cache
+185M	/opt/oh-intel/output
+96M	/opt/oh-intel/state

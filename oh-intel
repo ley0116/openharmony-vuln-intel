@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Linux entry point. Keep the current directory independent of the caller.
+set -euo pipefail
+umask 077
+cd -- "$(dirname -- "$(readlink -f -- "$0")")"
+export TZ="${TZ:-Asia/Shanghai}" PYTHONUTF8=1 PYTHONDONTWRITEBYTECODE=1
+unset PYTHONHOME PYTHONPATH PYTHONOPTIMIZE
+py=.venv/bin/python
+action=${1:-help}
+if (( $# )); then shift; fi
+
+die() { printf '%s\n' "$1" >&2; exit 2; }
+
+case "$action" in
+  -h|--help|help)
+    cat <<'HELP'
+OpenHarmony 公开漏洞情报 · Linux
+  ./oh-intel init                   创建虚拟环境，安装依赖，首次导入随包快照
+  ./oh-intel test                   单元测试，不外发
+  ./oh-intel offline                使用本地缓存重算
+  ./oh-intel verify                 核查导出与看板
+  ./oh-intel serve [--port 8765]    本机只读看板
+  ./oh-intel bootstrap              联网建立或重建 CVE List 基线
+  ./oh-intel update | fast          联网完整采集或快速检查
+  ./oh-intel watch                  持续采集，OH_INTERVAL 默认 15 分钟
+  ./oh-intel health                 查询 SQLite 采集与投递统计
+  ./oh-intel bridge                 启动本机 watchvuln 接收端
+  ./oh-intel inventory 分支 绝对路径  导入本机公开分支的组件声明
+在线命令仅在显式附加 --send feishu 或 --send qq 时外发。详见 LINUX.md。
+HELP
+    exit 0 ;;
+  init)
+    (( $# == 0 )) || die "用法：./oh-intel init"
+    python=${OH_PYTHON:-python3}
+    if [[ -f deploy/snapshot.tar.gz && ! -d deploy/wheelhouse ]]; then
+      die "缺少随包依赖，请校验并重新解压 Linux 包"
+    fi
+    "$python" -I -c 'import sys,sqlite3,venv; sys.exit(sys.version_info < (3, 11))' ||
+      die "需要 Python 3.11+、sqlite3 和 venv，可设置 OH_PYTHON 指定解释器"
+    if [[ -d deploy/wheelhouse ]]; then
+      # Minimal Debian images may ship venv without ensurepip. Use the verified
+      # pip wheel as a temporary installer, never the system site-packages.
+      "$python" -I -m venv --without-pip .venv
+      wheel=( deploy/wheelhouse/pip-*.whl )
+      digest=$(awk -F: '/^pip==/{print $2}' deploy/linux.lock)
+      [[ ${#wheel[@]} == 1 && $digest =~ ^[a-f0-9]{64}$ ]] || die "pip 安装包或锁文件异常"
+      printf '%s  %s\n' "$digest" "${wheel[0]}" | sha256sum --check --status || die "pip 校验失败"
+      pip=( env PIP_CONFIG_FILE=/dev/null PYTHONPATH="$PWD/${wheel[0]}" "$py" -P -m pip --isolated --disable-pip-version-check )
+      "${pip[@]}" install --no-index --no-cache-dir --find-links deploy/wheelhouse --require-hashes -r deploy/linux.lock
+    else
+      "$python" -I -m venv .venv || die "请安装对应版本的 python3-venv，并检查目录写权限"
+      pip=( "$py" -I -m pip --isolated --disable-pip-version-check )
+      "${pip[@]}" install -r requirements.txt
+    fi
+    "${pip[@]}" check
+    if [[ -f deploy/snapshot.tar.gz ]]; then
+      if [[ ! -e cache && ! -e state && ! -e output ]]; then
+        tar --extract --gzip --keep-old-files --no-same-owner --no-same-permissions -f deploy/snapshot.tar.gz
+        printf '%s\n' '已导入公开快照。运行 ./oh-intel offline 和 ./oh-intel verify 生成并核对看板。'
+      else
+        printf '%s\n' '已有本地数据目录，跳过快照导入。'
+      fi
+    fi
+    mkdir -p cache state output inbox
+    exit 0 ;;
+  test|offline|verify|serve|bootstrap|update|fast|watch|health|bridge|inventory) ;;
+  *) die "未知操作，请运行 ./oh-intel help" ;;
+esac
+[[ -x "$py" ]] || die "请先执行 ./oh-intel init"
+run=( "$py" -B -X utf8 -u )
+case "$action" in
+  test)   exec "${run[@]}" -m unittest discover "$@" ;;
+  verify) exec "${run[@]}" verify.py "$@" ;;
+  serve)  exec "${run[@]}" monitor.py --serve "$@" ;;
+  health) exec "${run[@]}" health.py --interval "${OH_INTERVAL:-15}" "$@" ;;
+  bridge) exec "${run[@]}" advisory_feeds.py "$@" ;;
+esac
+
+# Hold a second lock across watch sleeps, bootstrap and local imports.
+command -v flock >/dev/null || die "请安装 util-linux 提供的 flock"
+exec 9>cache/collector.lock
+if ! flock -n 9; then
+  echo '采集目录正在使用，请先停止已有的采集任务。' >&2
+  exit 75
+fi
+case "$action" in
+  offline)   exec "${run[@]}" monitor.py --offline "$@" ;;
+  bootstrap) exec "${run[@]}" cvelist.py --bootstrap "$@" ;;
+  update)    exec "${run[@]}" monitor.py "$@" ;;
+  fast)      exec "${run[@]}" monitor.py --fast "$@" ;;
+  watch)     exec "${run[@]}" monitor.py --watch "${OH_INTERVAL:-15}" "$@" ;;
+  inventory) exec "${run[@]}" local_inventory.py "$@" ;;
+esac

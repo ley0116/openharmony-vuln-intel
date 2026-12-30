@@ -13,3 +13,6 @@ snapshot/
 *.log
 inbox/
 *.sqlite*
+/dist/
+/deploy/wheelhouse/
+/deploy/snapshot.tar.gz

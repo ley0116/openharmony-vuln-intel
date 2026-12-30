@@ -1,0 +1,189 @@
+--- services.log ---
+2026-12-30T05:14:35+00:00
+{'as_of': '2026-12-30', 'records': 17582, 'priority': {'P0': 687, 'P1': 1317, 'P3': 6512, 'P2': 9066}, 'groups': {'维护分支公告': 687, '上游初筛': 4027, '内核初筛': 9260, '待复核': 2669, '已拒绝': 30, '历史公告': 909}, 'checks': {'待复核': 18419, '区间外': 122184, '命中': 70993, '平台不适用': 48}, 'warnings': [], 'optional_unavailable': ['CVE-upstream']}
+{'requests': 12, 'success': 12, 'cached': 0, 'absent': 0, 'failed': 0, 'deferred': 79, 'errors': []}
+service running against refreshed public cache with fresh SQLite
+Created symlink /etc/systemd/system/multi-user.target.wants/oh-intel.service → /etc/systemd/system/oh-intel.service.
+active
+active
+MainPID=1877
+NRestarts=0
+User=oh-intel
+ActiveState=active
+USER     COMMAND
+oh-intel .venv/bin/python -B -X utf8 -u monitor.py --watch 15
+采集目录正在使用，请先停止已有的采集任务。
+parallel writer correctly blocked: 75
+active
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:8765      0.0.0.0:*
+enabled
+enabled
+Dec 30 05:14:36 ohlinux systemd[1]: Started oh-intel.service - OpenHarmony public advisory collection.
+Dec 30 05:14:37 ohlinux oh-intel[1877]: SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Dec 30 05:14:38 ohlinux oh-intel[1877]: Inventory 748
+2026-12-30T05:14:42+00:00
+
+--- service-verify.log ---
+2026-12-30T05:16:20+00:00
+active
+active
+Dec 30 05:14:36 ohlinux systemd[1]: Started oh-intel.service - OpenHarmony public advisory collection.
+Dec 30 05:14:37 ohlinux oh-intel[1877]: SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Dec 30 05:14:38 ohlinux oh-intel[1877]: Inventory 748
+Dec 30 05:15:16 ohlinux oh-intel[1877]: Evidence 211644
+Dec 30 05:15:58 ohlinux oh-intel[1877]: {'维护分支公告': 687, '上游初筛': 4027, '内核初筛': 9260, '待复核': 2669, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1317, 'P3': 6512, 'P2': 9066} []
+{'as_of': '2026-12-30', 'records': 17582, 'priority': {'P0': 687, 'P1': 1317, 'P3': 6512, 'P2': 9066}, 'checks': {'待复核': 18419, '区间外': 122184, '命中': 70993, '平台不适用': 48}, 'warnings': [], 'optional_unavailable': ['CVE-upstream']}
+{'requests': 12, 'success': 12, 'cached': 12, 'absent': 0, 'failed': 0, 'deferred': 67, 'errors': []}
+{'observed_runs': 1, 'degraded_runs': 1, 'first_observed_utc': '2026-12-30T05:14:36.319+00:00', 'last_completed_utc': '2026-12-30T05:15:58.127+00:00', 'expected_interval_min': 15, 'max_gap_including_window_edges_sec': 604695.79, 'gaps_over_1.5_intervals': 1, 'regular_observations': False}
+{} {'CVE-upstream': 67}
+No external notifications PASS
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13974
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211644
+PASS  Chromium routing, disclosed identifiers and community references 164
+PASS  Priorities, local and HTTP shards, first view size 79416
+HTTP PASS: overview, summary, 41 JSON+JS shard pairs, 4 CycloneDX files, shortlist.csv. Records 17582 mode full 2026-12-30
+SQLite integrity, empty delivery logs PASS
+NRestarts=0
+User=oh-intel
+ActiveState=active
+
+NRestarts=0
+User=oh-intel
+ActiveState=active
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:8765      0.0.0.0:*
+
+--- service-health.json ---
+{
+  "as_of_utc": "2026-12-30T05:16:20.533+00:00",
+  "collection_7d": {
+    "observed_runs": 1,
+    "degraded_runs": 1,
+    "first_observed_utc": "2026-12-30T05:14:36.319+00:00",
+    "last_completed_utc": "2026-12-30T05:15:58.127+00:00",
+    "expected_interval_min": 15,
+    "max_gap_including_window_edges_sec": 604695.79,
+    "gaps_over_1.5_intervals": 1,
+    "regular_observations": false
+  },
+  "failed_source_calls_7d": {},
+  "deferred_source_calls_7d": {
+    "CVE-upstream": 67
+  },
+  "receipts_72h": {
+    "feishu": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    },
+    "qq": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    }
+  },
+  "note": "时间窗含两端。轮次间距只能检查缺报，零崩溃需要另查宿主日志。无批次时送达率和时延留空。"
+}
+
+--- reboot.log ---
+boot_id changed PASS
+2026-12-30T05:19:00+00:00
+Linux 6.1.0-59-amd64 x86_64 GNU/Linux
+Python 3.11.2
+systemd 252 (252.39-1~deb12u2)
+ 05:19:00 up 1 min,  0 user,  load average: 0.53, 0.18, 0.06
+enabled
+enabled
+active
+active
+NRestarts=0
+User=oh-intel
+ActiveState=active
+
+NRestarts=0
+User=oh-intel
+ActiveState=active
+State  Recv-Q Send-Q Local Address:Port Peer Address:PortProcess
+LISTEN 0      5          127.0.0.1:8765      0.0.0.0:*
+Dashboard available after reboot 2026-12-30 17582
+Dec 30 05:18:57 ohlinux systemd[1]: Started oh-intel.service - OpenHarmony public advisory collection.
+Dec 30 05:19:00 ohlinux oh-intel[486]: SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Dec 30 05:18:57 ohlinux systemd[1]: Started oh-intel.service - OpenHarmony public advisory collection.
+Dec 30 05:19:00 ohlinux oh-intel[486]: SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Dec 30 05:19:01 ohlinux oh-intel[486]: Inventory 748
+Dec 30 05:19:52 ohlinux oh-intel[486]: Evidence 211644
+Dec 30 05:20:36 ohlinux oh-intel[486]: {'维护分支公告': 687, '上游初筛': 4027, '内核初筛': 9260, '待复核': 2670, '已拒绝': 30, '历史公告': 909} {'P0': 688, 'P1': 1317, 'P3': 6512, 'P2': 9066} []
+post-reboot observed runs 2
+latest full 2026-12-30 17583 [] {'requests': 12, 'success': 12, 'cached': 24, 'absent': 0, 'failed': 0, 'deferred': 55, 'errors': []}
+history preserved, zero external batches PASS
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13974
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211644
+PASS  Chromium routing, disclosed identifiers and community references 165
+PASS  Priorities, local and HTTP shards, first view size 79416
+HTTP PASS: overview, summary, 41 JSON+JS shard pairs, 4 CycloneDX files, shortlist.csv. Records 17583 mode full 2026-12-30
+active
+active
+2026-12-30T05:21:13+00:00
+
+--- reboot-health.json ---
+{
+  "as_of_utc": "2026-12-30T05:20:41.668+00:00",
+  "collection_7d": {
+    "observed_runs": 2,
+    "degraded_runs": 2,
+    "first_observed_utc": "2026-12-30T05:14:36.319+00:00",
+    "last_completed_utc": "2026-12-30T05:20:36.741+00:00",
+    "expected_interval_min": 15,
+    "max_gap_including_window_edges_sec": 604434.65,
+    "gaps_over_1.5_intervals": 1,
+    "regular_observations": false
+  },
+  "failed_source_calls_7d": {},
+  "deferred_source_calls_7d": {
+    "CVE-upstream": 122
+  },
+  "receipts_72h": {
+    "feishu": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    },
+    "qq": {
+      "baseline_utc": null,
+      "batches": 0,
+      "ack_batches": 0,
+      "success_pct": null,
+      "ack_types": [],
+      "immediate_event_samples": 0,
+      "median_sys_s": null,
+      "max_sys_s": null,
+      "sys_lt_30_pct": null
+    }
+  },
+  "note": "时间窗含两端。轮次间距只能检查缺报，零崩溃需要另查宿主日志。无批次时送达率和时延留空。"
+}

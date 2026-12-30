@@ -7,9 +7,11 @@ Wants=network-online.target
 Type=simple
 User=oh-intel
 WorkingDirectory=/opt/oh-intel
-ExecStart=/opt/oh-intel/.venv/bin/python -B -X utf8 -u monitor.py --watch 15
+Environment=OH_SEND_ARGS=
 EnvironmentFile=-/etc/oh-intel.env
+ExecStart=/opt/oh-intel/oh-intel watch $OH_SEND_ARGS
 Restart=on-failure
+RestartPreventExitStatus=2
 RestartSec=60
 NoNewPrivileges=true
 PrivateTmp=true
