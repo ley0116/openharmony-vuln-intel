@@ -1,12 +1,95 @@
-# OpenHarmony 漏洞情报使用说明 · v2.1
+# OpenHarmony 漏洞情报
 
-[下载含看板的 v2.1 发布包](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.1) · [系统设计与演进验收](系统设计与演进验收报告.md) · [预警卡片演示](演示/预警卡片.html) · [首轮调研](调研与首轮验证报告.md) · [增量对照](增量核验.md)
+本项目汇总 OpenHarmony 官方安全公告、公开邮件、CVE 状态及上游漏洞记录，结合维护分支的组件版本进行初筛，并支持飞书和 QQ 通知。版本命中后，仍需核对补丁、配置和产品构建情况才能判断实际影响。
 
-这个项目面向负责跟踪 OpenHarmony 社区公开安全动态的同学和维护人员。它把官方公告、公开邮件、CVE 状态、上游漏洞记录与分支组件版本整理到一起。所有“初筛”结果都需要再核对补丁和实际构建情况。课题本阶段到版本筛选与消息通知为止。
+| 发布版本 | 下载附件 | 使用指南 |
+|---|---|---|
+| [Linux 服务器版 v2.2](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.2) | [oh-intel-linux.tar.gz](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2/oh-intel-linux.tar.gz) · [SHA-256 校验文件](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2/oh-intel-linux.tar.gz.sha256) | [离线验收、看板与 systemd 部署](#linux) |
+| [Windows 可复现版 v2.1](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.1) | [OpenHarmony.zip](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.1/OpenHarmony.zip) | [打开已有看板、更新与持续采集](#windows) |
 
-**Linux 服务器部署**　请先看 [Linux 安装与运行手册](LINUX.md) 和 [Debian 12 验收记录](verification/linux/README.md)。Linux 发布包内含离线依赖和 2026-12-29 公开快照，解压后可运行 `./oh-intel init`、`./oh-intel test`、`./oh-intel offline` 和 `./oh-intel verify`。从 Git 克隆时按手册第 5 节建立在线基线。
+请下载表中的发布附件。Git 克隆和 GitHub 自动生成的 **Source code** 压缩包不含离线快照。从源码运行 Linux 版时，按 [Linux 手册第 5 节](LINUX.md) 联网建立基线。
 
-## 1　先看结果
+[系统设计与演进验收](系统设计与演进验收报告.md) · [预警卡片演示](演示/预警卡片.html) · [首轮调研](调研与首轮验证报告.md) · [增量对照](增量核验.md)
+
+<a name="linux"></a>
+
+## 1　Linux 服务器版 v2.2
+
+### 下载与离线验收
+
+需要 Bash、Python 3.11 或更高版本（含 `venv`、`sqlite3` 和 `lzma`）、GNU tar、gzip、coreutils、awk 和 `flock`。Debian 12 可用 `sudo apt-get install python3 python3-venv util-linux tar gzip coreutils mawk tzdata curl` 补齐依赖。
+
+用普通账号在**新目录**中下载两个附件。离线服务器可从其他电脑下载并复制这两个文件，直接从校验步骤开始。
+
+```bash
+release=https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2
+curl -fLO "$release/oh-intel-linux.tar.gz" &&
+curl -fLO "$release/oh-intel-linux.tar.gz.sha256"
+```
+
+发布包 SHA-256 为 `61863b66d5bca769535e6097db01177fd9bd5eb5ac3c1d917f9fc54cde094c3e`。以下命令依次校验、解压、初始化、测试和复算，任一步失败都会停止后续步骤。
+
+```bash
+sha256sum -c oh-intel-linux.tar.gz.sha256 &&
+tar -xzf oh-intel-linux.tar.gz &&
+cd oh-intel &&
+./oh-intel init &&
+./oh-intel test &&
+./oh-intel offline &&
+./oh-intel verify
+```
+
+发布包自带 Python 依赖和 **2026-12-29** 公开快照。首次初始化会建立独立虚拟环境并导入快照，重复初始化会保留已有数据。离线复算不联网、不发送通知。v2.2 在 Debian 12 x86_64、Python 3.11.2 上通过 161 项测试，`verify` 输出 7 行 `PASS`。快照包含 4 个维护分支、748 条组件声明、17,507 条情报和 211,320 条版本证据。
+
+### 访问看板与前台采集
+
+在解压后的 `oh-intel` 目录运行 `./oh-intel serve`。看板只监听服务器的 `127.0.0.1:8765`。远程访问时，在个人电脑另开终端，将 `user@server` 换成实际登录账号和主机地址，保持以下 SSH 连接开启。
+
+```bash
+ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 user@server
+```
+
+在个人电脑打开 [本机看板](http://127.0.0.1:8765/)。看板没有登录验证，请勿将端口直接开放到公网。看板只展示已有结果，需要联网刷新时，在服务器的另一个终端进入同一目录，按需选择命令。
+
+| 命令 | 用途 |
+|---|---|
+| `./oh-intel update` | 完整采集一次，更新 `output/` |
+| `./oh-intel fast` | 检查增量，缺少在线检查点时自动完整采集 |
+| `./oh-intel watch` | 持续采集，默认每 15 分钟检查一次，每 6 小时完整刷新，按 Ctrl+C 停止 |
+| `./oh-intel health` | 查看本机采集、数据源异常和投递统计 |
+
+同一数据目录只允许一个写入任务。退出码 `75` 表示已有任务持锁，请等它完成或停止采集后再执行复算、导入等操作。
+
+### 用 systemd 长期运行
+
+以下步骤仅用于**首次安装**。先按 Ctrl+C 停止前台看板和轮询，在解压目录执行安装。请选择服务账号可执行的系统 Python，例如 Debian 12 的 `/usr/bin/python3`。安装器会创建专用账号和独立的 `/opt/oh-intel` 目录，不会迁入前台运行数据或凭据，因此需在服务目录重新复算和校验。
+
+```bash
+sudo bash deploy/install-linux.sh &&
+sudo -u oh-intel /opt/oh-intel/oh-intel offline &&
+sudo -u oh-intel /opt/oh-intel/oh-intel verify &&
+sudo systemctl enable --now oh-intel-dashboard
+```
+
+此时可通过上面的 SSH 转发查看离线结果。确认服务器能访问公开数据源并检查 `/etc/oh-intel.env` 后，再启用在线采集。
+
+```bash
+sudo systemctl enable --now oh-intel
+sudo systemctl status oh-intel oh-intel-dashboard --no-pager
+sudo journalctl -u oh-intel -n 40 --no-pager
+```
+
+- **检查采集结果**　首次在线采集完成后，用 `sudo -u oh-intel /opt/oh-intel/oh-intel health` 查看统计，核对 `/opt/oh-intel/output/last_poll.json` 的轮询时间及异常。
+- **调整轮询间隔**　用 `sudoedit /etc/oh-intel.env` 设置 `OH_INTERVAL`（分钟，最小 15），再执行 `sudo systemctl restart oh-intel`。如设为 30，手工查看统计时使用 `sudo -u oh-intel /opt/oh-intel/oh-intel health --interval 30`。
+- **停用服务**　执行 `sudo systemctl disable --now oh-intel oh-intel-dashboard` 停止两个服务并取消开机启动，已有数据保留。
+
+已有部署请先备份，按 [Linux 安装与运行手册](LINUX.md) 处理迁移、故障重试和自定义配置。[早期 Debian 12 验收记录](verification/linux/README.md) 对应发布前的构建，校验 v2.2 请使用页首的 SHA-256 文件。
+
+<a name="windows"></a>
+
+## 2　Windows 可复现版 v2.1
+
+### 先看结果
 
 **查看已有结果**　从 [v2.1 发布页](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.1) 下载附件 `OpenHarmony.zip`。Git 克隆和 GitHub 自动生成的 Source code 压缩包均不含 `cache`、`output` 和 `snapshot`。
 
@@ -20,7 +103,7 @@
 
 默认打开“维护分支公告”。选择分类后，搜索只在该分类中进行。点击已选分类或“重置”可查全部。Linux 单独列出，汇报时不应把内核初筛条数当作产品未修复漏洞总数。
 
-## 2　更新、离线复算与持续采集
+### 更新、离线复算与持续采集
 
 需要 Python 3.11 或更新版本，实测 Python 3.13.4 和 requests 2.34.2。本节命令在项目根目录的 PowerShell 中执行。Linux 入口见 [Linux 安装与运行手册](LINUX.md)。依赖已安装时跳过安装步骤。
 
@@ -60,7 +143,11 @@ python -X utf8 verify.py
 
 ## 3　飞书和 QQ
 
-默认仅生成[消息预览](output/preview.txt)与[本轮变化](output/changes.txt)。只有显式提供 `--send` 和相应环境变量后才会启用外发。首次启用每个渠道只建立该渠道的基线，防止把多年历史消息集中发进群里。后续运行才向已选渠道推送新增或变化的记录。
+在线采集默认只在本地生成消息预览 `output/preview.txt` 和本轮变化 `output/changes.txt`。只有显式提供 `--send` 和相应环境变量后才会启用外发。首次启用每个渠道只建立该渠道的基线，防止把多年历史消息集中发进群里。后续运行才向已选渠道推送新增或变化的记录。
+
+**Linux 服务**　用 `sudoedit /etc/oh-intel.env` 修改配置，保持文件由 root 持有、权限为 `0600`。默认 `OH_SEND_ARGS=` 关闭外发。启用飞书可设 `OH_SEND_ARGS="--send feishu"`，启用 QQ 可设 `OH_SEND_ARGS="--send qq"`，并按 [Linux 手册第 3 节](LINUX.md) 填写对应凭据。保存后执行 `sudo systemctl restart oh-intel`。前台命令不会读取该配置文件。
+
+**Windows 终端**　以下命令使用当前 PowerShell 会话的环境变量。
 
 **飞书。** 在有权限的群里添加[飞书自定义机器人](https://open.feishu.cn/document/client-docs/bot-v3/add-custom-bot)，取得 Webhook。如启用了签名校验，再配置签名密钥。机器人如配置了关键词，建议包含消息中固定出现的 `OpenHarmony`。下例适用于 PowerShell 7，输入的凭据仅在当前会话使用。
 
@@ -92,19 +179,21 @@ python -X utf8 monitor.py --watch 15 --send qq
 
 ## 4　如何查证每条情报
 
-| 文件 | 用途 |
+Windows 和 Linux 前台运行时，请打开项目目录下的 `output/`。systemd 部署请查看 `/opt/oh-intel/output/`。下表列出本地输出文件，部分文件在首次在线采集后才会生成。
+
+| 输出文件 | 用途 |
 |---|---|
-| [数据摘要](output/summary.json) · [分支生命周期](output/lifecycle.csv) | 核查时间、数据快照、分支发布依据、当期安全补丁标签和异常 |
-| [官方公告原始行](output/advisories.csv) · [邮件归档](output/mail.csv) | 留存跨月记录、原始版本、SA、公告地址和修复链接 |
-| [CVE 状态表](output/cve_status.csv) · [预留编号](output/reserved.csv) | 仅针对公告中出现的 CVE，核查编号状态与来源 |
-| [分支组件清单](output/inventory.csv) · [未映射声明](output/unmapped.csv) · [公告与清单差异](output/manifest_gaps.csv) | 核对仓库、路径、引用、组件、声明版本和覆盖缺口 |
-| [维护分支公告](output/maintained.csv) · [普通上游初筛](output/upstream.csv) · [内核初筛](output/kernel.csv) | 三张表按编号互斥，共同构成[初筛清单](output/shortlist.csv) |
-| [规则明细](output/evidence.csv) | 按编号、分支、仓库、证据来源核查每条规则。保留命中、区间外与待复核结果 |
-| [全源去重表](output/all.csv) · [结构化记录](output/records.json) | 检索全部已归类记录，包括历史、已拒绝和待复核。仅有区间外证据的编号只保留在规则明细中 |
-| [映射覆盖](output/coverage.csv) · [子目录](output/embedded.csv) | 逐项区分候选名称、实际获得的规则、版本命中和目录分页状态 |
-| [双语核验](output/bilingual.csv) · [邮件月份](output/mail_months.csv) | 分开列明空月份、读取异常与编号差异 |
-| [社区动态](output/community.csv) · [外部依据](output/external.csv) | 公开编号、状态、PR 目标、标题与来源链接 |
-| [最后轮询](output/last_poll.json) · [投递明细](output/delivery.csv) | 最后一次在线检查及最近 5,000 条平台响应明细。空表表示没有投递明细 |
+| `summary.json` · `lifecycle.csv` | 从数据摘要和分支生命周期核查快照日期、分支发布依据、当期安全补丁标签和异常 |
+| `advisories.csv` · `mail.csv` | 从官方公告原始行和邮件归档核对跨月记录、原始版本、SA、公告地址和修复链接 |
+| `cve_status.csv` · `reserved.csv` | 核查公告中出现的 CVE 的状态、来源和预留编号 |
+| `inventory.csv` · `unmapped.csv` · `manifest_gaps.csv` | 对照分支组件清单、未映射声明及公告与清单的差异，检查仓库、路径、引用、组件和声明版本 |
+| `maintained.csv` · `upstream.csv` · `kernel.csv` | 维护分支公告、普通上游初筛和内核初筛按编号互斥，共同构成初筛清单 `shortlist.csv` |
+| `evidence.csv` | 按编号、分支、仓库、证据来源核查规则明细。保留命中、区间外与待复核结果 |
+| `all.csv` · `records.json` | 从全源去重表和结构化记录检索已归类的条目，包括历史、已拒绝和待复核。仅有区间外证据的编号只保留在规则明细中 |
+| `coverage.csv` · `embedded.csv` | 核查映射覆盖和子目录，区分候选名称、实际获得的规则、版本命中和目录分页状态 |
+| `bilingual.csv` · `mail_months.csv` | 对照双语核验和邮件月份，区分空月份、读取异常与编号差异 |
+| `community.csv` · `external.csv` | 查看社区动态和外部依据中的公开编号、状态、PR 目标、标题与来源链接 |
+| `last_poll.json` · `delivery.csv` | 最后一次在线检查及最近 5,000 条平台响应明细。空表表示没有投递明细 |
 
 CSV 使用带 BOM 的 UTF-8。`output/sbom` 下每条维护分支有一份 CycloneDX 1.6 JSON，覆盖本轮从源代码仓库提取的声明。实际设备、预编译组件、静态链接库或厂商定制内容需要产品侧物料清单确认。
 
@@ -119,7 +208,7 @@ CSV 使用带 BOM 的 UTF-8。`output/sbom` 下每条维护分支有一份 Cyclo
 - 随附的 CVE List 关注索引足够日常使用。若无基线、已调整 `products.txt` 或积压较久，可在线执行 `python -X utf8 cvelist.py --bootstrap` 再执行 `python -X utf8 monitor.py`。重建需下载当日约 700 MB 的压缩包，另需解压空间和时间。项目不执行下载包内的代码。
 - 接入新组件时先确认厂商与产品身份。在 `products.txt` 补充精确厂商和产品对，或在 `supplement.py` 补充 OSV 生态映射。特殊的版本排序只应接入已经核实的组件和系列。若上游规则复杂或元数据有冲突，应保留待复核理由。
 
-压缩包包含离线复算所需的缓存 JSON 和两期核验资料，省去了 CVE List 原始大包和 NVD 年度压缩原件。若线上数据更新，程序会按需重新下载受影响的年度包。用户已有的第三方依赖不会随项目打包。
+Windows v2.1 压缩包包含离线复算所需的缓存 JSON 和两期核验资料，省去了 CVE List 原始大包和 NVD 年度压缩原件。若线上数据更新，程序会按需重新下载受影响的年度包。用户已有的第三方依赖不会随项目打包。
 
 ## 6　无人值守与旁路接入
 
@@ -128,7 +217,7 @@ CSV 使用带 BOM 的 UTF-8。`output/sbom` 下每条维护分支有一份 Cyclo
 | 方式 | 使用方法 |
 |---|---|
 | Windows | PowerShell 中先用 `.\deploy\注册采集任务.ps1 -WhatIf` 查看计划，再执行 `.\deploy\注册采集任务.ps1` 注册当前用户下次登录任务。使用 `-Remove` 停止并移除。可选 `-Send feishu,qq` 要求登录任务的环境中有对应凭据，终端临时变量不会自动继承至下次登录 |
-| Linux | 在新部署上执行 `sudo bash deploy/install-linux.sh`，创建专用账号及独立的采集和看板服务。按 [Linux 手册](LINUX.md) 初始化数据、核验并启用。看板只绑定回环地址，服务默认不外发 |
+| Linux | 按 [Linux 服务器版部署步骤](#linux) 安装独立的采集和看板服务。看板只绑定回环地址，服务默认不外发 |
 | Docker Compose | `docker compose up -d --build collector` 启动本地采集，挂载宿主机数据目录。用 `docker compose down` 停止。未设定任何外发参数。可按部署策略固定已审查的镜像摘要 |
 | watchvuln | 将至少 24 位安全随机字母数字串放入 `OH_INGEST_KEY`，再运行 `docker compose --profile bridge up -d --build collector bridge watchvuln`。桥接端只连接内部网络。AVD 只走此类输入，不直接访问校验页。旁路自身数据源的可用性需单独核查 |
 | NapCatQQ | 已有 OneBot 网关时直接按第 3 节接入。旧 NapCat Docker 仓库在本轮核验时返回 404，模板使用本机镜像且禁止自动拉取。可将 `OH_NAPCAT_IMAGE` 设为已核验的兼容镜像名，核对卷路径后运行 `docker compose --profile qq up -d napcat`。仅映射宿主机回环 6099 和 3000。经授权登录后设置管理密码，启用带访问令牌的 OneBot HTTP，再由宿主机上的 Python 采集器连接 |
@@ -136,6 +225,8 @@ CSV 使用带 BOM 的 UTF-8。`output/sbom` 下每条维护分支有一份 Cyclo
 已有 [watchvuln](https://github.com/zema1/watchvuln) 时，也可用 `python -X utf8 advisory_feeds.py` 启动本机回环接收端。向 `http://127.0.0.1:8787/watch/<OH_INGEST_KEY>` 提交[上游消息格式](https://github.com/zema1/watchvuln/blob/main/examples/webhook/README.md)，或将对应 JSON 单条或数组放在 `inbox`。只保存通知所需字段，密钥不可写入链接截图或发布包。`--container` 仅供隔离网络下的桥接容器使用。另见 [NapCatQQ 项目主页](https://github.com/NapNeko/NapCatQQ)。
 
 ## 7　验收与代码入口
+
+以下 PowerShell 命令适用于项目源码或包含审计和回放脚本的 Windows 完整包。Linux 发布包的测试与数据校验见[第 1 节](#linux)。
 
 ```powershell
 python -X utf8 -m unittest -v
@@ -148,7 +239,7 @@ python -X utf8 replay.py
 
 单元测试使用临时数据库、本机回环 HTTP 和模拟接口。`verify.py` 核对去重、分组、CVE 状态、组件清单、分支匹配、规则明细和全部看板分片。`audit_rules.py` 复核初始 164 个编号。另见[测试日志](verification/evolution-tests.txt)、[跨文件一致性](verification/evolution-integrity.txt)、[清单规范校验](verification/evolution-sbom.txt)及[桌面和手机宽度检查](verification/evolution-ui.txt)。
 
-`monitor.py` 负责主流程，`scheduler.py` 负责轮询、输入变化与单写锁。`collect.py`、`assets.py`、`chromium_inventory.py` 处理资产。`feeds.py`、`cvelist.py`、`supplement.py`、`bulletins.py`、`gitcode_watch.py`、`advisory_feeds.py` 负责采集。`versions.py` 和 `screen.py` 负责初筛。`storage.py`、`routing.py` 与 `notify.py` 负责记账和通知。`sbom.py` 输出清单，`dashboard.html` 是模板，使用时打开 [output/index.html](output/index.html)。
+`monitor.py` 负责主流程，`scheduler.py` 负责轮询、输入变化与单写锁。`collect.py`、`assets.py`、`chromium_inventory.py` 处理资产。`feeds.py`、`cvelist.py`、`supplement.py`、`bulletins.py`、`gitcode_watch.py`、`advisory_feeds.py` 负责采集。`versions.py` 和 `screen.py` 负责初筛。`storage.py`、`routing.py` 与 `notify.py` 负责记账和通知。`sbom.py` 输出清单，`dashboard.html` 是模板，生成的看板入口为 `output/index.html`。
 
 课堂演示优先运行 `demo.py` 查看新版路由。`replay.py` 另行保留首轮与次日差异的四轮历史回放。两者都不访问群机器人。编辑 Markdown 后，可选执行 `python -m pip install Markdown` 和 `python -X utf8 docs/build.py` 重建四份阅读页面。
 
