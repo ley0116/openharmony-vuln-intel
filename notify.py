@@ -13,6 +13,10 @@ import requests
 from collect import BASE, dump, issues, load
 
 
+class BatchRejected(ValueError):
+    """A payload-specific refusal. Unknown errors stop this channel for the round."""
+
+
 def message(t, action):
     def labels(keys):
         return "、".join(b.replace("OpenHarmony-", "") for b in keys) or "无"
@@ -81,6 +85,12 @@ def send(channel, text):
         else obj.get("retcode") == 0 and obj.get("status") == "ok"
     )
     if not ok:
+        # Payload or keyword errors only. In particular, Feishu 11232 and HTTP
+        # 429 are channel limits, not an invitation to try the next message.
+        if channel == "feishu" and obj.get("code", obj.get("StatusCode")) in (9499, 19024):
+            raise BatchRejected("飞书消息内容被拒")
+        if channel == "qq" and obj.get("retcode") in (1413, 1422):
+            raise BatchRejected("QQ 消息内容被拒")
         raise ValueError("平台拒收")
 
 
