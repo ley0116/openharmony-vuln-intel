@@ -1,11 +1,14 @@
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import collect
+import dashboard
+import monitor
 import scheduler
 import storage
 
@@ -25,7 +28,9 @@ class PollRecovery(unittest.TestCase):
         self.enterContext(patch.object(scheduler, "CHECK", self.root / "poll.json"))
         self.enterContext(patch.object(scheduler.sources, "stats", {}))
         self.enterContext(
-            patch.object(scheduler, "ThreadPoolExecutor", side_effect=AssertionError("unexpected poll"))
+            patch.object(
+                scheduler, "ThreadPoolExecutor", side_effect=AssertionError("unexpected poll")
+            )
         )
         self.enterContext(patch.object(scheduler, "issues", []))
         self.enterContext(patch("builtins.print"))
@@ -33,9 +38,18 @@ class PollRecovery(unittest.TestCase):
         self.last = self.out / "last_poll.json"
         collect.dump(scheduler.CHECK, {"signature": "signature", "branches": []})
         collect.dump(self.last, {"mode": "full", "recomputed": True})
+        self.summary = self.out / "summary.json"
+        shards = {group: [] for group in dashboard.GROUPS}
+        shards["维护分支公告"] = ["data/official-0"]
         collect.dump(
-            self.out / "summary.json",
-            {"shards": {"维护分支公告": ["data/official-0"]}, "offline": False},
+            self.summary,
+            {
+                "shards": shards,
+                "months": 1,
+                "offline": False,
+                "groups": {"维护分支公告": 1},
+                "inventory": {"entries": 0},
+            },
         )
         collect.dump(self.out / "records.json", [])
         for f in ("index.html", "data/official-0.json", "data/official-0.js"):
@@ -62,6 +76,130 @@ class PollRecovery(unittest.TestCase):
         collect.dump(scheduler.CHECK, {"signature": "old"})
         self.rebuild()
 
+    def test_invalid_manifest_cannot_skip_repair(self):
+        stats = collect.load(self.summary)
+        shards = stats.pop("shards")
+        collect.dump(self.summary, stats)
+        self.rebuild()
+        for manifest in (None, {}, [], {"维护分支公告": []}):
+            collect.dump(self.summary, dict(stats, shards=manifest))
+            self.rebuild()
+        for names in (
+            None,
+            "data/official-0",
+            1,
+            {},
+            [],
+            [None],
+            ["data/official-0", "data/official-0"],
+        ):
+            with self.subTest(names=names):
+                shards["维护分支公告"] = names
+                collect.dump(self.summary, dict(stats, shards=shards))
+                self.rebuild()
+        (self.out / "index.html").unlink()
+        collect.dump(self.summary, {"months": 1, "offline": False})
+        self.rebuild()
+
+    def simulated_sources(self):
+        branch = "OpenHarmony-6.1-LTS"
+        body = f"| 6.1.x-LTS | tag |\n| 漏洞描述 | 受影响的版本 |\n| 示例 | {branch} |"
+        pages = {
+            m: {"body": body, "url": "https://example.org", "ts": 1_797_000_000}
+            for m in ("2026-10", "2026-11")
+        }
+        inv = [
+            {
+                "branch": branch,
+                "repo": "example",
+                "name": "example",
+                "version": "1",
+                "channel": "未映射",
+                "normalized": "1",
+                "comparable": True,
+                "multiple": False,
+            }
+        ]
+        self.enterContext(patch.object(scheduler, "ThreadPoolExecutor", ThreadPoolExecutor))
+        self.enterContext(patch.object(monitor, "OUT", self.out))
+        self.enterContext(patch.object(dashboard, "OUT", self.out))
+        self.enterContext(patch.object(monitor.cvelist, "INDEX", self.db))
+        original = list(collect.BRANCHES)
+        self.addCleanup(lambda: collect.BRANCHES.__setitem__(slice(None), original))
+        self.addCleanup(collect.issues.clear)
+        for obj, method, value in [
+            (monitor, "notices", pages),
+            (collect, "notices", pages),
+            (collect, "projects", []),
+            (monitor, "public_policy", {}),
+            (monitor, "inventory", inv),
+            (monitor.assets, "augment", (inv, [], [])),
+            (monitor.bulletins, "archive", ([], [])),
+            (monitor.bulletins, "bilingual", []),
+            (monitor.gitcode_watch, "collect", []),
+            (monitor.advisory_feeds, "gather", []),
+            (monitor.advisory_feeds, "github_details", []),
+            (monitor.advisory_feeds, "relevant", []),
+            (monitor.cvelist, "update", ({}, {})),
+            (monitor.cvelist, "metadata", {}),
+            (monitor, "osv", ([], [])),
+            (monitor, "curlfeed", []),
+            (monitor, "nvd", ({}, {})),
+            (monitor, "states", {}),
+            (monitor, "dispatch", ([], True)),
+        ]:
+            self.enterContext(patch.object(obj, method, return_value=value))
+        return pages
+
+    def test_real_report_recovers_and_still_rejects_regression(self):
+        pages = self.simulated_sources()
+        self.assertEqual(monitor.report(False, [])["months"], 2)
+        index = self.out / "index.html"
+        index.unlink()
+        self.summary.write_text("{")
+        self.assertEqual(scheduler.fast([], monitor.report)["months"], 2)
+        self.assertTrue(index.is_file())
+        self.assertFalse(scheduler.fast([], monitor.report)["changed"])
+        good = [index, self.out / "records.json", scheduler.CHECK, self.out / "advisories.csv"]
+        before = [path.read_bytes() for path in good]
+        self.summary.write_text("{")
+        pages.pop("2026-10")
+        with self.assertRaisesRegex(RuntimeError, "公告数量下降"):
+            scheduler.fast([], monitor.report)
+        self.assertEqual([path.read_bytes() for path in good], before)
+
+    def test_damaged_summary_without_baseline_requires_explicit_recovery(self):
+        self.simulated_sources()
+        self.summary.write_text("{")
+        with self.assertRaisesRegex(RuntimeError, "基线.*恢复"):
+            scheduler.fast([], monitor.report)
+        self.assertEqual(self.summary.read_text(), "{")
+
+    def test_bad_baseline_cannot_lower_the_minimum(self):
+        self.simulated_sources()
+        monitor.report(False, [])
+        backup = self.root / "report-baseline.json"
+        data = collect.load(backup)
+        data["data"]["months"] = 1
+        collect.dump(backup, data)
+        self.assertEqual(monitor.previous_summary()["months"], 2)
+        for broken in (None, {"months": True}, {"months": 0}, {"months": "2"}):
+            collect.dump(self.summary, broken)
+            with self.assertRaisesRegex(RuntimeError, "基线.*恢复"):
+                scheduler.fast([], monitor.report)
+
+    def test_first_run_can_start_without_an_export(self):
+        self.simulated_sources()
+        for path in (
+            self.summary,
+            self.out / "records.json",
+            self.out / "index.html",
+            scheduler.CHECK,
+        ):
+            path.unlink()
+        self.assertEqual(monitor.report(False, [])["months"], 2)
+        self.assertEqual(scheduler.verified_baseline()["months"], 2)
+
     def test_failed_poll_is_visible_and_recovers_without_losing_checkpoint(self):
         old = scheduler.CHECK.read_bytes()
         failed = Mock(side_effect=RuntimeError("private message"))
@@ -73,7 +211,9 @@ class PollRecovery(unittest.TestCase):
         self.assertNotIn("private message", str(info))
         self.assertIn("失败", (self.out / "changes.txt").read_text(encoding="utf-8-sig"))
         with closing(storage.connect()) as db:
-            row = db.execute("SELECT status,details FROM source_runs WHERE source='overall'").fetchone()
+            row = db.execute(
+                "SELECT status,details FROM source_runs WHERE source='overall'"
+            ).fetchone()
             self.assertEqual(row["status"], "degraded")
             self.assertNotIn("private message", row["details"])
         self.rebuild()

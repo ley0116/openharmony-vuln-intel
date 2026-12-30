@@ -6,6 +6,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from collect import BASE, OUT, save
 
+SHARD_SIZE = 500
 GROUPS = {
     "维护分支公告": "official",
     "上游初筛": "upstream",
@@ -26,9 +27,9 @@ def export(stats, records, inv):
     for group, key in GROUPS.items():
         rows = inv if key == "inventory" else [x for x in records if x["group"] == group]
         names = []
-        for i in range(0, len(rows), 500):
-            stem = f"data/{key}-{i // 500}"
-            raw = js(rows[i : i + 500])
+        for i in range(0, len(rows), SHARD_SIZE):
+            stem = f"data/{key}-{i // SHARD_SIZE}"
+            raw = js(rows[i : i + SHARD_SIZE])
             save(OUT / (stem + ".json"), raw.encode())
             save(OUT / (stem + ".js"), ("window.ohReceive(" + js(stem) + "," + raw + ");").encode())
             names.append(stem)

@@ -17,6 +17,7 @@ import routing
 import sources
 import storage
 from collect import CACHE, OUT, dump, issues, load, save
+from dashboard import GROUPS, SHARD_SIZE
 
 CHECK = CACHE / "poll.json"
 
@@ -71,6 +72,28 @@ def signature(pages, english, mail, community, events, tag):
     return hashlib.sha256(storage.pack(obj).encode()).hexdigest()
 
 
+def valid_months(summary):
+    return isinstance(summary, dict) and type(summary.get("months")) is int and summary["months"] > 0
+
+
+def save_baseline(summary):
+    """Save only after the report has been exported, independently of poll.json."""
+    data = {key: summary[key] for key in ("months", "as_of", "latest", "latency")}
+    digest = hashlib.sha256(storage.pack(data).encode()).hexdigest()
+    dump(CHECK.with_name("report-baseline.json"), {"data": data, "sha256": digest})
+
+
+def verified_baseline():
+    try:
+        saved = load(CHECK.with_name("report-baseline.json"), {})
+    except ValueError:
+        return {}
+    data = saved.get("data") if isinstance(saved, dict) else None
+    if valid_months(data) and saved.get("sha256") == hashlib.sha256(storage.pack(data).encode()).hexdigest():
+        return data
+    return {}
+
+
 def previous_poll():
     """Reuse an export only if both local and HTTP dashboard views still exist."""
     if not storage.DB.is_file() or not (OUT / "records.json").is_file():
@@ -83,15 +106,29 @@ def previous_poll():
         return None
     if not isinstance(prev, dict) or not prev.get("signature") or not isinstance(prev.get("branches"), list):
         return None
-    if not isinstance(summary, dict) or not summary or not isinstance(last, dict) or last.get("failed"):
+    if not valid_months(summary) or not isinstance(last, dict) or not last or last.get("failed"):
         return None
-    if "shards" in summary:
-        if not isinstance(summary["shards"], dict) or not (OUT / "index.html").is_file():
+    if summary["months"] < verified_baseline().get("months", 0):
+        return None
+    shards = summary.get("shards")
+    if not (OUT / "index.html").is_file() or not isinstance(shards, dict) or shards.keys() != GROUPS.keys():
+        return None
+    groups = summary.get("groups")
+    inventory = summary.get("inventory")
+    if not isinstance(groups, dict) or not isinstance(inventory, dict):
+        return None
+    for group, key in GROUPS.items():
+        names = shards[group]
+        count = inventory.get("entries") if key == "inventory" else groups.get(group, 0)
+        if type(count) is not int or count < 0 or not isinstance(names, list):
             return None
-        for names in summary["shards"].values():
-            for stem in names:
-                if not all((OUT / (stem + ext)).is_file() for ext in (".json", ".js")):
-                    return None
+        if len(names) != (count + SHARD_SIZE - 1) // SHARD_SIZE:
+            return None
+        for i, stem in enumerate(names):
+            if stem != f"data/{key}-{i}":
+                return None
+            if not all((OUT / (stem + ext)).is_file() for ext in (".json", ".js")):
+                return None
     return prev
 
 
