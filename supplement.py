@@ -6,6 +6,7 @@ import xml.etree.ElementTree as ET
 
 import requests
 
+import sources
 from collect import CACHE, dump, fetch, get, issues, load, notices, parallel
 from feeds import CVE
 
@@ -95,6 +96,69 @@ def states(pages, offline, extra=()):
     ids += sorted(set(extra) - set(ids))
     parallel(lambda i: lookup(i, offline), ids)
     return {p.stem: load(p) for p in (CACHE / "cve").glob("CVE-*.json")}
+
+
+def upstream_states(records, offline, budget=12):
+    """Backfill missing public IDs without changing the official bulletin census."""
+    name = "CVE-upstream"
+    ttl = 2 * 86400
+    now = time.time()
+    retry_delay = 12 * 3600
+    # A failed response must not advance the successful cache's timestamp.
+    checkpoint = sources.CACHE / "public" / "CVE-upstream-retries.json"
+    try:
+        retries = {} if offline else load(checkpoint, {})
+    except ValueError:
+        retries = {}
+    if not isinstance(retries, dict):
+        retries = {}
+    pending = {}
+    rows = []
+    for row in records:
+        if row["kind"] != "上游" or row["status"] or not CVE.fullmatch(row["id"]):
+            continue
+        if row["group"] == "已拒绝":
+            continue
+        url = "https://cveawg.mitre.org/api/cve-id/" + row["id"]
+        stamp = sources.stamp(name, url)
+        attempted = retries.get(row["id"])
+        if isinstance(attempted, (int, float)) and 0 <= attempted <= now and (not stamp or stamp < attempted):
+            pending[row["id"]] = attempted
+        last = max(stamp, pending.get(row["id"], 0))
+        rows.append((last, not row["possible"], url, row, stamp))
+    for _, _, url, row, stamp in sorted(rows, key=lambda item: item[:3]):
+        code = row["id"]
+        cached = True
+        if not offline and (not stamp or now - stamp >= ttl):
+            if budget <= 0 or (code in pending and now - pending[code] < retry_delay):
+                sources.track(name, "deferred")
+                if not stamp:
+                    continue
+            else:
+                cached = False
+                budget -= 1
+
+        def validate(reply, expected=row["id"]):
+            if not isinstance(reply, dict) or reply.get("cve_id") != expected:
+                raise ValueError("unexpected CVE ID")
+            if reply.get("state") not in ("PUBLISHED", "RESERVED", "REJECTED"):
+                raise ValueError("unexpected CVE state")
+            return reply["state"]
+
+        outcome = []
+        state = sources.resource(name, url, cached, ttl, "json", outcome=outcome, transform=validate)
+        if "failed" in outcome:
+            pending[code] = time.time()
+        elif not cached and ("success" in outcome or "absent" in outcome):
+            pending.pop(code, None)
+        if state in ("PUBLISHED", "RESERVED", "REJECTED"):
+            row["status"] = state
+            row["sources"].append("CVE Services")
+            row["links"].append(url)
+            if state == "REJECTED":
+                row["group"] = "已拒绝"
+    if not offline and pending != retries:
+        dump(checkpoint, pending)
 
 
 def osv_pkg(p):

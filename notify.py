@@ -94,7 +94,15 @@ def send(channel, text):
         raise ValueError("平台拒收")
 
 
-def fingerprint(t):
+def ordinary_upstream(t):
+    return t.get("kind") == "上游" and t.get("status") in ("", "PUBLISHED")
+
+
+def fingerprint(t, *, legacy_blank=False):
+    # Normalize only the notification key, never the displayed registry state.
+    # Preserve existing published hashes, regardless of the data provider.
+    if ordinary_upstream(t):
+        t = dict(t, status="" if legacy_blank else "PUBLISHED")
     fields = [
         "group",
         "desc",
@@ -114,6 +122,13 @@ def fingerprint(t):
     return hashlib.sha256(json.dumps(values, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
 
+def unchanged(t, saved, current, key):
+    # Before backfill, some checkpoints contained a raw empty upstream status.
+    return saved == current or (
+        saved and ordinary_upstream(t) and saved == key(t, legacy_blank=True)
+    )
+
+
 def dispatch(records, channel="local", folder=BASE / "state", limit=30, degraded=False, outside=None):
     checkpoint = folder / (channel + ".json")
     previous = load(checkpoint, {})
@@ -128,6 +143,8 @@ def dispatch(records, channel="local", folder=BASE / "state", limit=30, degraded
             and t["group"] != "已拒绝"
         )
         item = {"hash": fingerprint(t), "active": active}
+        if old and unchanged(t, old.get("hash"), item["hash"], fingerprint):
+            old["hash"] = item["hash"]
         if channel == "local" and t["group"] == "待复核" and t.get("uncertain"):
             item["review"] = hashlib.sha256(json.dumps(sorted(t["uncertain"])).encode()).hexdigest()
             # Earlier checkpoints had no separate digest of unresolved rule examples.
