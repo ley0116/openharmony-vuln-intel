@@ -3,6 +3,7 @@
 import json
 import sqlite3
 from contextlib import closing
+from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -52,8 +53,45 @@ def render(stats, records):
     save(OUT / "index.html", text.replace("/*DATA*/", payload).encode())
 
 
+def closed_checkpoint(path):
+    """An immutable read is only valid if no writer or recovery journal can be missed."""
+    for suffix in ("-wal", "-journal"):
+        try:
+            if Path(str(path) + suffix).stat().st_size:
+                raise sqlite3.OperationalError("pending journal")
+        except FileNotFoundError:
+            pass
+    stat = path.stat()
+    return stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns
+
+
+def query(path, read):
+    import operations
+
+    try:
+        with closing(operations.read_only(path)) as db:
+            db.execute("BEGIN")
+            return read(db)
+    except sqlite3.OperationalError as exc:
+        # Once the last writer checkpoints and removes -wal/-shm, mode=ro can
+        # fail to create the sidecars on a read-only mount. Never ignore a WAL.
+        if getattr(exc, "sqlite_errorcode", 0) & 255 not in (
+            sqlite3.SQLITE_READONLY,
+            sqlite3.SQLITE_CANTOPEN,
+        ):
+            raise
+    before = closed_checkpoint(path)
+    uri = path.resolve().as_uri() + "?mode=ro&immutable=1"
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        result = read(db)
+    if before != closed_checkpoint(path):
+        raise sqlite3.OperationalError("checkpoint changed while reading")
+    return result
+
+
 class Reader(SimpleHTTPRequestHandler):
     """Two read-only views. No database, raw error or review attachments are served."""
+
     def do_GET(self):
         url = urlsplit(self.path)
         if url.path not in ("/api/status", "/api/history"):
@@ -64,16 +102,16 @@ class Reader(SimpleHTTPRequestHandler):
         body = {"available": False}
         if storage.DB.is_file():
             try:
-                with closing(operations.read_only(storage.DB)) as db:
-                    if url.path == "/api/status":
-                        result = operations.snapshot(db)
-                    else:
-                        key = parse_qs(url.query).get("id", [""])[0]
-                        if not key or len(key) > 200:
-                            self.send_error(400)
-                            return
-                        result = operations.timeline(db, key)
-                    body.update(result, available=True)
+                read = operations.snapshot
+                if url.path == "/api/history":
+                    key = parse_qs(url.query).get("id", [""])[0]
+                    if not key or len(key) > 200:
+                        self.send_error(400)
+                        return
+
+                    read = partial(operations.timeline, key=key)
+
+                body.update(query(storage.DB, read), available=True)
             except (sqlite3.Error, OSError, ValueError):
                 pass
         data = js(body).encode()

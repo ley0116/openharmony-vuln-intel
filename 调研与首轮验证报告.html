@@ -90,7 +90,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 }
 </style></head>
 <body id="top">
-<header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav><a class="active" href="调研与首轮验证报告.html">调研报告</a><a class="" href="增量核验.html">增量核验</a><a class="" href="使用说明.html">使用说明</a><a class="" href="系统设计与演进验收报告.html">演进验收</a><a class="view" href="output/index.html">交互看板 ↗</a></nav></div></header>
+<header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav><a class="active" href="调研与首轮验证报告.html">调研报告</a><a class="" href="增量核验.html">增量核验</a><a class="" href="使用说明.html">使用说明</a><a class="" href="系统设计与演进验收报告.html">演进验收</a><a class="view" href="http://127.0.0.1:8765/">本机看板 ↗</a></nav></div></header>
 <main>
 <aside><small>本页目录</small><a href="#part1"><span>01</span>老师提出的三个问题</a><a href="#part2"><span>02</span>OpenHarmony 现有流程与接入位置</a><a href="#part3"><span>03</span>CVE 分配、预留与公开</a><a href="#part4"><span>04</span>平台、工具与数据接口选型</a><a href="#part5"><span>05</span>维护分支与第三方清单</a><a href="#part6"><span>06</span>版本筛选、去重与可复核案例</a><a href="#part7"><span>07</span>运行机制、时效与验收</a><a href="#part8"><span>08</span>建议的下一步</a>
 <div class="actions"><a href="调研与首轮验证报告.md">Markdown 原稿</a><button onclick="window.print()">打印本页</button></div></aside>
@@ -98,8 +98,8 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <div class="head"><div class="meta">01　/　调研报告　　 12 月 28 日  /  首轮数据</div><h1>面向 OpenHarmony 的多源漏洞威胁情报收集与自动化预警系统</h1></div>
 
 <p>首轮调研与实测报告　｜　2026 年 12 月 28 日　｜　数据范围为公开披露信息</p>
-<p><a href="snapshot/2026-12-28/index.html">首轮看板</a> · <a href="snapshot/2026-12-28/advisories.csv">查看公告原始行</a> · <a href="snapshot/2026-12-28/cve_status.csv">核验 CVE 状态</a> · <a href="snapshot/2026-12-28/evidence.csv">查看版本证据</a></p>
-<p><a href="output/index.html">最新看板</a> · <a href="增量核验.html">次日增量核验</a> · <a href="使用说明.html">运行说明</a></p>
+<p><a href="docs/review/archives.md#snapshot-2026-12-28-index-html">首轮看板</a> · <a href="docs/review/archives.md#snapshot-2026-12-28-advisories-csv">查看公告原始行</a> · <a href="docs/review/archives.md#snapshot-2026-12-28-cve-status-csv">核验 CVE 状态</a> · <a href="docs/review/archives.md#snapshot-2026-12-28-evidence-csv">查看版本证据</a></p>
+<p><a href="docs/review/archives.md#output-index-html">最新看板</a> · <a href="增量核验.html">次日增量核验</a> · <a href="使用说明.html">运行说明</a></p>
 <h2 id="part1">1　老师提出的三个问题</h2>
 <p><strong>只跟踪公开 CVE 详情，会漏掉哪些信息？</strong> 在 OpenHarmony 官方索引列出的 59 期公告中，2,121 个不同 CVE 有 70 个仍为 RESERVED。另有 22 条历史公告只有 OpenHarmony-SA 编号。仅 2026 年 12 月这一期，官方自身漏洞表列出的 11 个编号就全部处在预留状态。已公开的项目公告应当独立入库，后续再补齐 CVE 详情。</p>
 <p><strong>第三方库版本命中，能否等同于官方认定？</strong> 不能。以 alsa-lib 为例，2026 年 12 月公告把 CVE-2026-90781 列在 5.1.0、6.0 和 6.1 LTS 三条分支上。7.0 声明的版本也落入上游影响区间，但公告没有列出 7.0。看板分两列展示这两种证据，后续人员可以据此决定核查顺序。</p>
@@ -151,7 +151,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 </tr>
 </tbody>
 </table></div>
-<p><strong>统计边界。</strong> 687 个编号包含已经发布修复链接的历史公告。795 与 9,196 是需核查的候选量。三项都没有统计产品当前未修复的漏洞数量。具体状态和来源时间可以在<a href="snapshot/2026-12-28/summary.json">机器可读摘要</a>中核对。各数据源异步更新，后续运行的看板会变化。</p>
+<p><strong>统计边界。</strong> 687 个编号包含已经发布修复链接的历史公告。795 与 9,196 是需核查的候选量。三项都没有统计产品当前未修复的漏洞数量。具体状态和来源时间可以在<a href="docs/review/archives.md#snapshot-2026-12-28-summary-json">机器可读摘要</a>中核对。各数据源异步更新，后续运行的看板会变化。</p>
 <h2 id="part2">2　OpenHarmony 现有流程与接入位置</h2>
 <h3>2.1　cve-manager 如何工作</h3>
 <p>本文记录首轮实测。第二轮补充的 openEuler 代码结构、A-Ops 适用场景与工具选型见<a href="系统设计与演进验收报告.html">系统设计与演进验收报告</a>第二节。最新覆盖统计、分级和通知行为也以该报告及<a href="使用说明.html">使用说明</a>为准。</p>
@@ -234,7 +234,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <li><strong>拒绝。</strong> CVE-2025-38553 曾列于 <a target="_blank" rel="noopener noreferrer" href="https://gitcode.com/openharmony/security/blob/master/zh/security-disclosure/2026/2026-11.md">2026 年 11 月公告</a>，<a target="_blank" rel="noopener noreferrer" href="https://www.cve.org/CVERecord?id=CVE-2025-38553">公开记录</a>状态为 REJECTED。系统保留公告原文和撤销状态，并从常规预警中排除。</li>
 <li><strong>没有 CVE。</strong> <a target="_blank" rel="noopener noreferrer" href="https://gitcode.com/openharmony/security/blob/master/zh/security-disclosure/2021/2021-03.md">2021 年 3 月公告</a>里的 OpenHarmony-SA-2021-0301 以 SA 编号入库。将来表内连 SA 也没有时，以月份、仓库和描述生成本地标识。后续出现相同 SA 的 CVE 时，可按公开别名核对。没有明确交叉引用的短文本需要人工确认。</li>
 </ul>
-<p>在最近两期公告的 462 个不同 CVE 中，440 个已发布，21 个已预留，1 个已拒绝。全部 70 个预留编号中，63 个的公告列明当前维护分支。详见<a href="snapshot/2026-12-28/reserved.csv">预留编号清单</a>。这一结果覆盖官方公告中已知的预留编号，无法枚举尚未公开、无法和 OpenHarmony 建立公开关联的编号。</p>
+<p>在最近两期公告的 462 个不同 CVE 中，440 个已发布，21 个已预留，1 个已拒绝。全部 70 个预留编号中，63 个的公告列明当前维护分支。详见<a href="docs/review/archives.md#snapshot-2026-12-28-reserved-csv">预留编号清单</a>。这一结果覆盖官方公告中已知的预留编号，无法枚举尚未公开、无法和 OpenHarmony 建立公开关联的编号。</p>
 <h2 id="part4">4　平台、工具与数据接口选型</h2>
 <p>下表中的“更新”指数据提供方公开的节奏或工具的运行方式。没有查到固定时限的项目按事件或配置说明。除标明已接入的来源，其他项目仅做文档调研。</p>
 <div class="table" tabindex="0"><table>
@@ -342,7 +342,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <td style="text-align: right;">184</td>
 <td style="text-align: right;">169</td>
 <td style="text-align: right;">15</td>
-<td><a href="snapshot/2026-12-28/sbom/OpenHarmony-7.0-Release.cdx.json">CycloneDX</a></td>
+<td><a href="docs/review/archives.md#snapshot-2026-12-28-sbom-openharmony-7-0-release-cdx-json">CycloneDX</a></td>
 </tr>
 <tr>
 <td>6.1 LTS</td>
@@ -350,7 +350,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <td style="text-align: right;">180</td>
 <td style="text-align: right;">166</td>
 <td style="text-align: right;">179</td>
-<td><a href="snapshot/2026-12-28/sbom/OpenHarmony-6.1-LTS.cdx.json">CycloneDX</a></td>
+<td><a href="docs/review/archives.md#snapshot-2026-12-28-sbom-openharmony-6-1-lts-cdx-json">CycloneDX</a></td>
 </tr>
 <tr>
 <td>6.0 Release</td>
@@ -358,7 +358,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <td style="text-align: right;">171</td>
 <td style="text-align: right;">159</td>
 <td style="text-align: right;">651</td>
-<td><a href="snapshot/2026-12-28/sbom/OpenHarmony-6.0-Release.cdx.json">CycloneDX</a></td>
+<td><a href="docs/review/archives.md#snapshot-2026-12-28-sbom-openharmony-6-0-release-cdx-json">CycloneDX</a></td>
 </tr>
 <tr>
 <td>5.1.0 Release</td>
@@ -366,17 +366,17 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <td style="text-align: right;">169</td>
 <td style="text-align: right;">162</td>
 <td style="text-align: right;">296</td>
-<td><a href="snapshot/2026-12-28/sbom/OpenHarmony-5.1.0-Release.cdx.json">CycloneDX</a></td>
+<td><a href="docs/review/archives.md#snapshot-2026-12-28-sbom-openharmony-5-1-0-release-cdx-json">CycloneDX</a></td>
 </tr>
 </tbody>
 </table></div>
 <p>同一 CVE 可同时列在多条分支上，上表编号数不能相加。12 月公告明确 5.0.3 已停止维护。6.1 Release 的旧记录仅保留原名，不能直接当作 6.1 LTS 的官方受影响声明。对 6.0 标识存在拼写缺字的 CVE-2026-42957，核对了对应 6.0.x 修复链接，原始文本仍保留在 CSV 中。</p>
-<p><strong>如何判断维护期。</strong> 查阅<a target="_blank" rel="noopener noreferrer" href="https://raw.gitcode.com/openharmony/docs/raw/master/zh-cn/release-notes/Readme.md">官方发布说明目录</a>可知，5.1.0 和 6.0 分别列在 2025-04-30 和 2025-09-06。生命周期表将 6.0 记为 9 月 7 日，两处相差一天。6.1 LTS 的<a target="_blank" rel="noopener noreferrer" href="https://gitcode.com/org/openharmony/discussions/14">正式发布公告</a>日期为 2026-07-31，7.0 的<a target="_blank" rel="noopener noreferrer" href="https://gitcode.com/org/openharmony/discussions/16">正式发布公告</a>日期为 2026-08-22。按默认策略估计，前两条处于被动维护期，后两条处于主动维护期。若另有专项通知，以社区公告为准。生命周期表中 5.1 和 6.0 的 2026-12-30 是认证截止日，不能据此停掉情报采集。次日补充了<a href="output/lifecycle.csv">持续更新的分支依据表</a>，其中保留原始发布来源、补丁版本标识及链接。</p>
+<p><strong>如何判断维护期。</strong> 查阅<a target="_blank" rel="noopener noreferrer" href="https://raw.gitcode.com/openharmony/docs/raw/master/zh-cn/release-notes/Readme.md">官方发布说明目录</a>可知，5.1.0 和 6.0 分别列在 2025-04-30 和 2025-09-06。生命周期表将 6.0 记为 9 月 7 日，两处相差一天。6.1 LTS 的<a target="_blank" rel="noopener noreferrer" href="https://gitcode.com/org/openharmony/discussions/14">正式发布公告</a>日期为 2026-07-31，7.0 的<a target="_blank" rel="noopener noreferrer" href="https://gitcode.com/org/openharmony/discussions/16">正式发布公告</a>日期为 2026-08-22。按默认策略估计，前两条处于被动维护期，后两条处于主动维护期。若另有专项通知，以社区公告为准。生命周期表中 5.1 和 6.0 的 2026-12-30 是认证截止日，不能据此停掉情报采集。次日补充了<a href="docs/review/archives.md#output-lifecycle-csv">持续更新的分支依据表</a>，其中保留原始发布来源、补丁版本标识及链接。</p>
 <p>组件清单从各分支的 default.xml 开始，递归读取 include 文件，提取 third_party_ 仓库和版本化 Linux 内核仓库。组件版本来自 README.OpenSource 的 Version Number 或明确的版本文件。四条分支共 696 个第三方仓库组合，加上 8 个内核组合得到 704 个组合。一个仓库可能列出多个来源，因此共有 714 条版本声明。跨分支按仓库名去重后为 188 个仓库。</p>
 <p><strong>两个应优先跟进的覆盖缺口</strong></p>
 <ol>
-<li><a href="snapshot/2026-12-28/unmapped.csv">上游未映射表</a>含 53 条声明。48 个分支与仓库组合没有任何已建立的上游匹配通道。另有部分仓库只匹配了部分子组件，例如 musl 还列有 OpenBSD 来源。6.0 的 Skia 同时出现 <a target="_blank" rel="noopener noreferrer" href="https://raw.gitcode.com/openharmony/third_party_skia/raw/OpenHarmony-6.0-Release/include/core/SkMilestone.h">m98</a> 和 <a target="_blank" rel="noopener noreferrer" href="https://raw.gitcode.com/openharmony/third_party_skia/raw/OpenHarmony-6.0-Release/m133/include/core/SkMilestone.h">m133</a> 声明，当前均保留，等待构建侧核对。</li>
-<li><a href="snapshot/2026-12-28/manifest_gaps.csv">公告与清单差异表</a>列出 31 个“公告编号与维护分支”组合，涉及 27 个不同编号，仓库均为 third_party_chromium。<a target="_blank" rel="noopener noreferrer" href="https://raw.gitcode.com/openharmony/web_webview/raw/OpenHarmony-6.1-LTS/README.md">WebView 文档</a>说明其与 Chromium 及预编译内容的关系。未找到主清单同名仓库时仍保留官方记录。下一步需要获得各分支实际使用的 ArkWeb 构建清单或可靠的 Chromium 版本映射。</li>
+<li><a href="docs/review/archives.md#snapshot-2026-12-28-unmapped-csv">上游未映射表</a>含 53 条声明。48 个分支与仓库组合没有任何已建立的上游匹配通道。另有部分仓库只匹配了部分子组件，例如 musl 还列有 OpenBSD 来源。6.0 的 Skia 同时出现 <a target="_blank" rel="noopener noreferrer" href="https://raw.gitcode.com/openharmony/third_party_skia/raw/OpenHarmony-6.0-Release/include/core/SkMilestone.h">m98</a> 和 <a target="_blank" rel="noopener noreferrer" href="https://raw.gitcode.com/openharmony/third_party_skia/raw/OpenHarmony-6.0-Release/m133/include/core/SkMilestone.h">m133</a> 声明，当前均保留，等待构建侧核对。</li>
+<li><a href="docs/review/archives.md#snapshot-2026-12-28-manifest-gaps-csv">公告与清单差异表</a>列出 31 个“公告编号与维护分支”组合，涉及 27 个不同编号，仓库均为 third_party_chromium。<a target="_blank" rel="noopener noreferrer" href="https://raw.gitcode.com/openharmony/web_webview/raw/OpenHarmony-6.1-LTS/README.md">WebView 文档</a>说明其与 Chromium 及预编译内容的关系。未找到主清单同名仓库时仍保留官方记录。下一步需要获得各分支实际使用的 ArkWeb 构建清单或可靠的 Chromium 版本映射。</li>
 </ol>
 <h2 id="part6">6　版本筛选、去重与可复核案例</h2>
 <p>按 CVE 编号归并多源信息。只有公开别名证据明确时才合并 GHSA、RUSTSEC、SA 等编号。发行版一份公告列出多个上游 CVE 时保留原公告进入待复核，避免把多项问题压成一个 CVE。版本范围使用数值分段比较，区分包含或排除上下界。复杂的 AND 条件、额外平台约束、无法比较的版本或仅模糊的 Git 标签进入待复核。每一条规则都保留数据源、版本、比较依据和结果。</p>
@@ -423,17 +423,17 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 </thead>
 <tbody>
 <tr>
-<td><a href="snapshot/2026-12-28/maintained.csv">维护分支公告</a></td>
+<td><a href="docs/review/archives.md#snapshot-2026-12-28-maintained-csv">维护分支公告</a></td>
 <td style="text-align: right;">687</td>
 <td>78 个属于自身漏洞，609 个属于第三方漏洞。其中 498 个还有上游版本命中证据</td>
 </tr>
 <tr>
-<td><a href="snapshot/2026-12-28/upstream.csv">普通组件上游初筛</a></td>
+<td><a href="docs/review/archives.md#snapshot-2026-12-28-upstream-csv">普通组件上游初筛</a></td>
 <td style="text-align: right;">795</td>
 <td>775 条未出现在本次公告表，另 20 条有历史公告但没有当前维护分支的明确公告证据</td>
 </tr>
 <tr>
-<td><a href="snapshot/2026-12-28/kernel.csv">内核初筛</a></td>
+<td><a href="docs/review/archives.md#snapshot-2026-12-28-kernel-csv">内核初筛</a></td>
 <td style="text-align: right;">9,196</td>
 <td>只保留版本线索，单独查看</td>
 </tr>
@@ -454,7 +454,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 </tr>
 </tbody>
 </table></div>
-<p><a href="snapshot/2026-12-28/all.csv">总表</a>共 12,157 个不同标识，其中 10,678 个进入<a href="snapshot/2026-12-28/shortlist.csv">初筛清单</a>。这里既有 CVE，也有仅以其他公告编号标识的记录。分类优先级为已拒绝、维护分支公告、内核或普通上游命中、待复核、历史公告。每个标识仅占一行，分支与规则的多对多证据在明细表中保存。</p>
+<p><a href="docs/review/archives.md#snapshot-2026-12-28-all-csv">总表</a>共 12,157 个不同标识，其中 10,678 个进入<a href="docs/review/archives.md#snapshot-2026-12-28-shortlist-csv">初筛清单</a>。这里既有 CVE，也有仅以其他公告编号标识的记录。分类优先级为已拒绝、维护分支公告、内核或普通上游命中、待复核、历史公告。每个标识仅占一行，分支与规则的多对多证据在明细表中保存。</p>
 <h2 id="part7">7　运行机制、时效与验收</h2>
 <p>本次从官方 CVE List 日基线读取 454,611 条记录，再应用小时增量，保存与项目有关的索引。NVD 直连接口在本机测试发生 TLS 连接错误，改用 FKIE 重建的 2021 至 2026 年度包，共 287,670 条记录。两类压缩包均已按 GitHub 发布资产的 SHA-256 摘要校验。OSV 共提交 201 组不同查询条件，包括包版本、发行版、Git 标签和提交哈希。另读取 curl 上游 JSON 的 258 条公告。各源重叠，数量不能相加。</p>
 <div class="table" tabindex="0"><table>
@@ -504,5 +504,5 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <h2 id="part8">8　建议的下一步</h2>
 <p>优先拿到各分支实际构建的 SBOM 或打包组件清单，先补齐 Chromium 等缺口，再逐项处理未映射组件。记录收到情报、版本命中和实际通知的时间，才可以定量评价及时性。待进入危害评估阶段，再核查下游是否引入相关代码、是否启用特性以及补丁是否已合入。本阶段没有开展漏洞触发、利用验证或产品危害评级。</p>
 <p>本项目使用 NVD 数据及第三方重建镜像，未获 NVD 背书或认证。This product uses data from the NVD API but is not endorsed or certified by the NVD.</p>
-<footer><a href="#top">返回顶部 ↑</a><a href="output/index.html">进入情报看板 ↗</a></footer>
+<footer><a href="#top">返回顶部 ↑</a><a href="http://127.0.0.1:8765/">进入已启动的本机看板 ↗</a></footer>
 </article></main></body></html>

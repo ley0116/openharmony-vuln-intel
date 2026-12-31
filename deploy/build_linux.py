@@ -87,7 +87,7 @@ def files(wheels, archive):
         if (
             name
             and "/" not in name
-            and name not in {"audit_rules.py", "audit_chromium.py", "replay.py"}
+            and name not in {"audit_rules.py", "audit_chromium.py"}
         ):
             names.add(name)
     for name in sorted(names):

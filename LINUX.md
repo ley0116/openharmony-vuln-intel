@@ -2,7 +2,50 @@
 
 适用于需要长期跟踪公开公告、第三方组件和维护分支的服务器。该版本与 Windows 共用采集、筛选和消息路由代码。Linux 入口为 `oh-intel`，采集和看板可分开运行。首次安装不会启用后台任务或发送群消息。
 
-## 1　先在服务器上离线验收
+## v2.3 候选版源码与随包命令
+
+**适用版本**　下表对应当前源码。第 1 节的 v2.2 正式附件保留原有程序。使用候选版时，按[历史初始化说明](https://github.com/ley0116/openharmony-vuln-intel/blob/main/docs/review/operations.md)只导入已校验的公开快照，或使用带同一快照的候选构建。裸源码直接运行 `init` 不会下载历史快照。
+
+| 命令 | 用途与边界 |
+|---|---|
+| `./oh-intel init` | 创建虚拟环境，带数据的构建在空目录导入快照 |
+| `./oh-intel initialize` | 从已导入的缓存首次建立 13 表数据库。已有库拒绝重复初始化，不建立通知渠道基线 |
+| `./oh-intel status` | 最近 12 次写库和采集状态 |
+| `./oh-intel history CVE-2026-160841` | 最近 25 条修订及当前复核摘要 |
+| `./oh-intel reviews [--stale-only]` | 按编号、分支、仓库取最新复核，可只列证据变化项 |
+| `./oh-intel template CVE-2026-160841 --repo third_party_libcoap -o /private/draft.json` | 预填待确认模板。可选 `--branch` 和 `--repo` 以本机命中为准，省略 `-o` 输出到终端 |
+| `./oh-intel backup /private/oh-before.db` | 只读在线备份，验证完整性，目标必须是新文件 |
+| `./oh-intel review /private/draft.json` | 人工核对 13 个字段后追加复核。与 watch 共用写锁，冲突退出 75 |
+| `./oh-intel offline` 和 `./oh-intel verify` | 只读合并已有复核、更新导出，核验分组和来源一致性 |
+| `.venv/bin/python -X utf8 replay.py` | 临时库模拟 7 个阶段，`--json` 打印结构化结果，无真实网络或回执 |
+| `./oh-intel serve` | 只在 127.0.0.1:8765 提供静态文件和两项只读查询 |
+
+`status`、`history`、`reviews`、`template`、`backup` 可与采集并行。启动器切换到安装目录后解释相对路径。模板和备份请选择有权限的私有目录，禁止写入 output。使用 systemd 时如需写复核，先停采集服务，由服务账号执行 `review`、`offline` 和 `verify` 后恢复原运行状态。
+
+看板有运行概览、维护分支、组件与 SBOM、情报检索、数据质量五栏。可核对 `output/source_status.csv`、`ratings.csv`、`inventory.csv`、`unmapped.csv`、`coverage.csv` 和 `sbom/*.cdx.json`。候选版共 192 项测试，Linux 全部执行，Windows 执行 186 项并跳过 6 项 Linux 专项。`verify.py` 保留 8 组 PASS。七阶段模拟与真实外发、长期稳定性分别验收。
+
+```bash
+curl -fsS http://127.0.0.1:8765/api/status
+curl -fsS 'http://127.0.0.1:8765/api/history?id=CVE-2026-160841'
+```
+
+初始化成功后两项查询应返回 `available=true`。看板的 systemd 单元保持 `ProtectSystem=strict`，只读访问 state 和 output，隔离 cache、两处 inbox 和凭据文件。数据库有活动 WAL 时读取已提交的事务。末次写入关闭后，如只读挂载阻止建立共享文件，仅在无待处理日志且读前读后主库标识一致时使用只读快照。读取失败时报告不可用。不要手工删除 WAL 或 SHM。
+
+### 可选 Docker 看板
+
+原生 Linux 的 Docker Compose 服务使用主机网络，让服务本身只绑定回环地址。确认 8765 空闲，先在宿主机初始化好 output 和 state。以文件所属账号执行下面的命令，不同时启动两个采集端。
+
+```bash
+mkdir -p state/inbox
+export OH_DASHBOARD_UID="$(id -u)" OH_DASHBOARD_GID="$(id -g)"
+docker compose --profile dashboard up -d --build dashboard
+curl -fsS http://127.0.0.1:8765/api/status
+docker compose --profile dashboard stop dashboard
+```
+
+容器只读挂载 output 和 state，不传入机器人环境变量。用临时挂载遮蔽 state/inbox。主机网络不提供额外网络隔离。无此网络模式的环境可使用前台 `serve`。
+
+## 1　先在服务器上离线验收（v2.2 正式附件）
 
 准备 Linux、Bash、Python 3.11 或更新版本（含 sqlite3、venv 和 lzma）、GNU tar、gzip、coreutils、awk 和 util-linux 的 flock。Debian 12 x86_64、Python 3.11.2 是本次验证环境。缺少依赖的 Debian 主机可先运行 `sudo apt-get install python3 python3-venv util-linux tar gzip coreutils mawk tzdata`。其他发行版请核对 Python 实际版本。可用 `OH_PYTHON=/usr/bin/python3.12 ./oh-intel init` 指定解释器。
 
@@ -22,7 +65,7 @@ cd oh-intel
 
 **首次导入失败时**　快照会先解压到临时目录，解压失败后可校验并恢复发布包，再执行 `./oh-intel init`。若旧版已留下不完整的数据目录，请在新目录重新验收，保留原目录以便核对。初始化与采集、重算、导入互斥，退出码 75 表示应等写入任务结束后再试。
 
-**验收基准**　`test` 全部通过，`verify` 打印 7 行 PASS。快照包含 12 个 NVD 年份、4 个维护分支、748 条组件声明、17,507 条情报和 211,320 条版本证据。在线刷新后这些数字会变化。版本命中仍需人工核对补丁、配置及产品构建。
+**v2.2 历史验收基准**　`test` 通过 161 项，`verify` 打印 7 行 PASS。快照包含 12 个 NVD 年份、4 个维护分支、748 条组件声明、17,507 条情报和 211,320 条版本证据。在线刷新后这些数字会变化。版本命中仍需人工核对补丁、配置及产品构建。
 
 运行 `./oh-intel serve`，看板只监听服务器的 `127.0.0.1:8765`。在个人电脑另开终端，将下方 user 和 server 换成登录用户及主机地址。
 
