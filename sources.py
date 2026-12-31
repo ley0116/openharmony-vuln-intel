@@ -16,7 +16,7 @@ last_request = {}
 guard = threading.Lock()
 
 
-def track(name, mode, url=""):
+def track(name, mode, url="", *, fetched=None):
     with guard:
         item = stats.setdefault(
             name,
@@ -31,6 +31,8 @@ def track(name, mode, url=""):
             },
         )
         item[mode] += 1
+        if fetched:
+            item["last_success"] = max(item.get("last_success", ""), iso(fetched))
         if mode == "failed" and url not in item["errors"] and len(item["errors"]) < 5:
             item["errors"].append(url)
 
@@ -52,7 +54,8 @@ def resource(
     now = time.time()
 
     def mark(mode):
-        track(name, mode, url)
+        stamp = now if mode == "success" else old.get("ts") if old.get("ok") else None
+        track(name, mode, url, fetched=stamp)
         if outcome is not None:
             outcome.append(mode)
 

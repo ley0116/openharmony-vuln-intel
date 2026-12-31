@@ -1,0 +1,15 @@
+{
+  "id": "CVE-2026-160841",
+  "branch": "OpenHarmony-6.1-LTS",
+  "repo": "third_party_libcoap",
+  "version": "4.3.5",
+  "author": "请填写复核人",
+  "decision": "待确认",
+  "backport": "待确认",
+  "adopted": "待确认",
+  "configuration": "待确认",
+  "environment": "待确认",
+  "official": "待确认",
+  "reference": "https://www.cve.org/CVERecord?id=CVE-2026-160841",
+  "reason": "仅用于示例，实际版本与下游补丁仍待核实"
+}

@@ -1,0 +1,956 @@
+{
+  "snapshot": "v2.2 61863b66d5bca769535e6097db01177fd9bd5eb5ac3c1d917f9fc54cde094c3e",
+  "source_reuse": "线上轮次复用了独立预采集的 1861 份公开缓存差异文件。未导入数据库及轮询基线。",
+  "runs": {
+    "initial": {
+      "start": "2026-12-31T09:59:11+08:00",
+      "end": "2026-12-31T10:00:05+08:00",
+      "exit": 0,
+      "elapsed": 54.14,
+      "peak_rss_MiB": 619.5,
+      "peak_cpu_one_core": 101.5,
+      "cpu_seconds": 45.86,
+      "avg_cpu_one_core": 84.7,
+      "db_MiB": 164.9,
+      "output_MiB": 213.4
+    },
+    "first-live": {
+      "start": "2026-12-31T10:02:30+08:00",
+      "end": "2026-12-31T10:03:44+08:00",
+      "exit": 0,
+      "elapsed": 74.61,
+      "peak_rss_MiB": 587.9,
+      "peak_cpu_one_core": 304.5,
+      "cpu_seconds": 63.64,
+      "avg_cpu_one_core": 85.29,
+      "db_MiB": 167.1,
+      "output_MiB": 214.3
+    },
+    "live-fast": {
+      "start": "2026-12-31T10:04:28+08:00",
+      "end": "2026-12-31T10:04:33+08:00",
+      "exit": 0,
+      "elapsed": 5.24,
+      "peak_rss_MiB": 46.7,
+      "peak_cpu_one_core": 203.0,
+      "cpu_seconds": 6.19,
+      "avg_cpu_one_core": 118.17,
+      "db_MiB": 167.1,
+      "output_MiB": 214.3
+    },
+    "check-initial": {
+      "start": "2026-12-31T10:00:05+08:00",
+      "end": "2026-12-31T10:00:30+08:00",
+      "exit": 0,
+      "elapsed": 25.27,
+      "peak_rss_MiB": 231.0,
+      "peak_cpu_one_core": 101.5,
+      "cpu_seconds": 20.92,
+      "avg_cpu_one_core": 82.8,
+      "db_MiB": 164.9,
+      "output_MiB": 213.4
+    },
+    "live-verify": {
+      "start": "2026-12-31T10:03:45+08:00",
+      "end": "2026-12-31T10:04:28+08:00",
+      "exit": 0,
+      "elapsed": 42.95,
+      "peak_rss_MiB": 228.4,
+      "peak_cpu_one_core": 101.5,
+      "cpu_seconds": 36.78,
+      "avg_cpu_one_core": 85.63,
+      "db_MiB": 167.1,
+      "output_MiB": 214.3
+    },
+    "final-init": {
+      "start": "2026-12-31T10:15:22+08:00",
+      "end": "2026-12-31T10:17:07+08:00",
+      "exit": 0,
+      "elapsed": 105.73,
+      "peak_rss_MiB": 602.2,
+      "peak_cpu_one_core": 101.5,
+      "cpu_seconds": 51.28,
+      "avg_cpu_one_core": 48.5,
+      "db_MiB": 164.9,
+      "output_MiB": 213.4
+    },
+    "final-check": {
+      "start": "2026-12-31T10:17:08+08:00",
+      "end": "2026-12-31T10:17:40+08:00",
+      "exit": 0,
+      "elapsed": 32.14,
+      "peak_rss_MiB": 237.5,
+      "peak_cpu_one_core": 105.3,
+      "cpu_seconds": 25.41,
+      "avg_cpu_one_core": 79.05,
+      "db_MiB": 164.9,
+      "output_MiB": 213.4
+    }
+  },
+  "seed": {
+    "time": "2026-12-31T09:59:35+08:00",
+    "mode": "offline",
+    "history": {
+      "from": "2021-03",
+      "to": "2026-12",
+      "indexed": 59,
+      "missing": [],
+      "cached_only": [],
+      "unlisted": [
+        "2021-04",
+        "2021-05",
+        "2021-06",
+        "2021-07",
+        "2021-10",
+        "2021-11",
+        "2021-12",
+        "2022-01",
+        "2022-02",
+        "2022-03",
+        "2022-04"
+      ],
+      "mail_from": "2022-05",
+      "mail_to": "2026-12",
+      "mail_empty": [
+        "2026-12",
+        "2026-11",
+        "2025-05",
+        "2024-12",
+        "2023-12",
+        "2023-09",
+        "2023-08",
+        "2023-07"
+      ],
+      "mail_unknown": [],
+      "nvd": [
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025",
+        "2026"
+      ],
+      "release_count": 40,
+      "latest_rows": 21,
+      "mail_threads": 52,
+      "unique_no_cve": 22
+    },
+    "records": 17507,
+    "groups": {
+      "维护分支公告": 687,
+      "上游初筛": 4017,
+      "待复核": 2668,
+      "内核初筛": 9196,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "sections": {
+      "维护分支公告": 687,
+      "普通组件": 940,
+      "待复核": 2668,
+      "内核初筛": 9196,
+      "Chromium 专项": 3077,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "priority": {
+      "P0": 687,
+      "P1": 1307,
+      "P2": 9065,
+      "P3": 6448
+    },
+    "rating_conflicts": 599,
+    "ratings_by_source": {
+      "OpenHarmony 公告": 1479,
+      "CVE List": 4184,
+      "未提供": 3715,
+      "NVD": 8119,
+      "上游规则等级": 10
+    },
+    "checks": {
+      "待复核": 18419,
+      "区间外": 122176,
+      "命中": 70677,
+      "平台不适用": 48
+    },
+    "chromium": {
+      "broad": 4747,
+      "upstream": {
+        "P2": 2519,
+        "P1": 558
+      },
+      "review": 2228
+    },
+    "maintained_count": 4,
+    "optional_unavailable": [],
+    "cve": {
+      "PUBLISHED": 2022,
+      "REJECTED": 29,
+      "RESERVED": 70
+    },
+    "coverage": {
+      "all": {
+        "repos": 197,
+        "entries": 748,
+        "configured": 173,
+        "actual": 82,
+        "any_rules": 92,
+        "osv_queries": 167,
+        "osv_evidence": 42,
+        "no_compare": 15
+      },
+      "original": {
+        "repos": 188,
+        "entries": 714,
+        "configured": 171,
+        "actual": 80,
+        "any_rules": 90,
+        "osv_queries": 163,
+        "osv_evidence": 42,
+        "no_compare": 8
+      },
+      "third_party": {
+        "repos": 186,
+        "entries": 706,
+        "configured": 171,
+        "actual": 80,
+        "any_rules": 88,
+        "osv_queries": 163,
+        "osv_evidence": 42,
+        "no_compare": 8
+      }
+    },
+    "inventory": {
+      "entries": 748,
+      "repos": 197,
+      "branch_repos": 738,
+      "mapped": 684
+    },
+    "mail": 52,
+    "english": {
+      "一致": 59
+    },
+    "release_notices": {
+      "listed": 0,
+      "read": 0,
+      "available": false,
+      "url": "https://api.github.com/repos/openharmony/release-management/contents/"
+    },
+    "community": 61,
+    "external_linked": {
+      "Chrome Releases": 305,
+      "GHSA": 33
+    },
+    "inputs": {
+      "Release-SIG": {
+        "requests": 0,
+        "success": 0,
+        "cached": 0,
+        "absent": 1,
+        "failed": 0,
+        "deferred": 0
+      },
+      "kernel": {
+        "requests": 0,
+        "success": 0,
+        "cached": 11,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T05:30:54+00:00"
+      },
+      "tpc": {
+        "requests": 0,
+        "success": 0,
+        "cached": 22,
+        "absent": 2,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T05:31:03+00:00"
+      },
+      "embedded": {
+        "requests": 0,
+        "success": 0,
+        "cached": 497,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T05:36:36+00:00"
+      },
+      "hyperkitty": {
+        "requests": 0,
+        "success": 0,
+        "cached": 57,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T10:47:10+00:00"
+      },
+      "mailtext": {
+        "requests": 0,
+        "success": 0,
+        "cached": 52,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T05:36:24+00:00"
+      },
+      "english": {
+        "requests": 0,
+        "success": 0,
+        "cached": 60,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T10:47:14+00:00"
+      },
+      "GHSA": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T10:47:17+00:00"
+      },
+      "Chrome": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T05:37:35+00:00"
+      },
+      "OSCS": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-search": {
+        "requests": 0,
+        "success": 0,
+        "cached": 2,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T10:47:24+00:00"
+      },
+      "GHSA-detail": {
+        "requests": 0,
+        "success": 0,
+        "cached": 4,
+        "absent": 8,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T05:52:23+00:00"
+      },
+      "CVE-upstream": {
+        "requests": 0,
+        "success": 0,
+        "cached": 0,
+        "absent": 91,
+        "failed": 0,
+        "deferred": 0
+      }
+    },
+    "branches": [
+      {
+        "branch": "OpenHarmony-7.0-Release",
+        "stage": "主动",
+        "date": "2026-08-22",
+        "active_end": "2027-08-22",
+        "default_end": "2028-08-22",
+        "certification": "预计 2027-09-30",
+        "official_end": "",
+        "maintained": true,
+        "tracked": true
+      },
+      {
+        "branch": "OpenHarmony-6.1-LTS",
+        "stage": "主动",
+        "date": "2026-07-31",
+        "active_end": "2028-07-31",
+        "default_end": "2030-01-31",
+        "certification": "预计 2028-03-30",
+        "official_end": "",
+        "maintained": true,
+        "tracked": true
+      },
+      {
+        "branch": "OpenHarmony-6.0-Release",
+        "stage": "被动",
+        "date": "2025-09-06",
+        "active_end": "2026-09-06",
+        "default_end": "2027-09-06",
+        "certification": "2026-12-30",
+        "official_end": "",
+        "maintained": true,
+        "tracked": true
+      },
+      {
+        "branch": "OpenHarmony-5.1.0-Release",
+        "stage": "被动",
+        "date": "2025-04-30",
+        "active_end": "2026-04-30",
+        "default_end": "2027-04-30",
+        "certification": "2026-12-30",
+        "official_end": "",
+        "maintained": true,
+        "tracked": true
+      },
+      {
+        "branch": "OpenHarmony-5.0.3-Release",
+        "stage": "已停维",
+        "date": "2025-03-21",
+        "active_end": "2026-03-21",
+        "default_end": "2027-03-21",
+        "certification": "",
+        "official_end": "",
+        "maintained": false,
+        "tracked": false
+      },
+      {
+        "branch": "OpenHarmony-6.1-Release",
+        "stage": "待确认",
+        "date": "2026-03-08",
+        "active_end": "2027-03-08",
+        "default_end": "2028-03-08",
+        "certification": "预计 2028-03-30",
+        "official_end": "",
+        "maintained": false,
+        "tracked": false
+      }
+    ],
+    "delta": {
+      "build": 1,
+      "finished": "2026-12-31T01:59:59+00:00",
+      "initial": true,
+      "added": 17507,
+      "changed": 0,
+      "absent": 0,
+      "branches": []
+    }
+  },
+  "live": {
+    "time": "2026-12-31T10:03:11+08:00",
+    "mode": "full",
+    "history": {
+      "from": "2021-03",
+      "to": "2026-12",
+      "indexed": 59,
+      "missing": [],
+      "cached_only": [],
+      "unlisted": [
+        "2021-04",
+        "2021-05",
+        "2021-06",
+        "2021-07",
+        "2021-10",
+        "2021-11",
+        "2021-12",
+        "2022-01",
+        "2022-02",
+        "2022-03",
+        "2022-04"
+      ],
+      "mail_from": "2022-05",
+      "mail_to": "2026-12",
+      "mail_empty": [
+        "2026-12",
+        "2026-11",
+        "2025-05",
+        "2024-12",
+        "2023-12",
+        "2023-09",
+        "2023-08",
+        "2023-07"
+      ],
+      "mail_unknown": [],
+      "nvd": [
+        "2015",
+        "2016",
+        "2017",
+        "2018",
+        "2019",
+        "2020",
+        "2021",
+        "2022",
+        "2023",
+        "2024",
+        "2025",
+        "2026"
+      ],
+      "release_count": 40,
+      "latest_rows": 21,
+      "mail_threads": 52,
+      "unique_no_cve": 22
+    },
+    "records": 17602,
+    "groups": {
+      "维护分支公告": 687,
+      "上游初筛": 4032,
+      "内核初筛": 9276,
+      "待复核": 2668,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "sections": {
+      "维护分支公告": 687,
+      "普通组件": 955,
+      "内核初筛": 9276,
+      "待复核": 2668,
+      "Chromium 专项": 3077,
+      "已拒绝": 30,
+      "历史公告": 909
+    },
+    "priority": {
+      "P0": 687,
+      "P1": 1321,
+      "P2": 9078,
+      "P3": 6516
+    },
+    "rating_conflicts": 599,
+    "ratings_by_source": {
+      "OpenHarmony 公告": 1479,
+      "CVE List": 4212,
+      "未提供": 3773,
+      "NVD": 8128,
+      "上游规则等级": 10
+    },
+    "checks": {
+      "待复核": 18419,
+      "区间外": 122192,
+      "命中": 71081,
+      "平台不适用": 48
+    },
+    "chromium": {
+      "broad": 4747,
+      "upstream": {
+        "P2": 2519,
+        "P1": 558
+      },
+      "review": 2228
+    },
+    "maintained_count": 4,
+    "optional_unavailable": [
+      "CVE-upstream",
+      "embedded",
+      "gitcode",
+      "recursive",
+      "tpc"
+    ],
+    "cve": {
+      "PUBLISHED": 2022,
+      "REJECTED": 29,
+      "RESERVED": 70
+    },
+    "coverage": {
+      "all": {
+        "repos": 197,
+        "entries": 748,
+        "configured": 173,
+        "actual": 82,
+        "any_rules": 92,
+        "osv_queries": 167,
+        "osv_evidence": 42,
+        "no_compare": 15
+      },
+      "original": {
+        "repos": 188,
+        "entries": 714,
+        "configured": 171,
+        "actual": 80,
+        "any_rules": 90,
+        "osv_queries": 163,
+        "osv_evidence": 42,
+        "no_compare": 8
+      },
+      "third_party": {
+        "repos": 186,
+        "entries": 706,
+        "configured": 171,
+        "actual": 80,
+        "any_rules": 88,
+        "osv_queries": 163,
+        "osv_evidence": 42,
+        "no_compare": 8
+      }
+    },
+    "inventory": {
+      "entries": 748,
+      "repos": 197,
+      "branch_repos": 738,
+      "mapped": 684
+    },
+    "mail": 52,
+    "english": {
+      "一致": 59
+    },
+    "release_notices": {
+      "listed": 7,
+      "read": 7,
+      "available": true,
+      "url": "https://api.github.com/repos/openharmony/release-management/contents/"
+    },
+    "community": 61,
+    "external_linked": {
+      "Chrome Releases": 305,
+      "GHSA": 33
+    },
+    "inputs": {
+      "Release-SIG": {
+        "requests": 8,
+        "success": 8,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-31T02:02:39+00:00"
+      },
+      "kernel": {
+        "requests": 2,
+        "success": 2,
+        "cached": 9,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-31T02:02:40+00:00"
+      },
+      "tpc": {
+        "requests": 2,
+        "success": 0,
+        "cached": 17,
+        "absent": 2,
+        "failed": 2,
+        "deferred": 3,
+        "last_success": "2026-12-31T01:55:00+00:00"
+      },
+      "recursive": {
+        "requests": 0,
+        "success": 0,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 51
+      },
+      "embedded": {
+        "requests": 2,
+        "success": 2,
+        "cached": 2,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 493,
+        "last_success": "2026-12-31T02:02:46+00:00"
+      },
+      "commits": {
+        "requests": 0,
+        "success": 0,
+        "cached": 8,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-31T01:55:06+00:00"
+      },
+      "hyperkitty": {
+        "requests": 0,
+        "success": 0,
+        "cached": 57,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-31T01:55:10+00:00"
+      },
+      "mailtext": {
+        "requests": 0,
+        "success": 0,
+        "cached": 52,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-29T05:36:24+00:00"
+      },
+      "english": {
+        "requests": 3,
+        "success": 3,
+        "cached": 57,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-31T02:02:48+00:00"
+      },
+      "gitcode": {
+        "requests": 0,
+        "success": 0,
+        "cached": 0,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 33
+      },
+      "GHSA": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-31T01:55:13+00:00"
+      },
+      "Chrome": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-31T01:55:14+00:00"
+      },
+      "OSCS": {
+        "requests": 0,
+        "success": 0,
+        "cached": 1,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0
+      },
+      "GHSA-search": {
+        "requests": 0,
+        "success": 0,
+        "cached": 2,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-31T01:55:20+00:00"
+      },
+      "GHSA-detail": {
+        "requests": 0,
+        "success": 0,
+        "cached": 4,
+        "absent": 8,
+        "failed": 0,
+        "deferred": 0,
+        "last_success": "2026-12-31T01:56:57+00:00"
+      },
+      "CVE-upstream": {
+        "requests": 12,
+        "success": 12,
+        "cached": 12,
+        "absent": 0,
+        "failed": 0,
+        "deferred": 66,
+        "last_success": "2026-12-31T02:03:08+00:00"
+      }
+    },
+    "branches": [
+      {
+        "branch": "OpenHarmony-7.0-Release",
+        "stage": "主动",
+        "date": "2026-08-22",
+        "active_end": "2027-08-22",
+        "default_end": "2028-08-22",
+        "certification": "预计 2027-09-30",
+        "official_end": "",
+        "maintained": true,
+        "tracked": true
+      },
+      {
+        "branch": "OpenHarmony-6.1-LTS",
+        "stage": "主动",
+        "date": "2026-07-31",
+        "active_end": "2028-07-31",
+        "default_end": "2030-01-31",
+        "certification": "预计 2028-03-30",
+        "official_end": "",
+        "maintained": true,
+        "tracked": true
+      },
+      {
+        "branch": "OpenHarmony-6.0-Release",
+        "stage": "被动",
+        "date": "2025-09-06",
+        "active_end": "2026-09-06",
+        "default_end": "2027-09-06",
+        "certification": "2026-12-30",
+        "official_end": "",
+        "maintained": true,
+        "tracked": true
+      },
+      {
+        "branch": "OpenHarmony-5.1.0-Release",
+        "stage": "被动",
+        "date": "2025-04-30",
+        "active_end": "2026-04-30",
+        "default_end": "2027-04-30",
+        "certification": "2026-12-30",
+        "official_end": "",
+        "maintained": true,
+        "tracked": true
+      },
+      {
+        "branch": "OpenHarmony-5.0.3-Release",
+        "stage": "已停维",
+        "date": "2025-03-21",
+        "active_end": "2026-03-21",
+        "default_end": "2027-03-21",
+        "certification": "",
+        "official_end": "2026-06-30",
+        "maintained": false,
+        "tracked": false
+      },
+      {
+        "branch": "OpenHarmony-6.1-Release",
+        "stage": "待确认",
+        "date": "2026-03-08",
+        "active_end": "2027-03-08",
+        "default_end": "2028-03-08",
+        "certification": "预计 2028-03-30",
+        "official_end": "",
+        "maintained": false,
+        "tracked": false
+      }
+    ],
+    "delta": {
+      "build": 2,
+      "finished": "2026-12-31T02:03:27+00:00",
+      "initial": false,
+      "added": 95,
+      "changed": 282,
+      "absent": 0,
+      "branches": [
+        {
+          "branch": "OpenHarmony-5.0.3-Release",
+          "before": "已停维",
+          "after": "已停维",
+          "basis": "公告明示停止维护",
+          "source": "https://raw.gitcode.com/openharmony/release-management/raw/master/OpenHarmony%205.0.%2A-Release%E5%88%86%E6%94%AF%E5%81%9C%E6%AD%A2%E7%BB%B4%E6%8A%A4%E5%85%AC%E5%91%8A.md"
+        }
+      ]
+    }
+  },
+  "recovery": {
+    "counts": {
+      "builds": 2,
+      "revisions": 17884,
+      "publications": 2286,
+      "vulnerabilities": 17602,
+      "inventory_snapshots": 2,
+      "evidence": 211740,
+      "assessments": 0,
+      "delivery_logs": 0
+    },
+    "runs": [
+      {
+        "time": "2026-12-31T02:04:33+00:00",
+        "mode": "fast",
+        "state": "degraded",
+        "seconds": 3.81,
+        "warnings": 0
+      },
+      {
+        "time": "2026-12-31T02:03:44+00:00",
+        "mode": "full",
+        "state": "degraded",
+        "seconds": 72.24,
+        "warnings": 0
+      }
+    ],
+    "checkpoint": "648aa1d914dc8eae",
+    "backup": {
+      "file": "restore.db",
+      "integrity": "ok",
+      "size": 175173632
+    },
+    "restored_identical": true,
+    "repeat_same_batch": {
+      "added": 0,
+      "changed": 0,
+      "absent": 0
+    },
+    "rollback_ok": true,
+    "reopened_progress_identical": true,
+    "reinit_refused": true,
+    "seconds": 13.179
+  },
+  "web": [
+    {
+      "name": "desktop",
+      "width": 1366,
+      "height": 850,
+      "passed": true
+    },
+    {
+      "name": "mobile",
+      "width": 390,
+      "height": 844,
+      "passed": true
+    },
+    {
+      "name": "offline",
+      "width": 1366,
+      "height": 850,
+      "passed": true
+    }
+  ],
+  "fast": {
+    "mode": "fast",
+    "time": "2026-12-31T02:04:33+00:00",
+    "seconds": 3.811,
+    "changed": false,
+    "tag": "cve_2026-12-31_0100Z",
+    "warnings": [],
+    "inputs": {
+      "gitcode": {
+        "requests": 1,
+        "success": 0,
+        "cached": 0,
+        "absent": 0,
+        "failed": 1,
+        "deferred": 24
+      }
+    }
+  },
+  "sample": {
+    "id": "CVE-2026-159356",
+    "before": {
+      "status": "",
+      "group": "上游初筛",
+      "level": "未评级",
+      "score": "",
+      "priority": "P2",
+      "score_source": "未提供"
+    },
+    "after": {
+      "status": "PUBLISHED",
+      "group": "上游初筛",
+      "level": "低危",
+      "score": 3.3,
+      "priority": "P2",
+      "score_source": "NVD"
+    }
+  },
+  "field_changes": {
+    "disclosure_dates": 1,
+    "level": 11,
+    "links": 28,
+    "nvd": 13,
+    "priority": 1,
+    "ranges": 1,
+    "ratings": 53,
+    "reason": 1,
+    "score": 11,
+    "score_source": 11,
+    "sources": 28,
+    "status": 25,
+    "version_hits": 1,
+    "version_source": 219
+  }
+}

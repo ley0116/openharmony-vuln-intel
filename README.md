@@ -2,6 +2,16 @@
 
 本项目汇总 OpenHarmony 官方安全公告、公开邮件、CVE 状态及上游漏洞记录，结合维护分支的组件版本进行初筛，并支持飞书和 QQ 通知。版本命中后，仍需核对补丁、配置和产品构建情况才能判断实际影响。
 
+## 评审版源码
+
+[系统架构和指标](docs/review/README.md) · [数据来源和分支核验](docs/review/sources.md) · [数据字典与人工复核](docs/review/database.md) · [现场演示](docs/review/operations.md) · [短时运行证据](verification/review/README.md) · [贡献及 AI 审查要求](CONTRIBUTING.md)
+
+当前源码增加独立的历史初始化、分支时间线、多来源评分对照、按编号查询历史以及只读运行状态。正式包不包含这些开发版改动。请按[准备步骤](docs/review/operations.md)把已校验的公开快照导入空目录。首次使用 `python -X utf8 monitor.py --initialize`，随后通过 `python -X utf8 monitor.py --serve` 查看本机数据库和看板。已有库先备份，日常更新用 `--fast` 或完整采集，不能重复初始化。
+
+所有面向 main 的 PR 都必须通过静态检查、Linux 与 Windows 单元测试、可信快照重放和汇总检查，并取得独立批准。AI 辅助内容也需要逐项人工审查，详见[贡献指南](CONTRIBUTING.md)。
+
+## 已发布版本
+
 | 发布版本 | 下载附件 | 使用指南 |
 |---|---|---|
 | [Linux 服务器版 v2.2](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.2) | [oh-intel-linux.tar.gz](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2/oh-intel-linux.tar.gz) · [SHA-256 校验文件](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2/oh-intel-linux.tar.gz.sha256) | [离线验收、看板与 systemd 部署](#linux) |

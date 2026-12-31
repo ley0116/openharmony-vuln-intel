@@ -94,15 +94,15 @@ def project(v, tracked):
         key = (str(p.get("vendor", "")) + ":" + str(p.get("product", ""))).lower().replace(" ", "_")
         if not any(r[1] == key for r in ranges):
             ranges.append((PAIRS[key], key, "CNA", {"exact": "*", "manual": True}))
-    score = next(
-        (
-            met[m]["baseScore"]
-            for m in ["cvssV3_1", "cvssV3_0", "cvssV4_0"]
-            for met in cna.get("metrics", [])
-            if met.get(m, {}).get("baseScore") is not None
-        ),
-        None,
-    )
+    ratings = [
+        {"score": met[m]["baseScore"], "version": version,
+         "publisher": cna.get("providerMetadata", {}).get("shortName") or issuer,
+         "vector": met[m].get("vectorString", ""), "raw_level": met[m].get("baseSeverity", "")}
+        for m, version in (("cvssV3_1", "3.1"), ("cvssV3_0", "3.0"), ("cvssV4_0", "4.0"))
+        for met in cna.get("metrics", [])
+        if (met.get(m) or {}).get("baseScore") is not None
+    ]
+    score = ratings[0]["score"] if ratings else None
     return {
         "state": meta["state"],
         "cna": issuer,
@@ -111,6 +111,7 @@ def project(v, tracked):
         "updated": meta.get("dateUpdated", ""),
         "desc": (cna.get("title") or desc)[:480],
         "score": score,
+        "ratings": ratings,
         "own": own,
         "rules": ranges,
         "kernel": kernel,

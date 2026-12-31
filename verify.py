@@ -86,9 +86,20 @@ def audit():
     assert targets == {x["编号"] for x in rows("shortlist")}
     assert not {x["编号"] for x in statuses if x["CVE 状态"] == "REJECTED"}.intersection(targets)
     print("PASS  Disjoint watchlists and rejected-ID exclusion", len(targets))
+    if "sections" in s:
+        ordinary = {x["编号"] for x in rows("ordinary")}
+        chromium = {x["编号"] for x in rows("chromium")}
+        assert not ordinary & chromium
+        assert ordinary | chromium == {x["编号"] for x in rows("upstream")}
+        assert s["maintained_count"] == sum(r["maintained"] for r in s["lifecycle"])
+        assert s["rating_conflicts"] == sum(r["rating_conflict"] for r in recs)
+        assert Counter(r["section"] for r in recs) == s["sections"]
+        assert all(sum(a["selected"] for a in r["ratings"]) <= 1 for r in recs)
+        assert all(r.get("question") for r in recs if r["group"] == "待复核")
+        print("PASS  Branch provenance, rating alternatives and disjoint Chromium", len(ordinary), len(chromium))
     inventory = list(rows("inventory"))
     branches = list(rows("lifecycle"))
-    assert {r["发行分支"] for r in branches if r["当期维护依据"] == "当期安全补丁标签列明"} == set(
+    assert {r["发行分支"] for r in branches if (r.get("本轮采集清单") == "True" if "本轮采集清单" in r else r["当期维护依据"] == "当期安全补丁标签列明")} == set(
         s["branches"]
     )
     assert all(r["公告月份"] == s["latest"] for r in branches)

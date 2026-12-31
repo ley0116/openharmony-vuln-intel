@@ -14,7 +14,7 @@ python .github/run_tests.py
 python .github/check_repo.py
 ```
 
-使用 Python 3.11 或 3.13。静态检查还需 Node.js。可在 Linux x86_64 安装 .github/quality.lock 中固定的 Ruff，并按 [CI 工作流](.github/workflows/ci.yml) 运行检查。Windows 本地仅允许跳过专属 Linux 启动器用例，Linux 在 CI 中执行完整套件。完整重放使用正式附件内经过校验的公开快照、当前分支的程序和 verify.py，禁用外发。
+使用 Python 3.11 或 3.13。静态检查还需 Node.js。可在 Linux x86_64 安装 .github/quality.lock 中固定的 Ruff，并按 [CI 工作流](.github/workflows/ci.yml) 运行检查。Windows 本地仅允许跳过专属 Linux 启动器用例，Linux 在 CI 中执行完整套件。完整重放使用正式附件内经过校验的公开快照、当前分支的程序和 verify.py，禁用外发。另在空目录运行 --initialize，检查数据库完整性、回执隔离和拒绝重复导入。
 
 ## AI 辅助代码
 

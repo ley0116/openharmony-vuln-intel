@@ -46,6 +46,7 @@ case "$action" in
 OpenHarmony 公开漏洞情报 · Linux
   ./oh-intel init                   创建虚拟环境，安装依赖，首次导入随包快照
   ./oh-intel test                   单元测试，不外发
+  ./oh-intel initialize             首次从快照初始化空白数据库，不外发
   ./oh-intel offline                使用本地缓存重算
   ./oh-intel verify                 核查导出与看板
   ./oh-intel serve [--port 8765]    本机只读看板
@@ -93,7 +94,7 @@ HELP
     fi
     mkdir -p cache state output inbox
     exit 0 ;;
-  test|offline|verify|serve|bootstrap|update|fast|watch|health|bridge|inventory) ;;
+  test|initialize|offline|verify|serve|bootstrap|update|fast|watch|health|bridge|inventory) ;;
   *) die "未知操作，请运行 ./oh-intel help" ;;
 esac
 [[ -x "$py" ]] || die "请先执行 ./oh-intel init"
@@ -109,6 +110,7 @@ esac
 # Keep the lock across watch sleeps, bootstrap and local imports.
 lock_writer
 case "$action" in
+  initialize) exec "${run[@]}" monitor.py --initialize "$@" ;;
   offline)   exec "${run[@]}" monitor.py --offline "$@" ;;
   bootstrap) exec "${run[@]}" cvelist.py --bootstrap "$@" ;;
   update)    exec "${run[@]}" monitor.py "$@" ;;

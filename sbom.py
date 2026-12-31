@@ -1,5 +1,6 @@
 """Export the observed source inventory, not an assertion about any built device image."""
 
+from datetime import UTC, datetime
 from urllib.parse import quote
 
 from collect import dump
@@ -18,7 +19,16 @@ def document(branch, items):
         "bomFormat": "CycloneDX",
         "specVersion": "1.6",
         "version": 1,
-        "metadata": {"component": shell},
+        "metadata": {
+            "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
+            "component": shell,
+            "properties": [
+                {"name":"openharmony:generator","value":"OpenHarmony 漏洞情报平台 · 自行生成"},
+                {"name":"openharmony:scope","value":"源码声明，不代表设备构建或完整依赖图。未推断依赖边。"},
+                {"name":"openharmony:missing-version","value":str(sum(not x.get("version") for x in items))},
+                {"name":"openharmony:unmapped","value":str(sum(x.get("channel")=="未映射" for x in items))},
+            ],
+        },
         "components": [],
     }
     for index, p in enumerate(items):

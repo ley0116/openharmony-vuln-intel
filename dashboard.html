@@ -27,21 +27,101 @@ button:focus-visible,tr:focus-visible{outline:2px solid #008b8b;outline-offset:-
 [data-priority]{font-weight:700;color:#2c5673;margin-right:5px}
 [data-priority=P0]{color:#9c3424}[data-priority=P1]{color:#9f5607}
 @media(max-width:760px){#insights{grid-template-columns:1fr}.row select{max-width:100%}}
+[hidden]{display:none!important}
+nav{display:flex;gap:7px;flex-wrap:wrap;margin:20px 0 14px}
+nav button{font-weight:600;padding:8px 18px}
+#overview{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;margin-bottom:26px}
+.kpis{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.kpis button{text-align:left;padding:16px 20px;min-width:0;border-radius:11px}
+.kpis button:first-child{background:#0c696c;color:white;border-color:#0c696c}
+.kpis button:first-child small{color:#d5f6f4}
+.kpis strong{display:block;font:650 34px/1.35 system-ui;font-variant-numeric:tabular-nums;margin:4px 0}
+.kpis small{display:block;line-height:1.5}
+.panel{background:white;border:1px solid #d7e1e9;border-radius:11px;min-width:0;padding:18px 22px}
+.panel h2{font-size:17px;margin-bottom:8px}
+.panel h3{font-size:15px;margin:17px 0 7px}
+.panel p,.panel dd{overflow-wrap:anywhere}
+#latest button{width:100%;border:0;border-top:1px solid #e1eaf0;border-radius:0;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0}
+#latest button:hover{background:#f5fafb}#latest button b{font-family:Consolas,monospace;font-size:15px}
+#latest button>span:first-child{overflow-wrap:anywhere}#latest small{display:block}
+#progress {margin-top:15px;background:#f2f6fa;padding:11px 14px;border-radius:7px}
+#progress p{font-size:13px}
+#progress strong{color:#006865}
+#progress .alert,.alert{color:#9c4119}
+#splits{margin-top:10px}
+#splits button{display:flex;text-align:left;align-items:center;width:100%;gap:12px;padding:7px 0;border:0}
+#splits button>span{min-width:105px}
+#splits i{background:#ebf2f6;border-radius:3px;flex:1}
+#splits i i{background:#269994;display:block;height:9px}
+#splits b{text-align:right;min-width:41px}
+#branches summary{display:flex;justify-content:space-between;gap:8px;padding:12px 0;font-size:15px}
+#branches details{border-top:1px solid #dbe6ec;margin:0}#branches h2{margin-bottom:2px}
+#branches details[open] summary{color:#08756f}#branches summary::before{content:'＋'}#branches details[open] summary::before{content:'−'}
+#branches summary b{flex:1;overflow-wrap:anywhere}#branches summary span{color:#385d71;text-align:right}
+#branches a,#quality a{margin:0 14px 0 0;display:inline-block}
+.branch-line{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:5px 0 10px;background:#f0f6f8;padding:12px}
+.branch-line small{display:block}.branch-line b{font-size:15px}
+#branches,#quality{margin-bottom:18px}
+#quality .bar{padding:10px;margin:14px 0}
+.metrics-note{border-left:3px solid #098681;padding-left:12px;color:#35566b}
+#quality table{min-width:640px}
+#quality .scroll{overflow:auto}
+nav button:hover,#splits button:hover{color:#086562;background:#eef7f6}
+#broad:disabled{display:none}
+body{font-family:"Segoe UI","Microsoft YaHei",sans-serif}
+#stamp{display:block;margin-top:4px}
+#explore #tiles{margin-top:5px}
+#explore .bar{margin-top:10px}
+@media (max-width:850px){
+#overview{grid-template-columns:1fr;gap:12px}.kpis,.branch-line{grid-template-columns:1fr 1fr;gap:8px}
+.kpis button{padding:12px}.kpis small{font-size:12px}.kpis strong{font-size:26px}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:12px 0}
+nav button{padding:9px 2px;font-size:13px}.panel{padding:14px}
+#branches summary{font-size:13px}#branches summary span{max-width:32%}
+header{padding:14px 0}header a{font-size:12px}
+#latest button b{font-size:14px}}
+
 </style>
 <header><div><div><h1>OpenHarmony 漏洞情报</h1><small id="stamp"></small></div><div><a href="shortlist.csv">初筛清单 ↗</a>　<a href="evidence.csv">版本证据 ↗</a>　<a href="inventory.csv">组件清单 ↗</a></div></div></header>
 <main>
+<nav aria-label="主导航">
+ <button data-tab="overview">运行概览</button><button data-tab="branches">维护分支</button>
+ <button data-tab="explore">情报检索</button><button data-tab="quality">数据质量</button>
+</nav>
+<section id="overview">
+ <div class="kpis" id="kpis"></div>
+ <div class="panel"><div class="row"><h2>最新情报</h2><small>按记录日期 · 点选查看</small></div>
+ <div id="latest"></div><button id="gotoLatest">查看最新一期公告 →</button></div>
+ <div class="panel"><div class="row"><h2>初筛构成</h2><small>按编号互斥</small></div>
+ <div id="splits"></div><p class="metrics-note">版本命中是复核线索。产品是否受影响还要检查补丁、编译配置和运行环境。</p>
+ <div id="progress"></div></div>
+</section>
+<section hidden id="branches" class="panel"><h2>分支状态与依据</h2>
+ <p class="metrics-note">按最新补丁表识别分支，按发行时间与默认策略推算维护阶段。明确停维通知优先，认证截止单独显示。缺失或过期的证据需人工确认。</p>
+ <p id="branchStats"></p><div id="branchList"></div><a href="lifecycle.csv">导出生命周期表 ↗</a></section>
+<section hidden id="quality" class="panel">
+ <h2>数据库与同步进度</h2><p id="dbStatus"></p><details><summary>最近写库与联网轮次</summary><div id="dbBuilds"></div><h3>联网轮询</h3><div id="dbRuns"></div></details>
+ <h2>来源与覆盖</h2><div id="history"></div>
+ <p><a href="bulletin_index.csv">原文与抓取时间</a><a href="ratings.csv">多源原始评分</a><a href="source_status.csv">来源同步表</a><a href="review.csv">待复核与疑点</a></p>
+ <div class="scroll"><table><thead><tr><th>来源</th><th>最近可证的单项成功时间</th><th>成功</th><th>缓存</th><th>延后</th><th>失败</th></tr></thead><tbody id="telemetry"></tbody></table></div>
+ <h3>评级与复核</h3><p>优先采用最近的官方披露。需补分时，依次查看 CVE List 的 CNA 评分和 NVD 收录的评分。同源依次读取 CVSS 3.1、3.0、4.0，旧快照未记录版本时保留未知。P0 至 P3 是平台行动优先级。</p>
+ <p>每个编号仅计入一个主类。顺序为已拒绝、维护分支公告、内核初筛、上游初筛、待复核、历史公告。每轮依据最新证据重新归类。历史归档不能证明已修复。</p>
+ <p>平台自行生成 CycloneDX 1.6 源码声明清单。清单不含构建产物证明或推测的依赖边。</p>
+</section>
+<section hidden id="explore">
 <div class="tiles" id="tiles"></div>
 <div id="insights"></div><div id="info"></div><p id="warn"></p>
 <details><summary>数据覆盖与统计口径 · 下载分支组件清单</summary><p id="sources"></p><div style="overflow:auto"><table><thead><tr><th>维护分支</th><th>第三方仓库</th><th>含内核仓库</th><th>有上游映射</th><th>公告列明</th><th>源码清单</th></tr></thead><tbody id="matrix"></tbody></table></div>
 <p>按编号去重，每条情报只归入一个分类。先排除已拒绝编号，再看官方列明的维护分支，最后看上游命中。不同分支可能涉及同一编号，不能相加。缺少组件映射或版本数据时不能推出安全结论。</p>
-<a href="lifecycle.csv">分支生命周期</a><a href="maintained.csv">维护分支公告</a><a href="upstream.csv">普通组件初筛</a><a href="kernel.csv">内核初筛</a><a href="reserved.csv">预留编号</a><a href="unmapped.csv">未映射组件</a><a href="manifest_gaps.csv">公告有而清单缺的仓库</a></details>
+<a href="lifecycle.csv">分支生命周期</a><a href="maintained.csv">维护分支公告</a><a href="upstream.csv">上游初筛合计</a><a href="ordinary.csv">普通组件</a><a href="chromium.csv">Chromium 专项</a><a href="kernel.csv">内核初筛</a><a href="reserved.csv">预留编号</a><a href="unmapped.csv">未映射组件</a><a href="manifest_gaps.csv">公告有而清单缺的仓库</a></details>
 <details id="latency"><summary>推送时延与数据源状态</summary><div id="metrics"></div>
 <a href="delivery.csv">回执明细</a><a href="coverage.csv">实际证据覆盖</a><a href="mail_months.csv">按月邮件归档</a><a href="bilingual.csv">中英文公告对照</a><a href="community.csv">社区动态</a><a href="external.csv">外部来源</a><a href="embedded.csv">嵌入声明检查</a></details>
 <section class="bar">
-<div class="row"><div class="tools"><button id="events" class="on">漏洞情报</button> <button id="assets">组件版本</button><button id="recent">最新一期</button><button id="reserved">RESERVED</button><button id="nocve">无 CVE 公告</button><button id="issues">社区动态</button><button id="broad" aria-pressed="false">排除 Chromium 宽泛候选</button></div><small id="caption" role="status"></small></div>
-<div class="row"><input id="q" class="grow" placeholder="搜索 CVE、SA、组件、描述或版本" aria-label="关键词"><select id="branch" aria-label="维护分支"><option value="">全部维护分支及历史</option></select><select id="kind" aria-label="来源类别"></select><select id="level" aria-label="严重程度"></select><select id="priority" aria-label="行动优先级"><option value="">全部优先级</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select><select id="phase" aria-label="维护阶段"><option value="">全部维护阶段</option><option>主动</option><option>被动</option><option>已停维</option></select><button id="clear">重置</button></div>
+<div class="row"><div class="tools"><button id="events" class="on">漏洞情报</button> <button id="assets">组件版本</button><button id="screen">版本初筛</button><button id="recent">最新一期</button><button id="reserved">RESERVED</button><button id="nocve">无 CVE 公告</button><button id="issues">社区动态</button><button id="ordinary">普通组件</button><button id="chromium">Chromium 专项</button><button id="conflicts">评分差异</button><button id="broad" aria-pressed="false">排除 Chromium 宽泛候选</button></div><small id="caption" role="status"></small></div>
+<div class="row"><input id="q" class="grow" placeholder="搜索 CVE、SA、组件、描述或版本" aria-label="关键词"><select id="branch" aria-label="维护分支"><option value="">全部维护分支及历史</option></select><select id="kind" aria-label="来源类别"></select><select id="level" aria-label="严重程度"></select><select id="priority" aria-label="行动优先级"><option value="">全部优先级</option><option>P0</option><option>P1</option><option>P2</option><option>P3</option></select><select id="phase" aria-label="维护阶段"><option value="">全部维护阶段</option><option>主动</option><option>被动</option><option>已停维</option><option>待确认</option></select><button id="clear">重置</button></div>
 <div class="wrap"><table id="list"><thead></thead><tbody></tbody></table></div>
 <div class="row"><small id="page"></small><div><button id="prev">上一页</button> <button id="next">下一页</button></div></div>
+</section>
 </section>
 <footer>数据核对　<a href="advisories.csv">公告原始行</a>　<a href="mail.csv">邮件归档</a>　<a href="cve_status.csv">CVE 状态</a>　<a href="summary.json">数据源与异常</a>　<a href="preview.txt">消息预览</a>　<a href="changes.txt">本轮变化</a></footer>
 </main>
@@ -78,14 +158,14 @@ $('metrics').innerHTML=['feishu','qq'].map(k=>{let v=s.latency[k];return '<p><b>
  '<p>按平台成功响应计，不能证明群成员已阅读。仅统计最近 5,000 条投递明细。可选数据源异常　'+esc(s.optional_unavailable.join('、')||'无')+'</p>';
 const fulltext=new WeakMap();
 $('matrix').innerHTML=Object.entries(s.branches).map(([b,x])=>'<tr>'+[b,x.third_party,x.repos,x.mapped,x.sa].map(v=>'<td>'+esc(v)+'</td>').join('')+'<td><a href="sbom/'+encodeURIComponent(b)+'.cdx.json">CycloneDX</a></td></tr>').join('');
-$('sources').textContent='公告去重后 '+s.unique+' 条，其中无 CVE 编号 '+s.no_cve+' 条。邮件源最新标题为 '+(s.latest_mail||'未获取')+'。CVE List 更新到 '+(s.cve_list.tag||'无快照')+'，OSV 本轮覆盖 '+s.osv+' 个不同查询条件。';
+$('sources').textContent='公告去重后 '+s.unique+' 条，其中无 CVE 编号 '+(s.history?.unique_no_cve??s.no_cve)+' 条。邮件源最新标题为 '+(s.latest_mail||'未获取')+'。CVE List 更新到 '+(s.cve_list.tag||'无快照')+'，OSV 本轮覆盖 '+s.osv+' 个不同查询条件。';
 $('stamp').textContent='最新公告 '+s.latest+'　·　'+s.months+' 期　·　'+(s.offline?'离线复算 ':'更新 ')+s.time.slice(0,16).replace('T',' ');
 $('branch').innerHTML+=Object.keys(s.branches).map(opt).join('');
 $('warn').textContent=s.warnings.length?'数据提示　'+s.warnings.slice(0,4).join(' / '):'';
 function setup(asset=false,shortcut=''){
  quick=shortcut;$('priority').disabled=asset;if(asset)$('priority').value='';
  $('broad').disabled=asset;
- for(const key of ['recent','reserved','nocve','issues'])$(key).className=quick===key?'on':'';
+ for(const key of ['recent','reserved','nocve','issues','ordinary','chromium','conflicts','screen'])$(key).className=quick===key?'on':'';
  $('list').className=asset?'asset':'';
  mode=asset; $('events').className=mode?'':'on';$('assets').className=mode?'on':'';
  $('kind').setAttribute('aria-label',mode?'上游映射':'来源类别');
@@ -103,6 +183,17 @@ async function render(){
  Array.from($('tiles').children).forEach((e,i)=>e.onclick=()=>{group=(group===cats[i]&&!mode)?'':cats[i];setup()});
  let q=$('q').value.trim().toLowerCase(),b=$('branch').value,k=$('kind').value,l=$('level').value;
  $('info').textContent=mode?'共 '+s.inventory.entries+' 条组件声明。未映射表示暂未建立上游规则，不能据此排除风险。选择行查看版本来源。':quick==='reserved'?'公告已列出编号，CVE ID 接口明确返回 RESERVED。预留状态不代表已发布 CVE 详情。':group==='内核初筛'?'按 Linux CNA 给出的引入版本和同系列修复边界推算。内核可能单独回合过补丁，命中数量不能当作未修复漏洞数。':'公告分支依据官方原文。上游初筛只表示声明版本符合上游规则，未检查回合补丁、编译配置和实际危害。再次点击选中分类可查看全部。';
+ const explanation={
+   'ordinary':'普通组件按仓库与声明版本核对上游规则，已排除仅命中 Chromium 的条目。',
+   'chromium':'Chromium 专项仅统计单独命中 Chromium 仓库的上游记录。宽泛候选还需核实 ArkWeb 采用的具体模块，不能视为未修复漏洞。',
+   'conflicts':'同一编号的有效分值或标准化等级存在差异，点行查看所有可用来源和展示值。',
+   'screen':'按编号合并普通组件、Chromium 专项和内核初筛。已归入维护分支公告的编号不再计入。',
+   '历史公告':'未进入前五类的历史记录。归档不代表修复。',
+   '维护分支公告':'公告原始版本与当期跟踪分支有交集。未列出的版本是否受影响需另行核查。',
+   '待复核':'存在需要核实的平台、社区线索或版本证据。点行查看疑点。',
+   '已拒绝':'CVE 状态为 REJECTED，或无 CVE 状态且 NVD 明示 Rejected。排除在预警清单外。'
+ };
+ if(!mode&&explanation[quick||group])$('info').textContent=explanation[quick||group];
  const pr=$('priority').value,stage=$('phase').value;
  const filtered=$('broad').getAttribute('aria-pressed')==='true';
  const first=!mode && group==='维护分支公告' && !page && !quick && !q && !b && !k && !l && !pr && !stage && initial.length;
@@ -123,7 +214,7 @@ async function render(){
  let rows=raw.filter(t=>mode?
  (!stage||s.stage[t.branch]===stage)&&(!b||t.branch===b)&&(!k||t.channel===k)&&(!l||(l==='多条元数据'?t.multiple:!t.version)):
  (!filtered||!t.chromium_broad)&&(!pr||t.priority===pr)&&(!stage||t.phases.includes(stage))&&(!group||t.group===group)&&(!b||t.branches.includes(b)||t.possible.includes(b))&&(!k||t.kind===k)&&(!l||t.level===l));
- if(quick)rows=rows.filter(t=>quick==='issues'?t.related_issues.length:quick==='recent'?t.months.includes(s.latest):quick==='reserved'?t.status==='RESERVED'&&t.months.length:t.months.length&&!t.id.startsWith('CVE-'));
+ if(quick)rows=rows.filter(t=>quick==='ordinary'?t.section==='普通组件':quick==='chromium'?t.section==='Chromium 专项':quick==='conflicts'?t.rating_conflict:quick==='screen'?['内核初筛','上游初筛'].includes(t.group):quick==='issues'?t.related_issues.length:quick==='recent'?t.months.includes(s.latest):quick==='reserved'?t.status==='RESERVED'&&t.months.length:t.months.length&&!t.id.startsWith('CVE-'));
  if(q)rows=rows.filter(t=>{if(!fulltext.has(t))fulltext.set(t,JSON.stringify(t).toLowerCase());return fulltext.get(t).includes(q)});
  if(!first&&!mode&&!group)rows.sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
  const total=first?s.groups['维护分支公告']:rows.length;
@@ -140,16 +231,125 @@ function detail(t){
  const dialog=document.querySelector('dialog');
  dialog.querySelector('h2').textContent=mode?t.repo:t.id+' · '+t.group;
  const values=mode?{'组件':t.name,'声明版本':t.version,'比较基线':t.normalized,'依据和边界':t.note,'实际证据':t.observed+' · '+t.rules+' 条规则','提交日期':t.commit_date,'提交依据':[t.version_ref],'维护分支':t.branch,'引用':t.ref,'源码路径':t.path,'获取时间':t.fetched,'OSV 查询对象':t.osv_key,'待核对原因':t.mapping_note,'版本来源':[t.source],'清单来源':[t.manifest]}:
- {'优先级':t.priority+'　'+t.reason,'主动期上游分支':t.active_branches,'被动期上游分支':t.passive_branches,'社区进度':t.related_issues.map(x=>x.id+'　'+x.state+'　'+x.title),'社区链接':t.related_issues.map(x=>x.url),'类别与等级':[t.kind,t.level,t.score,t.date].filter(Boolean).join(' · '),'描述':t.desc,'仓库':t.repos,'CVE 编号状态':t.status||'无状态记录','官方公告月':t.months,'官方原始版本':t.versions,'公告对应维护分支':t.branches,'版本命中依据':t.version_hits,'命中规则':t.ranges,'需复核的规则示例':t.uncertain,'NVD':t.nvd,'来源':t.sources,'其他编号':t.aliases,'参考链接':t.links,'公告修复链接':t.fixes};
+ {'优先级':t.priority+'　'+t.reason,'结论边界':t.group==='维护分支公告'?'官方披露与跟踪分支交集，不代表完整影响范围':'平台归类或规则筛选，实际影响需复核',
+ '展示分值':t.score===''?'暂无':String(t.score),
+ '评级来源':(t.score_source||'未知')+' · '+(t.cvss?'CVSS '+t.cvss:'评分版本未知或无分值')+(t.rating_conflict?' · 有差异':''),
+ '原始评分':(t.ratings||[]).map(r=>(r.selected?'【展示】':'')+[r.source,r.publisher,r.date,r.version?'CVSS '+r.version:'版本未知',r.score??'',r.raw_level,r.vector].filter(x=>x!==''&&x!=null).join(' · ')),
+ '评分原文':[...new Set((t.ratings||[]).map(r=>r.url))],
+ '待核疑点':t.question,'人工复核':t.assessments||'尚无随本轮发布的分支结论','主动期上游分支':t.active_branches,'被动期上游分支':t.passive_branches,'社区进度':t.related_issues.map(x=>x.id+'　'+x.state+'　'+x.title),'社区链接':t.related_issues.map(x=>x.url),'类别与等级':[t.kind,t.level,t.score,t.date].filter(Boolean).join(' · '),'描述':t.desc,'仓库':t.repos,'CVE 编号状态':t.status||'无状态记录','官方公告月':t.months,'官方原始版本':t.versions,'公告对应维护分支':t.branches,'版本命中依据':t.version_hits,'命中规则':t.ranges,'需复核的规则示例':t.uncertain,'NVD':t.nvd,'来源':t.sources,'其他编号':t.aliases,'参考链接':t.links,'公告修复链接':t.fixes};
  dialog.querySelector('dl').innerHTML=Object.entries(values).map(([k,v])=>'<dt>'+k+'</dt><dd>'+((Array.isArray(v)?v:[v]).filter(Boolean).map(x=>/^https:\/\//.test(x)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(x)+'">'+esc(x)+'</a>':esc(x)).join('<br>')||'—')+'</dd>').join('');
- dialog.showModal();dialog.scrollTop=0
+ dialog.showModal();dialog.scrollTop=0;
+ if(!mode&&location.protocol!=='file:'){
+   const history=document.createElement('div');
+   dialog.querySelector('dl').appendChild(history);
+   fetch('/api/history?id='+encodeURIComponent(t.id),{cache:'no-store'}).then(r=>r.json()).then(obj=>{
+     if(!obj.available)return;
+     const lines=obj.changes.map(v=>dateLabel(v.time)+' · '+[v.group,v.priority,v.level,v.score,v.source].filter(x=>x!=null&&x!=='').join(' / '));
+     history.innerHTML='<dt>数据库中的历次变化（最近 25 次）</dt><dd>'+esc(lines.join('\n')||'暂无')+'</dd><dt>当前复核台账</dt><dd>'+esc(obj.reviews.join('\n')||'暂无')+'</dd>';
+   }).catch(()=>{history.textContent='数据库版本记录暂不可用'});
+ }
 }
 const body=document.querySelector('#list tbody');body.onclick=e=>{let r=e.target.closest('tr[data-n]');if(r)detail(shown[r.dataset.n])};body.onkeydown=e=>{if(e.key==='Enter')e.target.click()};
-for(let key of ['recent','reserved','nocve','issues'])$(key).onclick=()=>{$('priority').value=$('phase').value=$('q').value=$('branch').value=group='';setup(false,key)};
+for(let key of ['recent','reserved','nocve','issues','ordinary','chromium','conflicts','screen'])$(key).onclick=()=>{excludeBroad(false);$('priority').value=$('phase').value=$('q').value=$('branch').value=group='';setup(false,key)};
 for(let id of ['q','branch','kind','level','priority','phase'])$(id).oninput=reset;
 $('prev').onclick=()=>{page--;render()};$('next').onclick=()=>{page++;render()};
 function excludeBroad(active){$('broad').setAttribute('aria-pressed',String(active));$('broad').className=active?'on':''}
 $('broad').onclick=()=>{excludeBroad($('broad').getAttribute('aria-pressed')!=='true');reset()};
 $('clear').onclick=()=>{excludeBroad(false);$('priority').value=$('phase').value=$('q').value=$('branch').value=group='';setup(mode)};
 $('assets').onclick=()=>setup(true);$('events').onclick=()=>{group='';setup()};setup();
+const panelIds=['overview','branches','explore','quality'];
+function tab(name){
+ for (const id of panelIds) $(id).hidden=id!==name;
+ for (const btn of document.querySelectorAll('nav [data-tab]')){
+    const on=btn.dataset.tab===name;
+    btn.classList.toggle('on',on);btn.setAttribute('aria-pressed',String(on));
+ }
+}
+for(const btn of document.querySelectorAll('nav [data-tab]'))btn.onclick=()=>tab(btn.dataset.tab);
+function dateLabel(v){
+ if(!v)return '暂无';
+ const dt=new Date(v);
+ if(!Number.isFinite(dt.getTime()))return '待确认';
+ return new Date(dt.getTime()+8*3600*1000).toISOString().slice(0,19).replace('T',' ')+' 北京时间'
+}
+const number=n=>Number(n||0).toLocaleString('zh-CN');
+const g=s.groups, parts=s.sections||{}, h=s.history||{}, d=s.delta||{};
+const total=(g['内核初筛']||0)+(g['上游初筛']||0);
+const metrics=[
+ ['维护分支',s.maintained_count,'主动或被动 · 查看依据','branches'],
+ ['维护分支公告',g['维护分支公告'],'官方列明 · 按编号去重','official'],
+ ['版本初筛',total,'普通组件、Chromium 与内核','screen'],
+ ['待复核',g['待复核'],'证据不足 · 查看疑点','review']
+];
+$('kpis').innerHTML=metrics.map(([key,n,desc,id])=>'<button data-show="'+id+'">'+key+'<strong>'+number(n)+'</strong><small>'+desc+' ↗</small></button>').join('');
+function go(id){
+ if(id==='branches'){tab(id);return}
+ tab('explore');
+ $('q').value=$('phase').value=$('branch').value=$('priority').value='';
+ excludeBroad(false);
+ group=({official:'维护分支公告',review:'待复核',kernel:'内核初筛'})[id]||'';
+ setup(false,group?'':id);
+}
+$('kpis').onclick=e=>{const button=e.target.closest('button');if(button)go(button.dataset.show)};
+$('gotoLatest').onclick=()=>go('recent');
+$('latest').innerHTML=(s.latest_items||[]).map((item,i)=>'<button data-idx="'+i+'"><span><b>'+esc(item.id)+'</b><small>'+esc([item.date,item.group,item.repo].filter(Boolean).join(' · '))+'</small></span><span class="tag '+esc(item.level)+'">'+esc(item.level)+'</span></button>').join('');
+$('latest').onclick=async e=>{
+ const bt=e.target.closest('button');if(!bt)return;
+ const t=s.latest_items[bt.dataset.idx];go('');$('q').value=t.id;await render();
+ if(!mode&&$('q').value===t.id){const row=shown.find(r=>r.id===t.id);if(row)detail(row)}
+};
+const labels=[['普通组件','ordinary'],['Chromium 专项','chromium'],['内核初筛','kernel']];
+$('splits').innerHTML=labels.map(([key,id])=>'<button data-show="'+id+'"><span>'+key+'</span><i><i style="width:'+((parts[key]||0)*100/Math.max(1,total))+'%"></i></i><b>'+number(parts[key])+'</b></button>').join('');
+$('splits').onclick=$('kpis').onclick;
+function progress(poll){
+ const current=poll&&poll.time&&Date.parse(poll.time)>=Date.parse(s.time)?poll:null;
+ const problems=Object.entries(current?.sources||s.sources||{}).filter(([,v])=>v.failed||v.deferred).map(([name])=>name);
+ const alerts=[...new Set([...problems,...(s.optional_unavailable||[]),...(s.warnings||[]),...(current?.warnings||[])])];
+ const state=s.offline?(s.seeded?'历史初始化':'快照复算'):s.mode==='fast'?'增量重算':'完整轮次';
+ const msg=d.initial?'首轮建库 '+number(d.added)+' 条':d.build?'新增 '+number(d.added)+' · 更新 '+number(d.changed)+' · 本轮未见 '+number(d.absent):'未写入新版本';
+ $('progress').innerHTML='<strong>'+state+' · '+number(s.records)+' 条去重情报</strong><p>最近写库变化　'+msg+'</p>'+((d.changed||d.added)&&!d.initial?'<p>含来源或字段调整。同步变化不等同于新披露漏洞。</p>':'')+
+  '<p>最近联网产出　'+esc(dateLabel(s.last_online))+'</p>'+
+  (current?'<p>最近轮询　'+esc(dateLabel(current.time))+' · '+(current.failed?'失败':current.changed===false?(problems.length?'已取得输入无变化，来源有异常':'无变化'):'已重算')+'</p>':'')+
+  '<p class="'+(alerts.length?'alert':'')+'">'+(alerts.length?'需检查　'+esc(alerts.slice(0,3).join('、'))+(alerts.length>3?' 等 '+alerts.length+' 项':''):s.offline?'离线数据，无法证明当前来源可用':'本轮未记录失败或延后')+'</p>'+
+  '<button id="openQuality">查看来源和异常 →</button>';
+ $('openQuality').onclick=()=>tab('quality');
+}
+progress();
+if(location.protocol!=='file:'&&!s.offline){
+ const sync=async()=>{try{const resp=await fetch('last_poll.json',{cache:'no-store'});if(resp.ok)progress(await resp.json())}catch{}};
+ sync();setInterval(sync,60000);
+}
+const link=(url,title)=>/^https:\/\//.test(url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+title+' ↗</a>':'';
+const lifecycle=s.lifecycle||[],sig=s.release_notices||{};
+$('branchStats').textContent='补丁表月份 '+s.latest+' · 在维护 '+s.maintained_count+' · 待确认 '+lifecycle.filter(r=>r.stage==='待确认').length+' · Release SIG 专项通知 '+(sig.available?sig.read+' / '+sig.listed+' 份':'未取得目录')+'。分支变化以两次写库结果对照。';
+$('branchList').innerHTML=lifecycle.map(r=>'<details><summary><b>'+esc(r.branch)+'</b><span>'+esc(r.stage)+(r.maintained?'维护 · 推算':'')+'</span></summary>'+
+ '<div class="branch-line">'+[['发布日期',r.date],['主动期结束 · 推算',r.active_end],['维护结束 · 默认推算',r.default_end],['认证截止',r.certification]].map(([k,v])=>'<div><small>'+k+'</small><b>'+esc(v||'未知')+'</b></div>').join('')+'</div>'+
+ '<p>'+esc(r.status)+'　'+esc(r.tag)+' · 公告发布 '+esc(r.bulletin_date||s.latest)+' · 标签最近出现 '+esc(r.last_tag||'未知')+'</p>'+
+ '<p>维护起点 '+esc(r.start||'未知')+'（'+esc(r.start_basis)+'） · 维护截止明确通知 '+esc(r.official_end||'未取得')+'　'+esc(r.notice_date)+'　'+esc(r.excerpt)+'</p>'+
+ '<p>公告最后成功获取 '+esc(dateLabel(r.fetched))+' · 策略表最后成功获取 '+esc(dateLabel(r.policy_fetched))+'</p>'+
+ link(r.source,'安全公告')+link(r.patch,'补丁标签')+link(r.release,'发布说明')+link(r.policy_source,'默认策略')+link(r.notice,'分支通知')+'</details>').join('');
+if(d.branches?.length)$('branchStats').textContent+=' 本轮 '+d.branches.map(x=>x.branch+' '+x.before+' → '+x.after).join('、');
+$('history').innerHTML='<p>安全公告 '+esc(h.from)+' 至 '+esc(h.to)+' · 索引 '+number(h.indexed)+' 期 · 取得 '+number(s.months)+' 期 · 已列未取 '+esc(h.missing?.join('、')||'无')+' · 只见缓存 '+esc(h.cached_only?.join('、')||'无')+'</p>'+
+ '<p>索引未列的自然月　'+esc(h.unlisted?.join('、')||'无或未取得索引')+'。这些月份是否有公告需要另行核实。</p>'+
+ '<p>邮件归档 '+esc(h.mail_from)+' 至 '+esc(h.mail_to)+' · 空页 '+esc(h.mail_empty?.join('、')||'无')+' · 未核实 '+esc(h.mail_unknown?.join('、')||'无')+'</p>'+
+ '<p>多源评分差异 '+number(s.rating_conflicts)+' 条 · Chromium 宽泛候选 '+number(s.chromium?.broad)+' 条，其中上游初筛 '+number(s.broad_upstream)+' 条、待复核 '+number(s.broad_review)+' 条。</p>'+
+ '<p class="metrics-note">成功时间取自可验证的单项响应或缓存，空白表示未记录。一个来源最近一项成功不能证明全量同步完成。</p>';
+$('telemetry').innerHTML=Object.entries(s.sources||{}).map(([name,v])=>'<tr>'+[name,dateLabel(v.last_success),v.success,v.cached,v.deferred,v.failed].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('');
+async function database(){
+ if(location.protocol==='file:'){$('dbStatus').textContent='当前为离线文件视图。数据库和轮询记录可在本机服务中查看。';return}
+ try{
+  const res=await fetch('/api/status',{cache:'no-store'});
+  const obj=await res.json();
+  if(!obj.available)throw Error();
+  const c=obj.counts;
+  $('dbStatus').textContent='SQLite 历史库 · '+number(c.vulnerabilities)+' 个累计编号 · '+number(c.evidence)+' 条当前规则证据 · '+number(c.assessments)+' 条人工记录';
+  const latest=obj.builds[0];
+  $('dbBuilds').innerHTML=obj.builds.slice(0,4).map(b=>'<p>第 '+number(b.seq)+' 次写库　'+esc(dateLabel(b.time))+'　'+esc(b.mode)+'　'+number(b.total)+' 条　新增 '+number(b.added)+' / 变化 '+number(b.changed)+' / 未见 '+number(b.absent)+'</p>').join('');
+  $('dbRuns').innerHTML=obj.runs.slice(0,6).map(b=>'<p>'+esc(dateLabel(b.time))+'　'+esc(b.mode)+'　'+esc(b.state==='ok'?'正常':'有异常或延后')+'　'+number(b.seconds)+' 秒</p>').join('')||'尚无联网采集记录';
+  if(latest&&s.delta?.build&&latest.seq!==s.delta.build)$('dbStatus').textContent+=' · 检测到较新写库，请刷新看板';
+ }catch{$('dbStatus').textContent='未获取数据库状态。请核对服务或先初始化。'}
+}
+database();
+if(location.protocol!=='file:')setInterval(database,60000);
+tab('overview');
 </script></html>
