@@ -246,6 +246,13 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
         if r["versions"] not in t["versions"]:
             t["versions"].append(r["versions"])
     for h in checks:
+        if h["result"] in ("命中", "待复核"):
+            for key in ("affected_files", "affected_functions", "modules"):
+                if h.get(key):
+                    hints = index[h["id"]].setdefault("hints", {}).setdefault(key, [])
+                    for value in h[key]:
+                        if len(hints) < 8 and value not in hints:
+                            hints.append(value)
         if h["result"] == "待复核":
             target = index[h["id"]]["uncertain"]
             note = h["method"] + " · " + h["version"] + " · " + h["rule"]
@@ -395,7 +402,7 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     reporting.export_extra(
         table, inv, checks, english, months, scans, community, extra, metrics, deliveries
     )
-    sbom.export(OUT, active, inv)
+    stats["sbom"] = sbom.export(OUT, active, inv)
     table(
         "lifecycle",
         phases,
