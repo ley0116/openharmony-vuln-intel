@@ -1,6 +1,9 @@
 """Small first view, lazy category data and an optional loopback-only static server."""
 
 import json
+import sqlite3
+from contextlib import closing
+from urllib.parse import parse_qs, urlsplit
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
@@ -49,8 +52,42 @@ def render(stats, records):
     save(OUT / "index.html", text.replace("/*DATA*/", payload).encode())
 
 
+class Reader(SimpleHTTPRequestHandler):
+    """Two read-only views. No database, raw error or review attachments are served."""
+    def do_GET(self):
+        url = urlsplit(self.path)
+        if url.path not in ("/api/status", "/api/history"):
+            return super().do_GET()
+        import operations
+        import storage
+
+        body = {"available": False}
+        if storage.DB.is_file():
+            try:
+                with closing(operations.read_only(storage.DB)) as db:
+                    if url.path == "/api/status":
+                        result = operations.snapshot(db)
+                    else:
+                        key = parse_qs(url.query).get("id", [""])[0]
+                        if not key or len(key) > 200:
+                            self.send_error(400)
+                            return
+                        result = operations.timeline(db, key)
+                    body.update(result, available=True)
+            except (sqlite3.Error, OSError, ValueError):
+                pass
+        data = js(body).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+
 def serve(port=8765):
-    handler = partial(SimpleHTTPRequestHandler, directory=str(OUT))
+    handler = partial(Reader, directory=str(OUT))
     with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
         print("http://127.0.0.1:" + str(server.server_port) + "/", flush=True)
         server.serve_forever()

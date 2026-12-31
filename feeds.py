@@ -134,19 +134,20 @@ def rules(v):
 
 def compact(v):
     desc = next((x["value"] for x in v.get("descriptions", []) if x["lang"] == "en"), "")
-    score = next(
-        (
-            m["cvssData"].get("baseScore")
-            for kind in ("cvssMetricV31", "cvssMetricV30", "cvssMetricV40")
-            for m in v.get("metrics", {}).get(kind, [])
-            if "cvssData" in m
-        ),
-        None,
-    )
+    ratings = [
+        {"score": m["cvssData"]["baseScore"], "version": version,
+         "publisher": m.get("source", ""), "vector": m["cvssData"].get("vectorString", ""),
+         "raw_level": m["cvssData"].get("baseSeverity", "")}
+        for kind, version in (("cvssMetricV31", "3.1"), ("cvssMetricV30", "3.0"), ("cvssMetricV40", "4.0"))
+        for m in v.get("metrics", {}).get(kind, [])
+        if (m.get("cvssData") or {}).get("baseScore") is not None
+    ]
+    score = ratings[0]["score"] if ratings else None
     own = "openharmony" in (desc + str(v.get("sourceIdentifier")) + str(v.get("affected", ""))).lower()
     return {
         "desc": desc[:850],
         "score": score,
+        "ratings": ratings,
         "own": own,
         "status": v.get("vulnStatus"),
         "date": v.get("published", "")[:10],

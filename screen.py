@@ -155,6 +155,8 @@ def official(pages):
                         "impact": cols.get("漏洞影响", ""),
                         "repo": repo,
                         "score": score,
+                        "score_header": next((k for k in cols if k.startswith("CVSS")), ""),
+                        "raw_level": cols.get("严重程度", ""),
                         "level": level,
                         "versions": versions,
                         "fixes": fixes,
@@ -487,7 +489,7 @@ def merge(official_rows, checks, nvd, states, mail, cves=None, community=(), ext
             t["desc"] = h["desc"]
         if not t["date"]:
             t["date"] = h["day"]
-        if t["level"] == "未评级":
+        if t["level"] == "未评级" and "公告" not in t["sources"]:
             t["level"] = h["level"] or "未评级"
         t["aliases"].update(h["aliases"])
         t["links"].append(h["url"])

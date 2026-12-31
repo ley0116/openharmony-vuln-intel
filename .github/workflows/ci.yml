@@ -90,6 +90,12 @@ jobs:
         run: |
           python -X utf8 monitor.py --offline
           python -X utf8 verify.py
+      - name: Verify first database import and prevent reinitialization
+        run: |
+          python -X utf8 monitor.py --initialize
+          python -X utf8 verify.py
+          python -X utf8 operations.py status
+          python .github/check_seed.py
 
   gate:
     name: Required CI

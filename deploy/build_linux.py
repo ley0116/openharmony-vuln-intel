@@ -16,6 +16,11 @@ APP = "oh-intel"
 CONFIG = (
     "oh-intel",
     "test_linux.py",
+    "governance.py",
+    "insight.py",
+    "ledger.py",
+    "operations.py",
+    "test_governance.py",
     "LINUX.md",
     "dashboard.html",
     "products.txt",

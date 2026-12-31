@@ -15,6 +15,10 @@ import bulletins
 import cvelist
 import dashboard
 import gitcode_watch
+import governance
+import insight
+import ledger
+import collect
 import reporting
 import routing
 import sbom
@@ -37,7 +41,6 @@ from feeds import CVE, nvd
 from notify import dispatch, message
 from screen import (
     evidence,
-    lifecycle,
     maintenance,
     match_branches,
     merge,
@@ -141,7 +144,7 @@ def previous_summary():
     return {}
 
 
-def report(offline, channels, quick=False, inputs=None):
+def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     started = inputs[-1] if inputs else time.time()
     if not inputs:
         sources.stats.clear()
@@ -157,7 +160,17 @@ def report(offline, channels, quick=False, inputs=None):
         if day:
             as_of = date.fromisoformat(day)
     policy = public_policy(offline or quick)
-    active = maintenance(pages)
+    notifications, directory = governance.fetch_notices(offline or quick)
+    phases = governance.assess(pages, policy, as_of, notifications, previous.get("branches", {}))
+    if not offline and not quick and (not directory["available"] or directory["listed"]!=directory["read"]):
+        issues.append("Release SIG 通知目录未取得或部分通知未读取，维护状态需复核")
+    if not maintenance(pages):
+        raise RuntimeError("不可读取当前补丁表，保留上次结果")
+    active = [p["branch"] for p in phases if p["tracked"]]
+    missing = [p["branch"] for p in phases if p["branch"] in previous.get("branches", {})
+               and p["stage"] == "待确认"]
+    if missing:
+        issues.append("分支来源缺失或状态待确认 " + ",".join(missing))
     if not active:
         raise RuntimeError("无法确认维护分支，保留上次结果")
     BRANCHES[:] = active
@@ -217,7 +230,7 @@ def report(offline, channels, quick=False, inputs=None):
     print("Evidence", len(checks), flush=True)
     result = merge(rows, checks, public, state, letters, cves, community, extra)
     upstream_states(result, cached)
-    phases = list(lifecycle(pages, policy, as_of))
+    insight.ratings(result, rows, cves, public)
     stages = {x["branch"]: x["stage"] for x in phases}
     index = {t["id"]: t for t in result}
     for t in result:
@@ -320,6 +333,16 @@ def report(offline, channels, quick=False, inputs=None):
         "url": pages[month]["url"],
         "fetched": datetime.fromtimestamp(pages[month]["ts"]).astimezone().isoformat(),
     }
+    stats["lifecycle"] = phases
+    stats["maintained_count"] = sum(p["maintained"] for p in phases)
+    stats["release_notices"] = directory
+    stats["delta"] = {}
+    stats["last_online"] = previous.get("last_online", "") if offline else now
+    stats["seeded"] = initialize
+    disclosure_index = load(collect.CACHE / "security/master/zh/security-disclosure/README.md.json", {})
+    insight.summarize(stats, result, pages, months, disclosure_index, letters, rows, policy)
+    insight.export(table, result, pages, policy, notifications, stats)
+    docs = ledger.publications(pages, policy, notifications, rows)
     uncovered = list(gaps(rows, inv))
     stats["gaps"] = count(uncovered, "repo")
     stats["inventory"] = {
@@ -350,6 +373,11 @@ def report(offline, channels, quick=False, inputs=None):
                 )
             stats["latency"], deliveries = storage.metrics(db)
             storage.store_checks(db, checks)
+            stats["delta"] = ledger.archive(db, result, stats, docs)
+            decisions = ledger.public_decisions(db)
+            for item in result:
+                if item["id"] in decisions:
+                    item["assessments"] = decisions[item["id"]]
         finally:
             db.close()
     else:
@@ -375,6 +403,13 @@ def report(offline, channels, quick=False, inputs=None):
             "release": "发布来源",
             "source": "安全公告",
             "policy_source": "生命周期政策",
+            "version": "发行版本", "start": "维护起点", "start_basis": "起点依据",
+            "active_end": "主动期结束边界（推算）", "default_end": "默认维护结束边界（推算）",
+            "certification": "认证截止（不等于停维）", "official_end": "通知明确维护截止",
+            "end_kind": "调整类型", "notice_date": "通知日期", "notice": "调整通知", "excerpt": "通知条目",
+            "bulletin_date": "安全公告发布日期", "last_tag": "最近标签月份",
+            "fetched": "该公告最近成功获取", "policy_fetched": "生命周期表最近成功获取",
+            "maintained": "计入维护分支数", "tracked": "本轮采集清单",
         },
     )
     table(
@@ -425,6 +460,8 @@ def report(offline, channels, quick=False, inputs=None):
             "repo": "仓库",
             "desc": "描述",
             "impact": "影响",
+            "raw_level": "公告原始评级",
+            "score_header": "评分表头",
             "level": "原始评级",
             "score": "原始分值",
             "versions": "原始分支",
@@ -477,6 +514,8 @@ def report(offline, channels, quick=False, inputs=None):
         "phases": "维护阶段",
         "fix_prs": "关联修复链接",
         "group": "归类",
+        "section": "看板分组", "score_source": "评级展示来源", "cvss": "CVSS 版本",
+        "rating_conflict": "多源评级差异", "question": "待核疑点", "assessments": "分支人工复核（独立）",
         "kind": "来源类别",
         "level": "严重程度",
         "score": "分值",
@@ -497,6 +536,9 @@ def report(offline, channels, quick=False, inputs=None):
         "months": "全部公告月",
     }
     table("all", result, fields)
+    table("ordinary", [t for t in result if t["section"]=="普通组件"], fields)
+    table("chromium", [t for t in result if t["section"]=="Chromium 专项"], fields)
+    table("review", [t for t in result if t["group"]=="待复核"], fields)
     candidates = [t for t in result if t["group"] in ("上游初筛", "内核初筛", "维护分支公告")]
     table("shortlist", candidates, fields)
     table("kernel", [t for t in candidates if t["group"] == "内核初筛"], fields)
@@ -538,6 +580,8 @@ def report(offline, channels, quick=False, inputs=None):
         issues.append("本月尚未检索到安全公告")
     stats["seconds_to_screen"] = round(screened - started, 3)
     stats["seconds_to_export"] = round(time.time() - started, 3)
+    if initialize:
+        stats["delta"] = ledger.initialize(storage, result, inv, checks, stats, docs)
     dashboard.export(stats, result, inv)
     dump(OUT / "summary.json", stats)
     if not offline:
@@ -575,6 +619,7 @@ def report(offline, channels, quick=False, inputs=None):
 
 def main():
     parser = argparse.ArgumentParser(description="OpenHarmony 公开漏洞情报")
+    parser.add_argument("--initialize", action="store_true", help="用公开快照建立空白实例的历史数据库，不联网、不建通知基线")
     parser.add_argument("--offline", action="store_true", help="仅使用本地缓存复算")
     parser.add_argument(
         "--send", nargs="+", choices=["feishu", "qq"], default=[], help="显式启用推送，首次只建基线"
@@ -584,6 +629,17 @@ def main():
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--fast", action="store_true", help="单次增量检查，缺首轮时自动执行完整采集")
     args = parser.parse_args()
+    if args.initialize:
+        if args.send or args.watch is not None or args.fast or args.offline or args.serve:
+            parser.error("初始化须单独执行")
+        with scheduler.single_writer():
+            if storage.DB.exists():
+                parser.error("已有数据库，不覆盖。请改用 --fast 或在独立目录初始化")
+            try:
+                report(True, [], initialize=True)
+            except (RuntimeError, ValueError, OSError) as exc:
+                parser.error(f"初始化未能完成，{exc}。请确认当前实例已导入公开快照")
+        return 0
     if args.serve:
         if args.watch is not None or args.send or args.offline or args.fast:
             parser.error("看板服务需单独启动")

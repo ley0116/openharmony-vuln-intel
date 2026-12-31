@@ -1,0 +1,51 @@
+[initial]
+SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Inventory 748
+Evidence 211320
+{'维护分支公告': 687, '上游初筛': 4017, '待复核': 2668, '内核初筛': 9196, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1307, 'P2': 9065, 'P3': 6448} []
+
+[check-initial]
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13900
+PASS  Branch provenance, rating alternatives and disjoint Chromium 940 3077
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211320
+PASS  Chromium routing, disclosed identifiers and community references 61
+PASS  Priorities, local and HTTP shards, first view size 109220
+
+[first-live]
+SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Inventory 748
+Evidence 211740
+{'维护分支公告': 687, '上游初筛': 4032, '内核初筛': 9276, '待复核': 2668, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1321, 'P2': 9078, 'P3': 6516} []
+
+[live-verify]
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13995
+PASS  Branch provenance, rating alternatives and disjoint Chromium 955 3077
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211740
+PASS  Chromium routing, disclosed identifiers and community references 61
+PASS  Priorities, local and HTTP shards, first view size 110960
+
+[live-fast]
+采集不完整，以下来源有请求失败或延后：gitcode
+本轮快流已获取的数据无变化，沿用上次完整筛选。 3.811 秒 []
+
+[final-init]
+SA 59 2026-12 ['OpenHarmony-7.0-Release', 'OpenHarmony-6.1-LTS', 'OpenHarmony-6.0-Release', 'OpenHarmony-5.1.0-Release']
+Inventory 748
+Evidence 211320
+{'维护分支公告': 687, '上游初筛': 4017, '待复核': 2668, '内核初筛': 9196, '已拒绝': 30, '历史公告': 909} {'P0': 687, 'P1': 1307, 'P2': 9065, 'P3': 6448} []
+
+[final-check]
+PASS  NVD snapshot years 12
+PASS  Published bulletin keys, provenance, alias separation and CVE states 2218 2121
+PASS  Disjoint watchlists and rejected-ID exclusion 13900
+PASS  Branch provenance, rating alternatives and disjoint Chromium 940 3077
+PASS  Inventory and CycloneDX item consistency 748
+PASS  Version evidence, branch matches and inventory gaps 211320
+PASS  Chromium routing, disclosed identifiers and community references 61
+PASS  Priorities, local and HTTP shards, first view size 111816
