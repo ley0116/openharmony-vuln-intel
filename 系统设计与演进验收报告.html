@@ -90,14 +90,19 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 }
 </style></head>
 <body id="top">
-<header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav><a class="" href="调研与首轮验证报告.html">调研报告</a><a class="" href="增量核验.html">增量核验</a><a class="" href="使用说明.html">使用说明</a><a class="active" href="系统设计与演进验收报告.html">演进验收</a><a class="view" href="output/index.html">交互看板 ↗</a></nav></div></header>
+<header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav><a class="" href="调研与首轮验证报告.html">调研报告</a><a class="" href="增量核验.html">增量核验</a><a class="" href="使用说明.html">使用说明</a><a class="active" href="系统设计与演进验收报告.html">演进验收</a><a class="view" href="http://127.0.0.1:8765/">本机看板 ↗</a></nav></div></header>
 <main>
 <aside><small>本页目录</small><a href="#part1"><span>01</span>交付范围与判定依据</a><a href="#part2"><span>02</span>cve-manager 架构与多源工具选型</a><a href="#part3"><span>03</span>五层架构与数据契约</a><a href="#part4"><span>04</span>资产清单与规则复核</a><a href="#part5"><span>05</span>自身公告、无编号记录和多源去重</a><a href="#part6"><span>06</span>v1 到 v2.1 实测对照</a><a href="#part7"><span>07</span>本地验收与答辩演示</a><a href="#part8"><span>08</span>向后续危害评估交接</a>
 <div class="actions"><a href="系统设计与演进验收报告.md">Markdown 原稿</a><button onclick="window.print()">打印本页</button></div></aside>
 <article>
-<div class="head"><div class="meta">04　/　演进验收　　 12 月 29 日  /  设计、实测与验收</div><h1>面向 OpenHarmony 的多源漏洞情报收集与自动化预警系统</h1></div>
+<div class="head"><div class="meta">04　/　演进验收　　 v2.1 历史实测  /  v2.3 候选导引</div><h1>面向 OpenHarmony 的多源漏洞情报收集与自动化预警系统</h1></div>
 
-<p><a href="output/index.html">打开交互看板</a> · <a href="演示/预警卡片.html">预警卡片演示</a> · <a href="使用说明.html">运行与部署</a> · <a href="审阅评估与演进方案.md">审阅原文</a></p>
+<blockquote>
+<p><strong>评审版（v2.3 候选）架构演进导引</strong></p>
+<p>以下是 v2.1 的历史设计与实测，保留原来的表数、单页看板和样本统计。当前源码使用 13 张 SQLite 表、五栏看板、四层情报详情及 7 阶段隔离演练。当前维护数量随专项通知和补丁表变化，复核结论独立保存。</p>
+<p><a href="docs/review/README.md">架构与指标</a> · <a href="docs/review/sources.md">来源和停维依据</a> · <a href="docs/review/database.md">数据字典与复核</a> · <a href="docs/review/operations.md">演示与运维</a></p>
+</blockquote>
+<p><a href="docs/review/archives.md#output-index-html">打开交互看板</a> · <a href="演示/预警卡片.html">预警卡片演示</a> · <a href="使用说明.html">运行与部署</a> · <a href="审阅评估与演进方案.md">审阅原文</a></p>
 <h2 id="part1">1　交付范围与判定依据</h2>
 <p>这套系统回答三个问题。新公开的安全记录从哪里来，哪些维护分支可能引入了对应组件，哪些变化值得立即提醒维护人员。本轮的处理终点是可追溯的版本候选。官方公告列明、上游版本相交和产品实际受影响是三种不同结论。</p>
 <div class="table" tabindex="0"><table>
@@ -112,17 +117,17 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <tr>
 <td>全面性</td>
 <td>按月交叉核对中英文安全公告，核对公开邮件、社区记录、编号状态及独立数据源，报告无法获取的月份和仓库</td>
-<td><a href="output/bilingual.csv">双语公告</a> · <a href="output/mail_months.csv">邮件月份</a> · <a href="output/community.csv">社区动态</a></td>
+<td><a href="docs/review/archives.md#output-bilingual-csv">双语公告</a> · <a href="docs/review/archives.md#output-mail-months-csv">邮件月份</a> · <a href="docs/review/archives.md#output-community-csv">社区动态</a></td>
 </tr>
 <tr>
 <td>相关性</td>
 <td>将分支、组件、声明版本、规则范围和维护期关联，分列候选映射、实得规则和命中</td>
-<td><a href="output/inventory.csv">组件版本</a> · <a href="output/coverage.csv">覆盖明细</a> · <a href="output/evidence.csv">规则证据</a></td>
+<td><a href="docs/review/archives.md#output-inventory-csv">组件版本</a> · <a href="docs/review/archives.md#output-coverage-csv">覆盖明细</a> · <a href="docs/review/archives.md#output-evidence-csv">规则证据</a></td>
 </tr>
 <tr>
 <td>及时性</td>
 <td>分别统计轮询耗时、采集至初筛耗时、首次收录至平台成功响应的时间</td>
-<td><a href="verification/health.json">运行统计</a> · <a href="output/delivery.csv">投递明细</a> · <a href="演示/预警卡片.html">离线演示</a></td>
+<td><a href="verification/health.json">运行统计</a> · <a href="docs/review/archives.md#output-delivery-csv">投递明细</a> · <a href="演示/预警卡片.html">离线演示</a></td>
 </tr>
 </tbody>
 </table></div>
@@ -337,7 +342,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <p>P2 在本机时间 18 时起按渠道每日最多成功投递一次。主动与被动期同时命中时按更高处理级别路由。飞书使用<a target="_blank" rel="noopener noreferrer" href="https://open.feishu.cn/document/feishu-cards/card-json-v2-components/component-json-v2-overview">交互卡片</a>，QQ 使用 <a target="_blank" rel="noopener noreferrer" href="https://github.com/botuniverse/onebot-11/blob/master/api/public.md">OneBot 群消息</a>聚合文本。每渠道每轮默认 30 个即时批次，摘要另占独立名额。</p>
 <h2 id="part4">4　资产清单与规则复核</h2>
 <h3>4.1　发行分支与组件</h3>
-<p>以 2026 年 12 月安全公告为准。<code>OpenHarmony-5.0.3-Release</code> 明示停维，保留历史记录。其他历史公告不能仅因未列入当期分支而自动归为“已停维”。分支清单与日期见<a href="output/lifecycle.csv">生命周期表</a>。</p>
+<p>以 2026 年 12 月安全公告为准。<code>OpenHarmony-5.0.3-Release</code> 明示停维，保留历史记录。其他历史公告不能仅因未列入当期分支而自动归为“已停维”。分支清单与日期见<a href="docs/review/archives.md#output-lifecycle-csv">生命周期表</a>。</p>
 <div class="table" tabindex="0"><table>
 <thead>
 <tr>
@@ -421,7 +426,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <p>原主清单配置比例为 91.0%，第三方仓库实得 NVD 或 CVE List 规则比例为 43.0%。前者超过 70%，后者仍低于早期方案的实得规则目标。缺少规则可能源于未公开对应漏洞、厂商产品名尚未匹配、上游缺少结构化版本范围等。不能把同名产品强行合并以达到覆盖率目标。</p>
 <p>主清单的不可比较项从 87 条降到 8 条，下降 90.8%。GN 和 OpenGL ES 各 4 个分支仍只有提交标识。支持查询提交，但没有可靠版本时不猜版本号。CEF 主版本和部分 PDFium 引用另有 7 条不可比较。openEuler 派生包比较时保留原 RPM 版本，另取上游基线。Skia 里程碑不能替代完整浏览器版本。组件专用的字母补丁、预发布和日期版本分别解析。</p>
 <h3>4.2　递归采集与缺失信息</h3>
-<p>按 <a target="_blank" rel="noopener noreferrer" href="https://docs.gitcode.com/docs/apis/get-api-v-5-repos-owner-repo-git-trees-sha/">GitCode 目录树接口</a>每页最多 100 项读取相对路径。对 59 个重点分支与仓库组合，首轮发出 59 次递归请求，全部成功，8 个组合已完成，51 个达到分页边界，保留 497 次已有分层缓存读取及后续页游标。相对旧流程 546 次目录调用，首轮新增目录请求减少 89.2%。这个比例依赖已有缓存，不能外推到冷启动或遍历所有分页后的总请求量。<a href="verification/recursive-run.json">递归请求记录</a>和<a href="output/embedded.csv">目录逐项结果</a>保留了范围与进度。</p>
+<p>按 <a target="_blank" rel="noopener noreferrer" href="https://docs.gitcode.com/docs/apis/get-api-v-5-repos-owner-repo-git-trees-sha/">GitCode 目录树接口</a>每页最多 100 项读取相对路径。对 59 个重点分支与仓库组合，首轮发出 59 次递归请求，全部成功，8 个组合已完成，51 个达到分页边界，保留 497 次已有分层缓存读取及后续页游标。相对旧流程 546 次目录调用，首轮新增目录请求减少 89.2%。这个比例依赖已有缓存，不能外推到冷启动或遍历所有分页后的总请求量。<a href="verification/recursive-run.json">递归请求记录</a>和<a href="docs/review/archives.md#output-embedded-csv">目录逐项结果</a>保留了范围与进度。</p>
 <p><code>device_board_revoview</code> 和 <code>device_soc_unisoc</code> 共 4 条同名、无版本的根声明已标为仓库自身开源许可证声明。远端的深层目录尚未全部读完。本地导入支持对指定公开检出做全深度元数据遍历，已用临时多层目录验证，未在四个完整发行版的本地镜像上跑过。这里只读取物料清单元数据。</p>
 <h3>4.3　旧人工标记的逐项对照</h3>
 <p><a href="verification/v1-manual.json">旧标记样本</a>共 164 个 CVE、520 条人工规则。以编号、分支、仓库、组件、原始版本和规则边界对齐，旧表中全体 CVE List 待核行共 8,159 条，其中 2,076 条对应本样本。文件、函数和模块提示独立存储。平台、Git 提交、版本状态变化等条件需要分别处理。</p>
@@ -459,16 +464,16 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <p>能给出明确结论的行共 1,738 条，占 83.7%。按编号看，83 个全部明确区间，5 个部分明确，2 个仅排除平台，74 个仍待核，合计 90 个至少恢复部分判断。<code>CVE-2026-159220</code>、<code>CVE-2026-147483</code>、<code>CVE-2026-148995</code> 已恢复四条维护分支的版本候选。可按编号核对<a href="verification/规则复核.csv">逐项明细</a>和<a href="verification/audit.json">汇总统计</a>。</p>
 <h2 id="part5">5　自身公告、无编号记录和多源去重</h2>
 <ul>
-<li><a href="output/bilingual.csv">中英文公告</a>共 59 期，每期提取的标识符集合一致。中文表包含 2,218 条原始行、2,143 个去重编号，其中 2,121 个 CVE、22 个无 CVE 的公告键。编号集合相同不代表两种语言的文字和每条版本范围完全相同。</li>
-<li><a href="output/cve_status.csv">官方 CVE 状态</a>含 2,022 个 PUBLISHED、70 个 RESERVED、29 个 REJECTED。状态来自公开记录和按编号复核接口。仅在接口明确返回时标为 RESERVED，缺详情不能推定为预留。公告中出现的 29 个拒绝编号与全源结果的 30 个拒绝编号分母不同。</li>
+<li><a href="docs/review/archives.md#output-bilingual-csv">中英文公告</a>共 59 期，每期提取的标识符集合一致。中文表包含 2,218 条原始行、2,143 个去重编号，其中 2,121 个 CVE、22 个无 CVE 的公告键。编号集合相同不代表两种语言的文字和每条版本范围完全相同。</li>
+<li><a href="docs/review/archives.md#output-cve-status-csv">官方 CVE 状态</a>含 2,022 个 PUBLISHED、70 个 RESERVED、29 个 REJECTED。状态来自公开记录和按编号复核接口。仅在接口明确返回时标为 RESERVED，缺详情不能推定为预留。公告中出现的 29 个拒绝编号与全源结果的 30 个拒绝编号分母不同。</li>
 <li><a target="_blank" rel="noopener noreferrer" href="https://lists.openatom.io/hyperkitty/list/security@openharmony.io/">HyperKitty 归档</a>按 2022 年 5 月至 2026 年 12 月共 56 个月核查，48 个月有线程，8 个月页面明确为空，包括 <a target="_blank" rel="noopener noreferrer" href="https://lists.openatom.io/hyperkitty/list/security@openharmony.io/2026/11/">2026 年 11 月</a> 和 <a target="_blank" rel="noopener noreferrer" href="https://lists.openatom.io/hyperkitty/list/security@openharmony.io/2026/12/">12 月</a>。RSS、线程接口和月页合并得到 52 个线程。修正中文紧邻编号的识别后，邮件提取的去重编号由 1,601 增至 1,616。<code>CVE-2023-46227</code> 和 <code>CVE-2023-42736</code> 补入邮件线索，未直接提升为版本命中。</li>
 <li><a target="_blank" rel="noopener noreferrer" href="https://gitcode.com/openharmony-tpc/chromium_third_party/pull/1221">公开 PR #1221</a> 原先可通过唯一的公告修复链接关联，标题“修复CVE-2025-5068”仍漏填了披露编号。两处正则现使用 ASCII 字母数字边界，历史缓存也重提编号。回归测试分别核对标题、编号、PR 链接和看板检索。</li>
 <li><a target="_blank" rel="noopener noreferrer" href="https://gitcode.com/openharmony/third_party_curl/issues/964">curl 公开问题单 #964</a> 关联 <code>CVE-2026-125700</code>。公开 PR 或 Issue 已关闭、已合入，只说明社区状态。与多个 CVE 共用的链接不能单独作为唯一别名。</li>
 <li>社区增量按公开标识符、明确安全标签和通告处理。无需预置编号即可接收公开标注的无编号记录。已有参考条目迁到 <code>public_references.json</code>，其中 <a target="_blank" rel="noopener noreferrer" href="https://gitcode.com/openharmony/hiviewdfx_hilog/issues/641">hilog #641</a> 和 <a target="_blank" rel="noopener noreferrer" href="https://gitcode.com/openharmony/hiviewdfx_hilog/issues/642">#642</a> 作为指定线索进入 P2，等待社区定性。没有用普通 Bug 标题的机理和后果组合推测未披露漏洞，这一类未标明安全性质的事项可能漏收。</li>
-<li>近端取样中两个 GHSA 关键词页分别返回 25 和 4 条，已按公开别名归并。Chrome Releases 及 GHSA 关联量以<a href="output/external.csv">外部依据表</a>为准。OSCS 取最近 10 条，没有建立关联的记录不作为项目候选。AVD 默认关闭直接页面请求，未启用旁路时无该来源的实时覆盖。</li>
+<li>近端取样中两个 GHSA 关键词页分别返回 25 和 4 条，已按公开别名归并。Chrome Releases 及 GHSA 关联量以<a href="docs/review/archives.md#output-external-csv">外部依据表</a>为准。OSCS 取最近 10 条，没有建立关联的记录不作为项目候选。AVD 默认关闭直接页面请求，未启用旁路时无该来源的实时覆盖。</li>
 </ul>
 <h2 id="part6">6　v1 到 v2.1 实测对照</h2>
-<p>本节使用 2026 年 12 月 29 日的三个快照，应按各列时间对照。入口为 <a href="snapshot/2026-12-29-v1/summary.json">08:32 的 v1</a>、<a href="snapshot/2026-12-29-v2/summary.json">13:56 的 v2</a> 和 <a href="output/summary.json">18:51 的 v2.1</a>。后续主动运行采集会刷新最后一列对应的工作目录。表中数量是历史记录存量。</p>
+<p>本节使用 2026 年 12 月 29 日的三个快照，应按各列时间对照。入口为 <a href="docs/review/archives.md#snapshot-2026-12-29-v1-summary-json">08:32 的 v1</a>、<a href="docs/review/archives.md#snapshot-2026-12-29-v2-summary-json">13:56 的 v2</a> 和 <a href="docs/review/archives.md#output-summary-json">18:51 的 v2.1</a>。后续主动运行采集会刷新最后一列对应的工作目录。表中数量是历史记录存量。</p>
 <div class="table" tabindex="0"><table>
 <thead>
 <tr>
@@ -615,7 +620,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <td>重新读取主清单和年度、小时索引等数据，包含大量网络等待</td>
 </tr>
 <tr>
-<td><a href="output/summary.json">同日复用缓存的完整轮次</a></td>
+<td><a href="docs/review/archives.md#output-summary-json">同日复用缓存的完整轮次</a></td>
 <td style="text-align: right;">17.673 秒</td>
 <td style="text-align: right;"><a href="verification/full-run.json">45.433 秒</a></td>
 <td>含 SQLite 证据持久化、各类输出及分片构建</td>
@@ -672,7 +677,7 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 </tr>
 </tbody>
 </table></div>
-<p>建议课堂演示控制在四分钟。先打开<a href="output/index.html">交互看板</a>，依次查看最新一期、RESERVED 和无 CVE 公告。第二分钟进入社区动态，搜索 <code>OH-PR-chromium_third_party-1221</code> 并核对标题和关联链接。第三分钟切换上游初筛，比较排除 Chromium 宽泛候选前后的结果，再查 <code>CVE-2026-159220</code> 的版本依据。最后打开<a href="演示/预警卡片.html">卡片演示</a>，展开每日摘要，对照<a href="verification/health.json">运行统计</a>解释模拟和真实回执的区别。</p>
+<p>建议课堂演示控制在四分钟。先打开<a href="docs/review/archives.md#output-index-html">交互看板</a>，依次查看最新一期、RESERVED 和无 CVE 公告。第二分钟进入社区动态，搜索 <code>OH-PR-chromium_third_party-1221</code> 并核对标题和关联链接。第三分钟切换上游初筛，比较排除 Chromium 宽泛候选前后的结果，再查 <code>CVE-2026-159220</code> 的版本依据。最后打开<a href="演示/预警卡片.html">卡片演示</a>，展开每日摘要，对照<a href="verification/health.json">运行统计</a>解释模拟和真实回执的区别。</p>
 <h2 id="part8">8　向后续危害评估交接</h2>
 <div class="table" tabindex="0"><table>
 <thead>
@@ -711,5 +716,5 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 </tbody>
 </table></div>
 <p>后续阶段可用 <code>id + branch + repo + component + version</code> 关联证据明细。使用者可从<a href="使用说明.html">使用说明</a>进入离线复算、在线采集、统计与部署。发布数据来源受各平台相应许可与使用条款约束。This product uses data from the NVD API but is not endorsed or certified by the NVD.</p>
-<footer><a href="#top">返回顶部 ↑</a><a href="output/index.html">进入情报看板 ↗</a></footer>
+<footer><a href="#top">返回顶部 ↑</a><a href="http://127.0.0.1:8765/">进入已启动的本机看板 ↗</a></footer>
 </article></main></body></html>

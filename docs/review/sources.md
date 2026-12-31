@@ -1,6 +1,10 @@
 # 公开来源、更新方式和分支核验
 
-本表使用 2026-12-31 本地实例。时间为北京时间。取原始缓存成功时间或来源内较新的单项时间，不能据此断言整个来源全部同步。时间缺失就保留未知，不拿报表生成时间替代。各来源均由本仓库 Python 代码直接解析公开接口或已发布的索引，外部工具只在下文注明的范围内复用。
+本表保留 2026-12-31 较早的联网实测数据，发布工作组一行另列候选版直连结果。时间为北京时间。取原始缓存成功时间或来源内较新的单项时间，不能据此断言整个来源全部同步。时间缺失就保留未知，不拿报表生成时间替代。各来源均由本仓库 Python 代码直接解析公开接口或已发布的索引，外部工具只在下文注明的范围内复用。
+
+## 如何读来源表
+
+`summary.json` 的 `source_catalog` 与 `output/source_status.csv` 对照每轮的原始入口、采集方式、缓存有效期和覆盖窗口。索引、年度包、目录、正文和批量查询按资源计数，不能当作漏洞数。成功、仅复用缓存、有延后或失败、无可用输入分别显示为正常、仅缓存、有延后或异常、未启用。查询未返回数据另有“无可用数据”列。旧快照中没有时间证据时留空。原 `sources` 保留给调度和辅助来源统计。
 
 ## 来源对照
 
@@ -9,7 +13,7 @@
 | [中文安全公告索引](https://gitcode.com/openharmony/security/blob/master/zh/security-disclosure/README.md) · collect、screen | 每轮查索引，快流刷近两期，完整轮刷近三期，较早正文缓存 7 天。索引回退时保留较新缓存 | 最新公告抓取 10:02:35。59 期，2021-03 至 2026-12。原始 2,218 行，唯一编号 2,143 个。公告条目是官方披露 |
 | [英文公告](https://gitcode.com/openharmony/security/blob/master/en/security-disclosure/README.md) · bulletins | 对照中英文 CVE 集合。索引及近期缓存 15 分钟，较早正文缓存 7 天 | 10:02:48。59 期编号集合一致，未验证每个描述和版本完全相同 |
 | [发行说明](https://gitcode.com/openharmony/docs/blob/master/zh-cn/release-notes/Readme.md)、[生命周期](https://gitcode.com/openharmony/release-management/blob/master/OpenHarmony生命周期发布公告.md)及[安全流程](https://gitcode.com/openharmony/security/blob/master/zh/security-process/README.md) · collect、governance | 完整轮检查，缓存 24 小时。识别发行说明中的 Release 和 LTS 日期以及策略表中的认证截止 | 09:49:30 至 09:49:31。发布说明匹配 40 个条目，不等同于在维护的分支数 |
-| [Release SIG 目录](https://github.com/openharmony/release-management) · governance | 通过 GitHub 目录镜像发现专项文件，按文件名读取 GitCode 正文，完整轮检查，缓存 6 小时，最多 48 份 | 10:02:39。目录筛到 7 份并读到 7 份。仅自动采用可解析的署名、日期和分支表述，镜像延迟或表述改变仍需核查 |
+| [Release SIG 目录](https://gitcode.com/openharmony/release-management) · governance | GitCode 目录和正文优先，分别回退到 GitHub 目录和正文。缓存 6 小时，每次最多读取 48 份。双源均不可用时保留已有原文并告警 | 10:02 的旧镜像取得 7 份。候选版本次独立直连取得 9/9 份。路线图与生命周期、发布索引、安全流程按 24 小时刷新，参与 publications 原文存档 |
 | [组件清单](https://gitcode.com/openharmony/manifest)及各仓 README.OpenSource、内核 Makefile · collect、assets | 按维护分支取源码声明，完整轮更新，快流复用。嵌套仓库与提交信息取样补充 | manifest 缓存 09:49:38。748 条声明、197 个不同仓库、92 个有可用规则。未映射或版本证据不全不能推出安全 |
 | [CVE Services](https://cveawg.mitre.org/api/)及[CVE List](https://github.com/CVEProject/cvelistV5/releases) · supplement、cvelist | 随包索引加增量，快流检查标签。编号服务按状态使用 1 小时或 48 小时缓存。上游补查单轮最多 12 条 | Services 缓存 10:00:19，CVE List 索引 09:55:53。公告中 2,121 个 CVE 对应 2,022 个 PUBLISHED、70 个 RESERVED、29 个 REJECTED。全库拒绝类另含外部线索 |
 | [NVD](https://nvd.nist.gov/)及[年度镜像](https://github.com/fkie-cad/nvd-json-data-feeds/releases) · feeds | 完整轮校验发布元数据、年份与摘要，按产品映射和关注编号保留精简索引 | 09:57:03 获取发布信息。2015 至 2026 共 12 个年度索引。镜像只传递 NVD 数据，不能作为第二个独立评级机构 |
@@ -26,21 +30,22 @@
 |---|---|---|
 | 发布 | 2025-04-30 | [发布说明索引](https://gitcode.com/openharmony/docs/blob/master/zh-cn/release-notes/Readme.md)和 [Release 路线图](https://gitcode.com/openharmony/release-management/blob/master/OpenHarmony-RoadMap.md)相符。默认以发布日期作为维护起点 |
 | 主动维护结束边界 | 2026-04-30 | [默认策略](https://github.com/openharmony/release-management/blob/master/OpenHarmony生命周期发布公告.md)按发布日加 12 个自然月。政策默认值，未取得这一天的单独停维公告 |
-| 当期维护依据 | 2026-12-01 | [12 月安全公告](https://gitcode.com/openharmony/security/blob/master/zh/security-disclosure/2026/2026-12.md)末表列出 5.1.0.x 和[参考补丁标签](https://gitcode.com/openharmony/startup_init/pull/5153)。公告正文明确停维的对象是 5.0.3 |
+| 署名专项停维 | 2026-11-24 | [5.1 和 6.0 联合公告](https://gitcode.com/openharmony/release-management/blob/master/OpenHarmony%205.1%266.0-Release分支停止维护公告.md)说明从即日起停止维护，取 Release SIG 署名日。5.1 对应 5.1.0-Release 是平台的版本名映射，不外推至其他补丁分支 |
+| 后续补丁表 | 2026-12-01 | [12 月安全公告](https://gitcode.com/openharmony/security/blob/master/zh/security-disclosure/2026/2026-12.md)末表列出 5.1.0.x 和[参考补丁标签](https://gitcode.com/openharmony/startup_init/pull/5153)。公告正文明确停维的对象是 5.0.3 |
 | 认证截止 | 2026-12-30 | 生命周期表的 5.1 Release 行。保留此日期用于认证信息核对，不触发停止维护 |
-| 默认维护结束边界 | 2027-04-30 | 按发布日加 24 个自然月推算，未取得明确的正式结束日。达到默认边界但仍有标签时转待确认 |
+| 默认维护结束边界 | 2027-04-30 | 按发布日加 24 个自然月推算，仅用于比较。已生效的明确通知优先 |
 
-截至核验日 2026-12-31，平台将 OpenHarmony-5.1.0-Release 列为**被动维护，按默认策略推算**。已查的专项通知、公告索引及安全邮件归档中未找到明确针对 5.1.0 的提前停维或延期通知。近期邮件空页、镜像时间差和未覆盖的讨论渠道仍构成不确定性。不能对外宣称社区已书面确认到期日。
+**同一补丁表，两组输入。** v2.2 的 12 月 29 日快照没有上述通知，离线复算保留 4 条跟踪分支。12 月 31 日用 GitCode 的 9 份专项通知和 4 份政策原文复核该补丁表，平台将 5.1.0-Release 和 6.0-Release 标记为已停维，主动维护的 7.0-Release、6.1-LTS 两条仍计入。此处仅交叉核验生命周期，没有用新材料改写历史快照。12 月补丁表保留旧系列标签，需与社区确认其范围。
 
 6.0 的发行说明写 2025-09-06，生命周期规划表标注 2025-09-07。当前以发行说明为推算起点，保留两份原文供核对。这一日差异不改变此次阶段判断。
 
-可交叉核对 [5.0 系列专项通知](https://gitcode.com/openharmony/release-management/blob/master/OpenHarmony%205.0.%2A-Release分支停止维护公告.md)。其署名日和生效日不同。对 6.1 的 Release 与 [LTS 公告](https://gitcode.com/org/openharmony/discussions/14)分别记录，当前补丁表只把 6.1-LTS 计入。原 Release 缺少独立状态依据，保持待确认。
+可交叉核对 [5.0 系列专项通知](https://gitcode.com/openharmony/release-management/blob/master/OpenHarmony%205.0.%2A-Release分支停止维护公告.md)。其署名日和生效日不同。对 6.1 的 Release 与 [LTS 公告](https://gitcode.com/org/openharmony/discussions/14)分别记录，当前补丁表只把 6.1-LTS 计入。[6.1-Release 停维通知](https://gitcode.com/openharmony/release-management/blob/master/OpenHarmony%206.1-Release分支停止维护公告.md)于 2026-11-03 署名生效，不适用于 6.1-LTS。
 
 尚需向社区确认，安全公告表中列明的版本是本期维护范围还是完整受影响版本集合？若分支政策经过调整，能否提供 Release SIG 或 PMC 决议与公开通知的固定索引？以上待确认问题尚未向外发送。
 
 ## 评级冲突与工具选择
 
-[OpenHarmony 安全处理流程](https://gitcode.com/openharmony/security/blob/master/zh/security-process/README.md)说明了严重程度的评估方式。平台保留公告表头、原始等级和分数。公告无可用评级时依次采用 CVE List 的 CNA 评分、NVD 收录的评分。同源数据依次选 3.1、3.0、4.0 中的首条支持值，其他支持值仍进入 ratings.csv。精简旧索引只有分值时保留版本未知。NVD 收录的数据也可能由 CNA 提供。未核实的会议缩写不归入任何评级来源。
+[OpenHarmony 安全处理流程](https://gitcode.com/openharmony/security/blob/master/zh/security-process/README.md)说明了严重程度的评估方式。平台保留公告表头、原始等级和分数。最近一期公告无可用评级时依次采用 CVE List 的 CNA 评分、NVD 收录的评分、OSV、已关联的 GHSA 和 curl 官方等级。只有向量或定性等级时不反推标量。OSV 等级 HIGH 映射高危，MODERATE 和 MEDIUM 映射中危。CVE List 与 NVD 各自依次选 3.1、3.0、4.0 中的首条支持值，其他支持值仍进入 ratings.csv。精简旧索引只有分值时保留版本未知。NVD 收录的数据也可能由 CNA 提供。未核实的会议缩写不归入任何评级来源。
 
 数值映射参考 [FIRST CVSS 3.1](https://www.first.org/cvss/v3.1/specification-document)。致命 9.0 至 10.0，高危 7.0 至 8.9，中危 4.0 至 6.9，低危 0.1 至 3.9。0 分在平台现有展示中随未评级处理，原始 0 分仍保留。两个有效分值不同或标准化等级不同就标注差异，含跨版本或跨期差异，不直接判定数据错误。不从描述重新计算 CVSS。
 

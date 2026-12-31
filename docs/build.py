@@ -17,14 +17,14 @@ PAGES = {
         "系统设计与演进验收报告",
         "演进验收",
         "04",
-        "12 月 29 日  /  设计、实测与验收",
+        "v2.1 历史实测  /  v2.3 候选导引",
     ),
 }
 CSS = (ROOT / "docs" / "reading.css").read_text(encoding="utf8")
 
 
 def build(src, output, label, num, subtitle):
-    data = (ROOT / (src + ".md")).read_text(encoding="utf8")
+    data = (ROOT / (src + ".md")).read_text(encoding="utf-8-sig")
     for name, (dest, *_) in PAGES.items():
         data = data.replace("](" + name + ".md)", "](" + dest + ".html)")
     text = markdown.markdown(data, extensions=["tables", "fenced_code", "sane_lists"])
@@ -50,14 +50,14 @@ def build(src, output, label, num, subtitle):
 <html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{html.escape(title)}</title><style>{CSS}</style></head>
 <body id="top">
-<header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav>{nav}<a class="view" href="output/index.html">交互看板 ↗</a></nav></div></header>
+<header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav>{nav}<a class="view" href="http://127.0.0.1:8765/">本机看板 ↗</a></nav></div></header>
 <main>
 <aside><small>本页目录</small>{"".join(toc)}
 <div class="actions"><a href="{src}.md">Markdown 原稿</a><button onclick="window.print()">打印本页</button></div></aside>
 <article>
 <div class="head"><div class="meta">{num}　/　{label}　　 {subtitle}</div><h1>{title}</h1></div>
 {text}
-<footer><a href="#top">返回顶部 ↑</a><a href="output/index.html">进入情报看板 ↗</a></footer>
+<footer><a href="#top">返回顶部 ↑</a><a href="http://127.0.0.1:8765/">进入已启动的本机看板 ↗</a></footer>
 </article></main></body></html>"""
     (ROOT / (output + ".html")).write_text(page, encoding="utf8")
 

@@ -90,14 +90,14 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 }
 </style></head>
 <body id="top">
-<header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav><a class="" href="调研与首轮验证报告.html">调研报告</a><a class="active" href="增量核验.html">增量核验</a><a class="" href="使用说明.html">使用说明</a><a class="" href="系统设计与演进验收报告.html">演进验收</a><a class="view" href="output/index.html">交互看板 ↗</a></nav></div></header>
+<header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav><a class="" href="调研与首轮验证报告.html">调研报告</a><a class="active" href="增量核验.html">增量核验</a><a class="" href="使用说明.html">使用说明</a><a class="" href="系统设计与演进验收报告.html">演进验收</a><a class="view" href="http://127.0.0.1:8765/">本机看板 ↗</a></nav></div></header>
 <main>
 <aside><small>本页目录</small><a href="#part1"><span>01</span>两次采集间发生了什么</a><a href="#part2"><span>02</span>用 libcoap 验证版本边界</a><a href="#part3"><span>03</span>通知会如何变化</a>
 <div class="actions"><a href="增量核验.md">Markdown 原稿</a><button onclick="window.print()">打印本页</button></div></aside>
 <article>
 <div class="head"><div class="meta">02　/　增量核验　　 12 月 29 日  /  两次快照对照</div><h1>次日增量核验与版本筛选案例</h1></div>
 
-<p>2026 年 12 月 29 日　｜　北京时间 08:32 复跑　｜　<a href="output/index.html">交互看板</a> · <a href="调研与首轮验证报告.html">首轮报告</a> · <a href="使用说明.html">运行说明</a></p>
+<p>2026 年 12 月 29 日　｜　北京时间 08:32 复跑　｜　<a href="docs/review/archives.md#output-index-html">交互看板</a> · <a href="调研与首轮验证报告.html">首轮报告</a> · <a href="使用说明.html">运行说明</a></p>
 <p><strong>新增了一条公开记录，普通组件候选增加了三条。</strong> 其中两条来自旧记录重新分类。另有一条旧记录经核对移出待复核列表，因此前后两次全源总数恰好相同。只看总数会漏掉这次更新。</p>
 <h2 id="part1">1　两次采集间发生了什么</h2>
 <p>首轮使用 <a target="_blank" rel="noopener noreferrer" href="https://github.com/CVEProject/cvelistV5/releases/tag/cve_2026-12-28_1100Z">CVE List 11:00 UTC 发布包</a>，次日使用 <a target="_blank" rel="noopener noreferrer" href="https://github.com/CVEProject/cvelistV5/releases/tag/cve_2026-12-28_2300Z">23:00 UTC 发布包</a>。两者的 UTC 日期均为 12 月 28 日，后一次在北京时间 12 月 29 日取得。程序先校验发布资产摘要，再更新本地索引。</p>
@@ -239,5 +239,5 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 </tbody>
 </table></div>
 <p>查看<a href="verification/回放记录.txt">本地消息回放</a>、<a href="verification/replay.txt">回放计数</a>、<a href="verification/next-day.txt">次日采集日志</a>、<a href="verification/live-1229.txt">规则更新日志</a>及<a href="verification/repeat-1229.txt">重复运行日志</a>。实际采集访问了公开数据源，推送验证只使用模拟回执和本机回环。群聊平台的送达时延仍待有授权的真实环境验证。</p>
-<footer><a href="#top">返回顶部 ↑</a><a href="output/index.html">进入情报看板 ↗</a></footer>
+<footer><a href="#top">返回顶部 ↑</a><a href="http://127.0.0.1:8765/">进入已启动的本机看板 ↗</a></footer>
 </article></main></body></html>

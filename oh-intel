@@ -50,6 +50,12 @@ OpenHarmony 公开漏洞情报 · Linux
   ./oh-intel offline                使用本地缓存重算
   ./oh-intel verify                 核查导出与看板
   ./oh-intel serve [--port 8765]    本机只读看板
+  ./oh-intel status                 建库概况与最近轮次
+  ./oh-intel history ID             最近修订及复核摘要
+  ./oh-intel reviews [--stale-only] 最新复核或证据变动项
+  ./oh-intel template ID [选项]      生成待确认复核模板
+  ./oh-intel backup 新路径          一致性备份，拒绝覆盖
+  ./oh-intel review 复核文件        独占写入，冲突退出 75
   ./oh-intel bootstrap              联网建立或重建 CVE List 基线
   ./oh-intel update | fast          联网完整采集或快速检查
   ./oh-intel watch                  持续采集，OH_INTERVAL 默认 15 分钟
@@ -94,12 +100,13 @@ HELP
     fi
     mkdir -p cache state output inbox
     exit 0 ;;
-  test|initialize|offline|verify|serve|bootstrap|update|fast|watch|health|bridge|inventory) ;;
+  test|initialize|offline|verify|serve|bootstrap|update|fast|watch|health|bridge|inventory|status|history|reviews|template|backup|review) ;;
   *) die "未知操作，请运行 ./oh-intel help" ;;
 esac
 [[ -x "$py" ]] || die "请先执行 ./oh-intel init"
 run=( "$py" -B -X utf8 -u )
 case "$action" in
+  status|history|reviews|template|backup) exec "${run[@]}" operations.py "$action" "$@" ;;
   test)   exec "${run[@]}" -m unittest discover "$@" ;;
   verify) exec "${run[@]}" verify.py "$@" ;;
   serve)  exec "${run[@]}" monitor.py --serve "$@" ;;
@@ -110,6 +117,7 @@ esac
 # Keep the lock across watch sleeps, bootstrap and local imports.
 lock_writer
 case "$action" in
+  review) exec "${run[@]}" operations.py review "$@" ;;
   initialize) exec "${run[@]}" monitor.py --initialize "$@" ;;
   offline)   exec "${run[@]}" monitor.py --offline "$@" ;;
   bootstrap) exec "${run[@]}" cvelist.py --bootstrap "$@" ;;

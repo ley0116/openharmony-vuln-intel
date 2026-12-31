@@ -2,13 +2,35 @@
 
 本项目汇总 OpenHarmony 官方安全公告、公开邮件、CVE 状态及上游漏洞记录，结合维护分支的组件版本进行初筛，并支持飞书和 QQ 通知。版本命中后，仍需核对补丁、配置和产品构建情况才能判断实际影响。
 
-## 评审版源码
+## 评审版源码（v2.3 候选）
 
-[系统架构和指标](docs/review/README.md) · [数据来源和分支核验](docs/review/sources.md) · [数据字典与人工复核](docs/review/database.md) · [现场演示](docs/review/operations.md) · [短时运行证据](verification/review/README.md) · [贡献及 AI 审查要求](CONTRIBUTING.md)
+[系统架构和指标](docs/review/README.md) · [来源与分支核验](docs/review/sources.md) · [数据字典与人工复核](docs/review/database.md) · [现场演示和恢复](docs/review/operations.md) · [候选版验证](verification/v23/README.md) · [贡献指南](CONTRIBUTING.md)
 
-当前源码增加独立的历史初始化、分支时间线、多来源评分对照、按编号查询历史以及只读运行状态。正式包不包含这些开发版改动。请按[准备步骤](docs/review/operations.md)把已校验的公开快照导入空目录。首次使用 `python -X utf8 monitor.py --initialize`，随后通过 `python -X utf8 monitor.py --serve` 查看本机数据库和看板。已有库先备份，日常更新用 `--fast` 或完整采集，不能重复初始化。
+**首次演示**　先按[准备步骤](docs/review/operations.md)在空目录校验并导入 v2.2 附件里的公开数据。使用当前源码运行下列命令。最后一条启动[本机看板](http://127.0.0.1:8765/)，按 Ctrl+C 退出。旧库先备份，跳过初始化。正式包的程序和历史验收数字见后文。
 
-所有面向 main 的 PR 都必须通过静态检查、Linux 与 Windows 单元测试、可信快照重放和汇总检查，并取得独立批准。AI 辅助内容也需要逐项人工审查，详见[贡献指南](CONTRIBUTING.md)。
+```bash
+python -X utf8 monitor.py --initialize
+python -X utf8 verify.py
+python -X utf8 operations.py status
+python -X utf8 monitor.py --offline
+python -X utf8 verify.py
+python -X utf8 replay.py
+python -X utf8 monitor.py --serve
+```
+
+| 看板入口 | 现场可核对的内容 |
+|---|---|
+| 运行概览 | 在维护分支、最新情报、初筛构成、最近变化和异常 |
+| 维护分支 | 认证截止、默认维护期、发布工作组通知及原文。旧快照的 4 条跟踪分支仅代表该次输入，见[停维通知核对](docs/review/sources.md) |
+| 组件与 SBOM | 按分支查看 CycloneDX 1.6 和声明缺口，点仓库反查情报 |
+| 情报检索 | 分开查看官方披露、上游命中、平台规则和人工复核，按仓库返回组件页。支持已有复核和证据变化筛选 |
+| 数据质量 | 来源入口、刷新策略、覆盖窗口、最近单项成功、失败与延后，以及建库和采集记录 |
+
+`output/` 中的 `source_status.csv`、`ratings.csv`、`inventory.csv`、`unmapped.csv`、`coverage.csv` 和 `sbom/*.cdx.json` 可独立核对。`GET /api/status` 和 `GET /api/history?id=编号` 只读查询本机 13 张表的脱敏摘要。`file://` 仅展示导出版本。
+
+用 `operations.py template 编号` 预填草稿，核对后用 `review 文件` 追加复核。`reviews --stale-only` 筛选证据变化的记录，`history 编号` 查询修订，`backup 新路径` 备份。更新导出可运行 `monitor.py --offline`，联网更新用 `--fast` 或完整采集。详见[命令与复核流程](docs/review/database.md)。
+
+本版共 192 项测试，Linux 全部执行，Windows 执行 186 项并跳过 6 项 Linux 专项。`verify.py` 保留 8 组 PASS，另有 7 阶段隔离演练。面向 main 的协作 PR 需六项检查成功、解决讨论并取得至少一人独立批准。仓库所有者可按授权使用管理员豁免，本轮仍逐项核对 CI。AI 生成的代码须逐项审查。
 
 ## 已发布版本
 
