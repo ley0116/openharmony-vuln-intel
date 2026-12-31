@@ -121,6 +121,7 @@ def collect(roots, offline, limit=4):
         if item["ids"]:
             item["category"] = "公开编号"
     if offline:
+        track("gitcode", "cached" if data["items"] else "absent")
         return list(data["items"].values())
     repos = sorted(
         {("openharmony", p["repo"]) for p in roots if CORE.search(p["repo"])}

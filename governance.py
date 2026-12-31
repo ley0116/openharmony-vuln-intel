@@ -5,11 +5,14 @@ from datetime import date, datetime
 from urllib.parse import quote
 
 import sources
+from collect import issues
 from screen import lifecycle, patch_table
 from versions import month_offset
 
 RELEASE = "https://raw.gitcode.com/openharmony/release-management/raw/master/"
-DIRECTORY = "https://api.github.com/repos/openharmony/release-management/contents/"
+DIRECTORY = "https://api.gitcode.com/api/v5/repos/openharmony/release-management/contents/"
+MIRROR = "https://api.github.com/repos/openharmony/release-management/contents/"
+RAW_MIRROR = "https://raw.githubusercontent.com/openharmony/release-management/master/"
 DATES = r"(?:20\d{2}[年./-])?\d{1,2}[月./-]\d{1,2}日?"
 NAME = r"OpenHarmony[- ]+(\d+(?:\.\d+){1,2}(?:\.[xX*])?)[- ](Release|LTS)"
 STOP = re.compile(NAME + r"\s*分支(?:从|自)\s*(" + DATES + r")\s*起?停止维护")
@@ -50,18 +53,35 @@ def fetch_notices(cached):
         return body
 
     key = "Release-SIG"
-    files = sources.resource(key, DIRECTORY, cached, 21600, "json", transform=index)
+
+    def read(urls, kind, validate):
+        candidates = []
+        for url in urls:
+            outcome = []
+            data = sources.resource(key, url, cached, 21600, kind, outcome=outcome, transform=validate)
+            if data is None:
+                continue
+            stamp = sources.stamp(key, url)
+            if not cached and outcome in (["success"], ["cached"]):
+                return data, url, stamp
+            candidates.append((data, url, stamp))
+        if not cached:
+            reason = "沿用旧缓存" if candidates else "无可用缓存"
+            issues.append(f"Release SIG 双源不可用，{reason}，需复核 {urls[0]}")
+        return max(candidates, key=lambda x: x[2], default=(None, urls[0], 0))
+
+    files, directory, _ = read((DIRECTORY, MIRROR), "json", index)
     notices = []
     for name in (files or [])[:48]:
-        url = RELEASE + quote(name)
-        content = sources.resource(key, url, cached, 21600, transform=validate)
+        path = quote(name)
+        content, url, stamp = read((RELEASE + path, RAW_MIRROR + path), "text", validate)
         if content:
-            notices.append({"url": url, "body": content, "ts": sources.stamp(key, url)})
+            notices.append({"url": url, "body": content, "ts": stamp})
     return notices, {
         "listed": len(files or []),
         "read": len(notices),
         "available": files is not None,
-        "url": DIRECTORY,
+        "url": directory,
     }
 
 
@@ -72,6 +92,21 @@ def adjustments(docs, cutoff):
         posted = day(signed[1]) if signed else ""
         if not posted or posted > cutoff.isoformat():
             continue
+        # Some signed notices name several Release lines and take effect on issue.
+        for m in re.finditer(
+            r"OpenHarmony[- ]+([\d.]+(?:\s*&\s*[\d.]+)*)-(Release|LTS)(?:两个)?分支从即日起停止维护",
+            text,
+        ):
+            for version in re.split(r"\s*&\s*", m[1]):
+                yield dict(
+                    version=version,
+                    suffix=m[2],
+                    kind="stop",
+                    day=posted,
+                    issued=posted,
+                    excerpt=m[0],
+                    url=doc["url"],
+                )
         for kind, regex in (("stop", STOP), ("extend", EXTEND)):
             for match in regex.finditer(text):
                 version, suffix, when = match.groups()
@@ -90,6 +125,8 @@ def adjustments(docs, cutoff):
 
 def applies(branch, event):
     version = event["version"]
+    if version == "5.1" and branch == "OpenHarmony-5.1.0-Release":
+        return event["suffix"] == "Release"
     pattern = re.escape(version)
     if version[-1] in "xX*":
         pattern = re.escape(version[:-1]) + r"\d+"

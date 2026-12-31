@@ -95,6 +95,18 @@ def audit():
         assert s["rating_conflicts"] == sum(r["rating_conflict"] for r in recs)
         assert Counter(r["section"] for r in recs) == s["sections"]
         assert all(sum(a["selected"] for a in r["ratings"]) <= 1 for r in recs)
+        assert all(sum(x["selected"] for x in r["ratings"]) == 1 for r in recs if r["level"] != "未评级")
+        catalog = s["source_catalog"]
+        required = {"notices", "inventory", "policy", "roadmap", "cvelist", "cve_services",
+                    "nvd", "osv", "osv_detail", "curl", "Release-SIG"}
+        assert required.union(s["sources"]) <= {r["key"] for r in catalog}
+        exported = list(rows("source_status"))
+        assert len(catalog) == len(exported) == len({r["key"] for r in catalog})
+        for r, csv_row in zip(catalog, exported):
+            assert r["status"] in {"正常", "仅缓存", "未启用", "有延后或异常"}
+            assert list(csv_row.values()) == [str(r[k]) for k in (
+                "key", "label", "url", "method", "cadence", "window", "last_success",
+                "success", "cached", "failed", "deferred", "absent", "status")]
         assert all(r.get("question") for r in recs if r["group"] == "待复核")
         print("PASS  Branch provenance, rating alternatives and disjoint Chromium", len(ordinary), len(chromium))
     inventory = list(rows("inventory"))

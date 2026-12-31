@@ -17,7 +17,7 @@ from pathlib import Path
 
 import requests
 
-from collect import CACHE, dump, fetch, get, issues, load, notices
+from collect import CACHE, dump, fetch, get, issues, load, notices, observe
 from feeds import CVE, MAP, PAIRS, rules
 
 API = "https://api.github.com/repos/CVEProject/cvelistV5/releases"
@@ -204,12 +204,14 @@ def bootstrap(source=None):
 def update(offline, ids):
     data = load(INDEX, {})
     if not data:
+        observe("cvelist", "absent")
         issues.append(
             "未安装 CVE List 基线，使用 NVD 和 CVE Services。可运行 python cvelist.py --bootstrap"
         )
         return {}, {}
     if data.get("schema") != signature():
         issues.append("产品映射已改变，需重建 CVE List 基线")
+    observe("cvelist", "cached", data.get("indexed"))
     items = data.pop("items")
     if offline:
         return items, data
@@ -256,6 +258,7 @@ def update(offline, ids):
                 delta=asset["browser_download_url"],
             )
             dump(INDEX, dict(data, items=items))
+            observe("cvelist", "success", data["indexed"])
     except (
         OSError,
         ValueError,
@@ -264,6 +267,7 @@ def update(offline, ids):
         requests.RequestException,
         zipfile.BadZipFile,
     ) as exc:
+        observe("cvelist", "failed")
         issues.append("CVE List 增量未完成，沿用已校验快照 " + type(exc).__name__)
     return items, data
 

@@ -34,7 +34,7 @@ def clean(value):
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", str(value or ""))).split())
 
 
-def event(source, key, title, url, when="", other=(), severity="", summary=""):
+def event(source, key, title, url, when="", other=(), severity="", summary="", *, cvss=None):
     try:
         if not isinstance(url, str) or not url.startswith("https://") or not urlsplit(url).hostname:
             return None
@@ -47,7 +47,15 @@ def event(source, key, title, url, when="", other=(), severity="", summary=""):
     unique = (explicit or [key])[0]
     if not isinstance(unique, str) or not re.fullmatch(r"[\w.-]{3,120}", unique):
         return None
+    metrics = {}
+    if source == "GHSA" and isinstance(cvss, dict):
+        score, vector = cvss.get("score"), cvss.get("vector_string")
+        if type(score) in (int, float) and 0 <= score <= 10:
+            metrics["score"] = score
+        if isinstance(vector, str) and vector.startswith("CVSS:"):
+            metrics["vector"] = vector
     return {
+        **metrics,
         "id": unique,
         "ids": explicit or [key],
         "key": key or unique,
@@ -148,11 +156,11 @@ def domestic(offline):
                 raise TypeError()
             data = {"ts": time.time(), "rows": rows}
             dump(cache, data)
-            track("OSCS", "success")
+            track("OSCS", "success", fetched=data["ts"])
         except (ValueError, TypeError, KeyError, requests.RequestException):
-            track("OSCS", "failed", OSCS)
+            track("OSCS", "failed", OSCS, fetched=data.get("ts"))
     else:
-        track("OSCS", "cached" if data else "absent")
+        track("OSCS", "cached" if data else "absent", fetched=data.get("ts"))
     for x in data.get("rows", []):
         if not isinstance(x, dict) or not x.get("title"):
             track("OSCS", "failed", OSCS)
@@ -235,6 +243,7 @@ def github_details(packages, offline):
             d.get("published_at"),
             codes(str(d.get("cve_id") or "")),
             d.get("severity"),
+            cvss=d.get("cvss"),
         )
 
     return [x for x in parallel(detail, ids) if x]
@@ -274,6 +283,7 @@ def gather(offline, quick=False):
                     codes(str(d.get("cve_id") or "")),
                     d.get("severity"),
                     str(d.get("description") or "")[:1200],
+                    cvss=d.get("cvss"),
                 )
             )
     chrome = resource("Chrome", CHROME, offline or quick, 21600, "json") or {}
@@ -307,6 +317,7 @@ def gather(offline, quick=False):
             if TOPIC.search(item["title"]):
                 item["topic"] = True
             events.append(item)
+            track("watchvuln", "cached")
         except (ValueError, OSError):
             track("watchvuln", "failed", path.name)
     # Optional exported watchvuln payloads. No remote URL is evaluated from input.
@@ -317,6 +328,7 @@ def gather(offline, quick=False):
                 item = watch_event(raw)
                 if item:
                     events.append(item)
+                    track("watchvuln", "cached")
                 elif isinstance(raw, dict) and raw.get("type") == "watchvuln-vulninfo":
                     track("watchvuln", "failed", path.name)
         except (TypeError, ValueError, KeyError, OSError):

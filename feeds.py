@@ -9,7 +9,7 @@ from datetime import date, datetime
 
 import requests
 
-from collect import BASE, CACHE, OUT, dump, fetch, get, issues, load, save
+from collect import BASE, CACHE, OUT, dump, fetch, get, issues, load, observe, save
 
 API = "https://api.github.com/repos/fkie-cad/nvd-json-data-feeds/releases/latest"
 DOWNLOAD = "https://github.com/fkie-cad/nvd-json-data-feeds/releases/download/"
@@ -311,6 +311,8 @@ def nvd(ids, offline):
     out = {}
     versions = {}
     for yr in range(2015, last_year + 1):
+        faults = len(issues)
+        downloaded = None
         name = f"CVE-{yr}.json.xz"
         entry = assets.get(name)
         expected = saved.get(yr)
@@ -352,6 +354,7 @@ def nvd(ids, offline):
             elif offline or saved or protected:
                 incomplete(f"{yr} 年缺包且无法确认索引来源")
             else:
+                observe("nvd", "failed")
                 issues.append(f"NVD {yr} 无年度包，未使用未核实的本地索引")
                 continue
         elif not re.fullmatch(r"sha256:[0-9a-f]{64}", str(entry.get("digest"))):
@@ -376,6 +379,7 @@ def nvd(ids, offline):
                                 if not valid(r.content):
                                     raise ValueError("digest")
                                 save(source, r.content)
+                                downloaded = time.time()
                                 break
                             except (ValueError, requests.RequestException):
                                 if attempt == 3:
@@ -398,6 +402,8 @@ def nvd(ids, offline):
                     }
                     if offline and not matches_snapshot(updated, expected, tag, name, entry):
                         incomplete(f"{yr} 年重建结果与快照不符")
+                    if downloaded:
+                        updated["fetched"] = downloaded
                     dump(index, updated)
                     data = updated
                 except (
@@ -420,6 +426,8 @@ def nvd(ids, offline):
             incomplete(f"{yr} 年没有匹配的有效索引")
         if offline and saved and yr not in saved:
             issues.append(f"NVD 摘要缺少 {yr} 年，已按发布清单与同源索引恢复")
+        mode = "failed" if len(issues) > faults or not data else "success" if downloaded else "cached"
+        observe("nvd", mode, data.get("fetched"))
         if data:
             out.update(data["items"])
             versions[str(yr)] = {k: data[k] for k in ("count", "url", "stamp")}

@@ -7,6 +7,7 @@ import io
 import os
 import sys
 import time
+from contextlib import closing
 from datetime import date, datetime
 
 import advisory_feeds
@@ -18,6 +19,7 @@ import gitcode_watch
 import governance
 import insight
 import ledger
+import operations
 import collect
 import reporting
 import routing
@@ -148,6 +150,7 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     started = inputs[-1] if inputs else time.time()
     if not inputs:
         sources.stats.clear()
+        collect.observations.clear()
         issues.clear()
     previous = previous_summary()
     pages = inputs[0] if inputs else notices(offline)
@@ -230,7 +233,7 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     print("Evidence", len(checks), flush=True)
     result = merge(rows, checks, public, state, letters, cves, community, extra)
     upstream_states(result, cached)
-    insight.ratings(result, rows, cves, public)
+    insight.ratings(result, rows, cves, public, packages, extra, upstream)
     stages = {x["branch"]: x["stage"] for x in phases}
     index = {t["id"]: t for t in result}
     for t in result:
@@ -353,13 +356,15 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     }
     if not all(a["repos"] for a in stats["branches"].values()):
         raise RuntimeError("分支清单为空，保留上次结果并检查来源")
-    waiting_month = not offline and month < now[:7]
+    if not offline and month < now[:7]:
+        issues.append("本月尚未检索到安全公告")
     if any(p["version"] == "" for p in inv):
         issues.append("存在缺失版本，请查看组件清单")
     degraded = scheduler.degraded_inputs()
     stats["optional_unavailable"] = scheduler.incomplete_sources()
     stats["latency"] = {}
     deliveries = None
+    decisions = {}
     if not offline:
         db = storage.connect()
         try:
@@ -375,15 +380,18 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
             storage.store_checks(db, checks)
             stats["delta"] = ledger.archive(db, result, stats, docs)
             decisions = ledger.public_decisions(db)
-            for item in result:
-                if item["id"] in decisions:
-                    item["assessments"] = decisions[item["id"]]
         finally:
             db.close()
     else:
+        if not initialize and storage.DB.is_file():
+            with closing(operations.read_only(storage.DB)) as db:
+                decisions = ledger.public_decisions(db)
         stats["latency"] = previous.get("latency", {})
         if not (OUT / "delivery.csv").exists():
             deliveries = []
+    for item in result:
+        if item["id"] in decisions:
+            item["assessments"] = decisions[item["id"]]
     reporting.export_extra(
         table, inv, checks, english, months, scans, community, extra, metrics, deliveries
     )
@@ -576,8 +584,6 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
             )
     elif not (OUT / "changes.txt").exists():
         save(OUT / "changes.txt", "离线复算未推进通知检查点。".encode("utf-8-sig"))
-    if waiting_month:
-        issues.append("本月尚未检索到安全公告")
     stats["seconds_to_screen"] = round(screened - started, 3)
     stats["seconds_to_export"] = round(time.time() - started, 3)
     if initialize:
@@ -612,7 +618,7 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
                 "warnings": issues,
             },
         )
-    scheduler.save_baseline(stats)
+        scheduler.save_baseline(stats)
     print(stats["groups"], stats["priority"], issues, flush=True)
     return stats
 

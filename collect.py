@@ -20,6 +20,40 @@ BRANCHES = ["OpenHarmony-" + s for s in ("7.0-Release", "6.1-LTS", "6.0-Release"
 INDEX = "zh/security-disclosure/"
 issues = []
 local = threading.local()
+# Main fetchers have different failure semantics from optional sources.resource.
+# Keep their counters separate from the scheduler's auxiliary health policy.
+observations = {}
+_observation_lock = threading.Lock()
+
+
+def observe(key, mode, stamp=None):
+    with _observation_lock:
+        row = observations.setdefault(key, {})
+        row[mode] = row.get(mode, 0) + 1
+        if stamp:
+            if isinstance(stamp, (int, float)):
+                stamp = datetime.fromtimestamp(stamp, UTC).isoformat(timespec="seconds")
+            row["last_success"] = max(row.get("last_success", ""), stamp)
+
+
+def source_key(path):
+    if path.startswith("security/master/zh/security-disclosure/"):
+        return "notices"
+    if path.endswith("OpenHarmony-RoadMap.md.json"):
+        return "roadmap"
+    if path.startswith(("release-management/", "security/master/zh/security-process/", "docs/")):
+        return "policy"
+    if path.startswith("osv/"):
+        return "osv_detail"
+    if path.startswith("cvelist/"):
+        return "cvelist"
+    if path.startswith("nvd/"):
+        return "nvd"
+    if path == "security/rss.json":
+        return "rss"
+    if path == "curl.json":
+        return "curl"
+    return "inventory"
 
 
 def save(path, data):
@@ -78,6 +112,7 @@ def fetch(key, urls, ttl, offline=False, valid=lambda b: bool(b), *, repair_cach
         repairing = True
         issues.append(f"{key} 本地缓存损坏，尝试重新获取")
     if old and (offline or time.time() - old["ts"] < ttl):
+        observe(source_key(key), "cached", old.get("ts"))
         return old
     errors = []
     if not offline:
@@ -92,6 +127,7 @@ def fetch(key, urls, ttl, offline=False, valid=lambda b: bool(b), *, repair_cach
                             "body": r.content.decode("utf-8-sig", "replace"),
                         }
                         dump(path, data)
+                        observe(source_key(key), "success", data["ts"])
                         return data
                     reason = str(r.status_code)
                     if repairing or r.status_code in (404, 403, 200):
@@ -105,8 +141,10 @@ def fetch(key, urls, ttl, offline=False, valid=lambda b: bool(b), *, repair_cach
                 time.sleep(1 + attempt)
             errors.append(reason)
             if repairing:
+                observe(source_key(key), "failed")
                 issues.append(f"{key} 重取失败，保留原缓存 {reason}")
                 return old
+    observe(source_key(key), "failed", old.get("ts"))
     issues.append(f"{key} {'旧缓存' if old else '未获取'} {'/'.join(errors)}")
     return old
 
@@ -120,6 +158,8 @@ def raw(repo, ref, file, ttl, offline):
     def ok(b):
         if repo == "docs" and file == "zh-cn/release-notes/Readme.md":
             return b"OpenHarmony Release Notes" in b and b"-release.md" in b
+        if file == "OpenHarmony-RoadMap.md":
+            return b"OpenHarmony" in b and b"<!doctype html" not in b.lower() and b"|" in b
         if repo == "release-management":
             return b"Release" in b and b"LTS" in b
         if file == "Makefile":
@@ -147,7 +187,11 @@ def parallel(fn, seq):
 
 
 def public_policy(offline):
+    roadmap = "OpenHarmony-RoadMap.md"
+    has_roadmap = (CACHE / "release-management/master" / (roadmap + ".json")).is_file()
     return {
+        "roadmap": raw("release-management", "master", roadmap, 86400, offline)
+        if not offline or has_roadmap else {},
         "lifecycle": raw(
             "release-management", "master", "OpenHarmony生命周期发布公告.md", 86400, offline
         ),

@@ -7,7 +7,7 @@ import xml.etree.ElementTree as ET
 import requests
 
 import sources
-from collect import CACHE, dump, fetch, get, issues, load, notices, parallel
+from collect import CACHE, dump, fetch, get, issues, load, notices, observe, parallel
 from feeds import CVE
 
 RSS = "https://lists.openatom.io/hyperkitty/list/security@openharmony.io/feed/"
@@ -41,6 +41,7 @@ def lookup(i, offline):
     if old.get("state") == "未查到公开记录" and not old.get("id_checked"):
         ttl = 0
     if offline or time.time() - old.get("ts", 0) < ttl:
+        observe("cve_services", "cached" if old else "absent", old.get("ts"))
         return old
     url = "https://cveawg.mitre.org/api/cve/" + i
     for _ in range(2):
@@ -78,9 +79,11 @@ def lookup(i, offline):
                     "published": meta.get("datePublished"),
                 }
             dump(path, obj)
+            observe("cve_services", "success", obj["ts"])
             return obj
         except (requests.RequestException, ValueError, KeyError):
             time.sleep(1)
+    observe("cve_services", "failed", old.get("ts"))
     issues.append("CVE Services 未更新 " + i)
     return old
 
@@ -312,6 +315,7 @@ def osv(inv, offline):
     except (ValueError, KeyError, TypeError):
         issues.append("OSV 批量缓存不完整，已忽略")
         data = {}
+    mode = "cached" if data else "absent"
     if query and not offline and time.time() - data.get("ts", 0) > 3600:
         for k in range(3):
             try:
@@ -343,12 +347,15 @@ def osv(inv, offline):
                     pending = more
                 data = {"ts": time.time(), "results": matched}
                 dump(path, data)
+                mode = "success"
                 break
             except (requests.RequestException, ValueError, KeyError, TypeError):
                 if k == 2:
+                    mode = "failed"
                     issues.append("OSV 批量查询失败")
                 else:
                     time.sleep(2)
+    observe("osv", mode, data.get("ts"))
     if not data:
         issues.append("OSV 缺少对应清单的结果")
         return [], 0
