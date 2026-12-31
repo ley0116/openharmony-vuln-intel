@@ -69,5 +69,18 @@ def document(branch, items):
 
 
 def export(directory, branches, items):
+    result = {}
     for b in branches:
-        dump(directory / "sbom" / (b + ".cdx.json"), document(b, [p for p in items if p["branch"] == b]))
+        declarations = [p for p in items if p["branch"] == b]
+        doc = document(b, declarations)
+        dump(directory / "sbom" / (b + ".cdx.json"), doc)
+        meta = doc["metadata"]
+        props = {p["name"]: p["value"] for p in meta["properties"]}
+        unmapped = int(props["openharmony:unmapped"])
+        result[b] = dict(
+            version=doc["specVersion"], timestamp=meta["timestamp"],
+            generator=props["openharmony:generator"], entries=len(declarations),
+            missing=int(props["openharmony:missing-version"]),
+            mapped=len(declarations)-unmapped, unmapped=unmapped,
+        )
+    return result

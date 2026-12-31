@@ -123,6 +123,12 @@ def audit():
         assert stats["repos"] == len({x["仓库"] for x in subset})
         assert stats["mapped"] == len({x["仓库"] for x in subset if x["上游映射"] != "未映射"})
         bom = load(OUT / "sbom" / (b + ".cdx.json"))
+        card = s["sbom"][b]
+        assert card["timestamp"] == bom["metadata"]["timestamp"]
+        assert card["version"] == bom["specVersion"] and card["generator"]
+        assert card["missing"] == sum(not r["声明版本"] for r in subset)
+        assert card["unmapped"] == sum(r["上游映射"] == "未映射" for r in subset)
+        assert card["mapped"] + card["unmapped"] == card["entries"] == len(subset)
         assert bom["specVersion"] == "1.6" and bom["bomFormat"] == "CycloneDX"
         assert len(bom["components"]) == len(subset) == len({x["bom-ref"] for x in bom["components"]})
         assert Counter(p.get("version", "") for p in bom["components"]) == Counter(

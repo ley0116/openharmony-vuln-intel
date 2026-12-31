@@ -140,6 +140,18 @@ class Provenance(unittest.TestCase):
             insight.months_between("2025-11", "2026-01"), ["2025-11", "2025-12", "2026-01"]
         )
 
+    def test_card_counts_declarations_and_matches_generated_manifest(self):
+        item = dict(repo="sample", name="one", branch=BRANCH, multiple=True,
+                    channel="未映射", version="")
+        with TemporaryDirectory() as tmp, patch.object(sbom, "osv_pkg", return_value=None):
+            rows = [item, dict(item, name="two", channel="OSV", version="1")]
+            card = sbom.export(Path(tmp), [BRANCH], rows)[BRANCH]
+            manifest = json.loads((Path(tmp) / "sbom" / (BRANCH + ".cdx.json")).read_bytes())
+            self.assertEqual(card["timestamp"], manifest["metadata"]["timestamp"])
+            self.assertEqual(card["version"], "1.6")
+            self.assertEqual((card["entries"], card["mapped"], card["unmapped"], card["missing"]),
+                             (2, 1, 1, 1))
+
     def test_sbom_scope(self):
         meta = sbom.document(BRANCH, [])["metadata"]
         self.assertIn("timestamp", meta)
