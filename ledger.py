@@ -68,6 +68,7 @@ def archive(db, records, stats, publications=(), mode=None):
                     dict(
                         references=stats["references"],
                         sources=stats["sources"],
+                        source_catalog=stats.get("source_catalog", []),
                         warnings=stats["warnings"],
                     )
                 ),
@@ -78,7 +79,7 @@ def archive(db, records, stats, publications=(), mode=None):
 
         def versions():
             for t in records:
-                raw = pack(t)
+                raw = pack({k: v for k, v in t.items() if k != "assessments"})
                 key = t["id"]
                 fingerprint = digest(raw)
                 previous = old.pop(key, None)
@@ -166,15 +167,33 @@ def assess(db, item):
         ).lastrowid
 
 
-def public_decisions(db):
-    data = {}
+def latest_decisions(db):
+    if not db.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='assessments'"
+    ).fetchone():
+        return
     for key, b, repo, version, decision, recorded, current in db.execute("""
         SELECT a.id,a.branch,a.repo,a.version,a.decision,a.recorded,a.revision=r.n
         FROM assessments a JOIN (SELECT id,branch,repo,MAX(seq) last FROM assessments
         GROUP BY id,branch,repo) s ON s.last=a.seq
         JOIN (SELECT id,MAX(build) n FROM revisions GROUP BY id) r ON r.id=a.id"""):
-        data.setdefault(key, []).append(
-            " · ".join([b, repo, version, decision if current else "证据已变化，需复核", recorded])
+        yield dict(
+            id=key,
+            branch=b,
+            repo=repo,
+            version=version,
+            recorded=recorded,
+            decision=decision,
+            stale=not current,
+            status=decision if current else "证据已变化，需复核",
+        )
+
+
+def public_decisions(db):
+    data = {}
+    for row in latest_decisions(db):
+        data.setdefault(row["id"], []).append(
+            " · ".join(row[k] for k in ("branch", "repo", "version", "status", "recorded"))
         )
     return data
 

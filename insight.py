@@ -7,7 +7,90 @@ from governance import at
 from screen import severity
 
 
-def ratings(records, official, cves, nvd):
+def upstream_ratings(packages, events, upstream):
+    rows = defaultdict(list)
+    seen = set()
+    aliases = {}
+
+    def add(key, source, publisher, raw, date, url, vector="", score=""):
+        if not (raw or vector or score != ""):
+            return
+        match = re.match(r"CVSS:(3\.0|3\.1|4\.0)/", vector)
+        level = {
+            "CRITICAL": "致命",
+            "HIGH": "高危",
+            "MEDIUM": "中危",
+            "MODERATE": "中危",
+            "LOW": "低危",
+        }.get(str(raw).upper(), severity(score))
+        item = dict(
+            source=source,
+            publisher=publisher,
+            version=match[1] if match else "",
+            score=score,
+            raw_level=raw or "",
+            level=level,
+            vector=vector,
+            date=date,
+            url=url,
+        )
+        if item not in rows[key]:
+            rows[key].append(item)
+
+    for key, _, code, other, doc in packages:
+        if (key, code) in seen or doc.get("withdrawn") or doc.get("id", code) != code:
+            continue
+        seen.add((key, code))
+        for alias in other:
+            aliases[alias] = key if aliases.get(alias, key) == key else None
+        vectors = [
+            m["score"]
+            for m in doc.get("severity") or []
+            if isinstance(m, dict)
+            and isinstance(m.get("score"), str)
+            and m["score"].startswith("CVSS:")
+        ]
+        for vector in vectors or [""]:
+            add(
+                key,
+                "OSV",
+                code.split("-")[0],
+                (doc.get("database_specific") or {}).get("severity"),
+                doc.get("modified") or doc.get("published", ""),
+                "https://osv.dev/vulnerability/" + code,
+                vector,
+            )
+    for event in events:
+        if event.get("source") != "GHSA":
+            continue
+        key = aliases.get(event["id"], event["id"])
+        if key:
+            add(
+                key,
+                "GHSA",
+                "GitHub",
+                event.get("severity"),
+                event.get("date", ""),
+                event["url"],
+                event.get("vector", ""),
+                event.get("score", ""),
+            )
+    for doc in upstream:
+        if not doc.get("withdrawn"):
+            key = doc["id"].removeprefix("CURL-")
+            add(
+                key,
+                "curl",
+                "curl",
+                (doc.get("database_specific") or {}).get("severity"),
+                doc.get("modified") or doc.get("published", ""),
+                "https://curl.se/docs/" + key + ".html",
+            )
+    return rows
+
+
+def ratings(records, official, cves, nvd, packages=(), events=(), upstream=()):
+    other = upstream_ratings(packages, events, upstream)
     by_id = defaultdict(list)
     for r in sorted(official, key=lambda x: x["month"], reverse=True):
         version = re.search(r"CVSS\s*v?(\d(?:\.\d)?)", r.get("score_header", ""), re.I)
@@ -15,6 +98,8 @@ def ratings(records, official, cves, nvd):
             dict(
                 source="OpenHarmony 公告",
                 publisher="OpenHarmony",
+                vector="",
+                header=r.get("score_header", ""),
                 version=version[1] if version else "",
                 score=r["score"],
                 raw_level=r.get("raw_level", ""),
@@ -48,6 +133,10 @@ def ratings(records, official, cves, nvd):
                     )
                 )
 
+        rows.extend(other.get(key, []))
+        for r in rows:
+            r.setdefault("vector", "")
+
         def valid(value):
             try:
                 return 0 <= float(value) <= 10
@@ -59,7 +148,10 @@ def ratings(records, official, cves, nvd):
                 r
                 for r in rows
                 if (
-                    (r["source"] != "OpenHarmony 公告" and valid(r["score"]))
+                    (
+                        r["source"] != "OpenHarmony 公告"
+                        and (valid(r["score"]) or r["level"] != "未评级")
+                    )
                     or (
                         r["source"] == "OpenHarmony 公告"
                         and r["date"] == rows[0]["date"]
@@ -72,11 +164,9 @@ def ratings(records, official, cves, nvd):
         if primary:
             t["level"] = primary["level"]
             t["score"] = primary["score"] if valid(primary["score"]) else ""
-        elif rows:
+        else:
             t.update(level="未评级", score="")
-        t["score_source"] = (
-            primary["source"] if primary else ("上游规则等级" if t["level"] != "未评级" else "未提供")
-        )
+        t["score_source"] = primary["source"] if primary else "未提供"
         t["cvss"] = (primary or {}).get("version", "")
         t["ratings"] = rows
         t["rating_conflict"] = (
@@ -85,6 +175,138 @@ def ratings(records, official, cves, nvd):
         )
         for r in rows:
             r["selected"] = r is primary
+
+
+DIRECT = "自研直连解析"
+GC = "https://gitcode.com/openharmony/"
+MAIL = "https://lists.openatom.io/hyperkitty/list/security@openharmony.io/"
+GHSA = "https://github.com/advisories"
+SERVICES = "https://cveawg.mitre.org/api/"
+SOURCES = {
+    "notices": (
+        "中文安全公告",
+        GC + "security/tree/master/zh/security-disclosure",
+        DIRECT,
+        "索引每轮，近三期完整轮刷新，历史 7 天",
+    ),
+    "inventory": ("分支 Manifest 与主仓声明", GC + "manifest", DIRECT, "完整轮，24 小时"),
+    "policy": ("生命周期、安全流程与发行说明", GC + "release-management", DIRECT, "完整轮，24 小时"),
+    "roadmap": (
+        "社区版本发布计划",
+        GC + "release-management/blob/master/OpenHarmony-RoadMap.md",
+        DIRECT,
+        "完整轮，24 小时",
+    ),
+    "cvelist": (
+        "CVE List V5 基线与小时增量",
+        "https://github.com/CVEProject/cvelistV5/releases",
+        "官方发布包增量",
+        "标签 15 分钟，按小时增量补齐",
+    ),
+    "cve_services": (
+        "CVE Services 公告编号状态",
+        SERVICES,
+        DIRECT,
+        "待公开 1 小时，公开或拒绝 48 小时",
+    ),
+    "nvd": (
+        "FKIE 年度 NVD 镜像",
+        "https://github.com/fkie-cad/nvd-json-data-feeds/releases",
+        "公开镜像索引",
+        "清单 1 小时，按摘要更新",
+    ),
+    "osv": ("OSV 组件版本批查", "https://api.osv.dev/v1/querybatch", DIRECT, "清单变化或 1 小时"),
+    "osv_detail": ("OSV 公告详情", "https://osv.dev/", DIRECT, "按批查结果，24 小时"),
+    "curl": ("curl 官方漏洞公告", "https://curl.se/docs/vuln.json", DIRECT, "完整轮，1 小时"),
+    "Release-SIG": (
+        "发布工作组专项通知",
+        GC + "release-management",
+        "自研直连解析，GitHub 备用",
+        "目录与正文 6 小时",
+    ),
+    "tpc": ("三方组件社区声明", "https://gitcode.com/openharmony-tpc", DIRECT, "分支与声明 24 小时"),
+    "kernel": ("内核组件清单", GC, DIRECT, "完整轮，24 小时"),
+    "recursive": ("嵌套仓库递归目录", GC, DIRECT, "轮转，6 小时"),
+    "embedded": ("内嵌组件声明与目录", GC, DIRECT, "完整轮，24 小时"),
+    "commits": ("上游提交与标签核对", "https://api.github.com/repos/", DIRECT, "完整轮，7 天"),
+    "english": (
+        "英文安全公告比对",
+        GC + "security/tree/master/en/security-disclosure",
+        DIRECT,
+        "近期 15 分钟，历史 7 天",
+    ),
+    "rss": ("安全邮件订阅", MAIL + "feed/", DIRECT, "15 分钟"),
+    "hyperkitty": ("安全邮件归档与线程", MAIL, DIRECT, "近期 15 分钟，历史 7 天"),
+    "mailtext": ("公开邮件正文", MAIL, DIRECT, "完整轮，7 天"),
+    "gitcode": ("社区 Issue 与合并请求", GC, DIRECT, "仓库轮转，列表 10 分钟，详情 24 小时"),
+    "CVE-upstream": ("上游 CVE 编号复查", SERVICES, DIRECT, "48 小时，单轮至多 12 条"),
+    "OSCS": ("开源安全情报社区", "https://www.oscs1024.com/", DIRECT, "30 分钟，最新 10 条"),
+    "GHSA": ("GitHub 全球安全公告", GHSA, DIRECT, "30 分钟，最近更新 100 条"),
+    "GHSA-search": ("GitHub 公告关键词检索", GHSA, DIRECT, "完整轮，24 小时"),
+    "GHSA-detail": ("GitHub 关联公告详情", GHSA, DIRECT, "24 小时，最多 12 个别名"),
+    "Chrome": (
+        "Chrome 发布日志",
+        "https://chromereleases.googleblog.com/",
+        DIRECT,
+        "6 小时，最近 20 篇",
+    ),
+    "watchvuln": (
+        "本地情报队列与导入",
+        "https://github.com/zema1/watchvuln",
+        "可选本地桥接",
+        "每轮读取本地文件",
+    ),
+}
+
+
+def source_catalog(stats, policy):
+    from collect import observations
+
+    h = stats["history"]
+    years = h["nvd"]
+    release = stats["release_notices"]
+    windows = {
+        "notices": f"{h['from']} 至 {h['to']}（{stats['months']} 期）",
+        "inventory": f"{len(stats['branches'])} 个跟踪分支，{stats['manifest_projects']} 个项目条目",
+        "policy": f"{sum(bool(policy.get(k)) for k in ('lifecycle', 'notes', 'process'))}/3 份，{h['release_count']} 条发行记录",
+        "roadmap": "已归档发布计划" if policy.get("roadmap") else "快照无发布计划",
+        "cvelist": stats["cve_list"].get("tag") or stats["cve_list"].get("day") or "无基线",
+        "cve_services": "近期两期、待公开及补查编号",
+        "nvd": f"{years[0]} 至 {years[-1]}（{len(years)} 个年度包）" if years else "无年度包",
+        "osv": f"{stats['osv']} 个查询条件",
+        "curl": f"{stats['curl']} 条源记录",
+        "Release-SIG": f"{release['read']}/{release['listed']} 份通知",
+        "hyperkitty": f"{h['mail_from']} 至 {h['mail_to']}（{h['mail_threads']} 条）"
+        if h["mail_from"]
+        else "未获取",
+        "english": f"对照 {stats['months']} 期中文公告",
+        "gitcode": f"历史关联 {stats['community']} 条",
+    }
+    for key in dict.fromkeys([*SOURCES, *stats["sources"], *observations]):
+        label, url, method, cadence = SOURCES.get(key, ("其他公开来源", "", DIRECT, "按轮询配置"))
+        counter = observations.get(key, stats["sources"].get(key, {}))
+        values = {k: counter.get(k, 0) for k in ("success", "cached", "failed", "deferred", "absent")}
+        status = (
+            "有延后或异常"
+            if values["failed"] or values["deferred"]
+            else "正常"
+            if values["success"]
+            else "仅缓存"
+            if values["cached"]
+            else "未启用"
+        )
+        window = windows.get(key, f"本轮可用 {values['success'] + values['cached']} 项")
+        yield dict(
+            key=key,
+            label=label,
+            url=url,
+            method=method,
+            cadence=cadence,
+            window=window,
+            last_success=counter.get("last_success", ""),
+            status=status,
+            **values,
+        )
 
 
 def months_between(first, last):
@@ -144,6 +366,7 @@ def summarize(stats, records, pages, months, index, letters, rows, policy):
         "mail_threads": len(letters),
         "unique_no_cve": sum(bool(t.get("months")) and not t["id"].startswith("CVE-") for t in records),
     }
+    stats["source_catalog"] = list(source_catalog(stats, policy))
     stats["latest_items"] = [
         {
             "id": t["id"],
@@ -181,27 +404,22 @@ def export(table, records, pages, policy, docs, stats):
         [dict(month=k, url=v["url"], fetched=at(v.get("ts"))) for k, v in sorted(pages.items())],
         dict(month="公告月", url="原文", fetched="最近成功获取"),
     )
-    refs = [dict(name=k, url=v.get("url"), fetched=at(v.get("ts"))) for k, v in policy.items() if v]
-    refs.extend(dict(name="Release SIG", url=d["url"], fetched=at(d["ts"])) for d in docs)
-    refs.extend(
-        dict(
-            name=k,
-            fetched=v.get("last_success", ""),
-            **{a: v.get(a, 0) for a in ("success", "cached", "failed", "deferred", "absent")},
-        )
-        for k, v in sorted(stats["sources"].items())
-    )
     table(
         "source_status",
-        refs,
+        stats["source_catalog"],
         dict(
-            name="来源",
+            key="标识",
+            label="来源",
             url="原始入口",
-            fetched="最近可证成功时间（单项或来源内最近一项）",
+            method="采集方式",
+            cadence="刷新频率与缓存",
+            window="覆盖窗口",
+            last_success="最近可证成功时间（单项或来源内最近一项）",
             success="成功",
             cached="缓存",
             failed="失败",
             deferred="延后",
             absent="无可用数据",
+            status="状态",
         ),
     )

@@ -36,6 +36,8 @@ def change_summary(message):
 def degraded_inputs():
     # Cached optional metadata must not indefinitely suspend daily digests.
     optional = {
+        # Only failure of both Release SIG endpoints raises a global warning.
+        "Release-SIG",
         "AVD",
         "embedded",
         "recursive",
@@ -151,6 +153,7 @@ def fast(channels, report):
     if not prev:
         return report(False, channels)
     sources.stats.clear()
+    collect.observations.clear()
     issues.clear()
     roots = [p for b in prev["branches"] for p in collect.projects(b, True, True)]
     # A missing baseline cannot apply a release tag. Compare the same empty

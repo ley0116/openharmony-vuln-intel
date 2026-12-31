@@ -103,8 +103,8 @@ header{padding:14px 0}header a{font-size:12px}
  <h2>数据库与同步进度</h2><p id="dbStatus"></p><details><summary>最近写库与联网轮次</summary><div id="dbBuilds"></div><h3>联网轮询</h3><div id="dbRuns"></div></details>
  <h2>来源与覆盖</h2><div id="history"></div>
  <p><a href="bulletin_index.csv">原文与抓取时间</a><a href="ratings.csv">多源原始评分</a><a href="source_status.csv">来源同步表</a><a href="review.csv">待复核与疑点</a></p>
- <div class="scroll"><table><thead><tr><th>来源</th><th>最近可证的单项成功时间</th><th>成功</th><th>缓存</th><th>延后</th><th>失败</th></tr></thead><tbody id="telemetry"></tbody></table></div>
- <h3>评级与复核</h3><p>优先采用最近的官方披露。需补分时，依次查看 CVE List 的 CNA 评分和 NVD 收录的评分。同源依次读取 CVSS 3.1、3.0、4.0，旧快照未记录版本时保留未知。P0 至 P3 是平台行动优先级。</p>
+ <div class="scroll"><table><thead><tr><th>来源与入口</th><th>采集方式</th><th>频率与缓存</th><th>覆盖窗口</th><th>最近单项成功</th><th>状态</th><th>成功</th><th>缓存</th><th>延后</th><th>失败</th><th>无数据</th></tr></thead><tbody id="telemetry"></tbody></table></div>
+ <h3>评级与复核</h3><p>优先采用最近的官方披露。需补分时，依次查看 CVE List 的 CNA 评分、NVD、OSV、GHSA 与 curl。仅有向量或等级时不反推分数。同源依次读取 CVSS 3.1、3.0、4.0，旧快照未记录版本时保留未知。P0 至 P3 是平台行动优先级。</p>
  <p>每个编号仅计入一个主类。顺序为已拒绝、维护分支公告、内核初筛、上游初筛、待复核、历史公告。每轮依据最新证据重新归类。历史归档不能证明已修复。</p>
  <p>平台自行生成 CycloneDX 1.6 源码声明清单。清单不含构建产物证明或推测的依赖边。</p>
 </section>
@@ -334,7 +334,7 @@ $('history').innerHTML='<p>安全公告 '+esc(h.from)+' 至 '+esc(h.to)+' · 索
  '<p>邮件归档 '+esc(h.mail_from)+' 至 '+esc(h.mail_to)+' · 空页 '+esc(h.mail_empty?.join('、')||'无')+' · 未核实 '+esc(h.mail_unknown?.join('、')||'无')+'</p>'+
  '<p>多源评分差异 '+number(s.rating_conflicts)+' 条 · Chromium 宽泛候选 '+number(s.chromium?.broad)+' 条，其中上游初筛 '+number(s.broad_upstream)+' 条、待复核 '+number(s.broad_review)+' 条。</p>'+
  '<p class="metrics-note">成功时间取自可验证的单项响应或缓存，空白表示未记录。一个来源最近一项成功不能证明全量同步完成。</p>';
-$('telemetry').innerHTML=Object.entries(s.sources||{}).map(([name,v])=>'<tr>'+[name,dateLabel(v.last_success),v.success,v.cached,v.deferred,v.failed].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('');
+$('telemetry').innerHTML=(s.source_catalog||[]).map(v=>'<tr><td>'+(link(v.url,esc(v.label))||esc(v.label))+'<small>'+esc(v.key)+'</small></td>'+[v.method,v.cadence,v.window,dateLabel(v.last_success),v.status,v.success,v.cached,v.deferred,v.failed,v.absent].map(x=>'<td>'+esc(x)+'</td>').join('')+'</tr>').join('');
 async function database(){
  if(location.protocol==='file:'){$('dbStatus').textContent='当前为离线文件视图。数据库和轮询记录可在本机服务中查看。';return}
  try{

@@ -1,3 +1,4 @@
+import json
 import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
@@ -22,7 +23,7 @@ class PollRecovery(unittest.TestCase):
         with closing(connect(self.db)):
             pass
         self.enterContext(patch.object(storage, "DB", self.db))
-        self.enterContext(patch.object(storage, "connect", lambda: connect(self.db)))
+        self.enterContext(patch.object(storage, "connect", lambda path=None: connect(path or self.db)))
         self.enterContext(patch.object(scheduler, "OUT", self.out))
         self.enterContext(patch.object(scheduler, "CACHE", self.root))
         self.enterContext(patch.object(scheduler, "CHECK", self.root / "poll.json"))
@@ -132,6 +133,7 @@ class PollRecovery(unittest.TestCase):
             (collect, "notices", pages),
             (collect, "projects", []),
             (monitor, "public_policy", {}),
+            (monitor.governance, "fetch_notices", ([], {"listed": 0, "read": 0, "available": True})),
             (monitor, "inventory", inv),
             (monitor.assets, "augment", (inv, [], [])),
             (monitor.bulletins, "archive", ([], [])),
@@ -150,6 +152,41 @@ class PollRecovery(unittest.TestCase):
         ]:
             self.enterContext(patch.object(obj, method, return_value=value))
         return pages
+
+    def test_seed_review_offline_export_preserves_decision_without_writes(self):
+        pages = self.simulated_sources()
+        for page in pages.values():
+            page["body"] = ("| 6.1.x-LTS | tag |\n| SA | 受影响的仓库 | 受影响的版本 |\n"
+                            "| TEST-11 | example | OpenHarmony-6.1-LTS |")
+        self.db.unlink()
+        monitor.report(True, [], initialize=True)
+        with closing(storage.connect()) as db:
+            draft = monitor.operations.template(db, "TEST-11")
+            monitor.ledger.assess(db, dict(draft, author="PRIVATE", reason="CONFIDENTIAL"))
+        before = self.db.read_bytes(), scheduler.CHECK.read_bytes()
+        with patch.object(scheduler, "save_baseline", side_effect=AssertionError("checkpoint")):
+            report = monitor.report(True, [])
+        self.assertEqual(before, (self.db.read_bytes(), scheduler.CHECK.read_bytes()))
+        with closing(monitor.operations.read_only(self.db)) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM builds").fetchone()[0], 1)
+        stem = report["shards"]["维护分支公告"][0]
+        for target in ["records.json", "all.csv", stem + ".json", stem + ".js"]:
+            raw = (self.out / target).read_text(encoding="utf8")
+            self.assertIn("example · 1 · 待确认", raw)
+            self.assertNotIn("PRIVATE", raw)
+            self.assertNotIn("CONFIDENTIAL", raw)
+
+    def test_missing_month_warning_persisted_before_archiving(self):
+        pages = self.simulated_sources()
+        pages["2001-01"] = pages.pop("2026-10")
+        pages["2001-02"] = pages.pop("2026-11")
+        monitor.report(False, [])
+        warnings = collect.load(self.summary)["warnings"]
+        self.assertIn("本月尚未检索到安全公告", warnings)
+        with closing(storage.connect()) as db:
+            for query in ("SELECT source_state FROM builds",
+                          "SELECT details FROM source_runs WHERE source='overall'"):
+                self.assertEqual(warnings, json.loads(db.execute(query).fetchone()[0])["warnings"])
 
     def test_real_report_recovers_and_still_rejects_regression(self):
         pages = self.simulated_sources()
