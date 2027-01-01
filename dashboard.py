@@ -6,6 +6,7 @@ from contextlib import closing
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from functools import partial
+from http.client import HTTPConnection, HTTPException
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 from collect import BASE, OUT, save
@@ -129,3 +130,41 @@ def serve(port=8765):
     with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
         print("http://127.0.0.1:" + str(server.server_port) + "/", flush=True)
         server.serve_forever()
+
+
+def ready(port=8765):
+    """Check both the exported view and the live database over loopback only."""
+    def fetch(path):
+        with closing(HTTPConnection("127.0.0.1", port, timeout=4)) as conn:
+            conn.request("GET", path)
+            with conn.getresponse() as res:
+                if res.status != 200:
+                    raise ValueError("dashboard unavailable")
+                return res.read(1024 * 1024)
+
+    try:
+        if b'id="dbStatus"' not in fetch("/index.html"):
+            return False
+        data = json.loads(fetch("/api/status"))
+        return (
+            isinstance(data, dict)
+            and data.get("available") is True
+            and isinstance(data.get("builds"), list)
+            and bool(data["builds"])
+        )
+    except (HTTPException, OSError, ValueError):
+        return False
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description="检查回环看板首页与数据库是否就绪")
+    parser.add_argument("--check", required=True, action="store_true")
+    parser.add_argument("--port", type=int, default=8765)
+    port = parser.parse_args().port
+    if not 1 <= port <= 65535:
+        parser.error("端口范围为 1 至 65535")
+    if not ready(port):
+        raise SystemExit("看板未就绪，请检查端口、首页、数据库读权限和首次初始化")
+    print("看板已就绪，首页与数据库可读")

@@ -2,7 +2,19 @@
 
 本记录配合[源码使用说明](../../README.md)和[现场演示](../../docs/review/operations.md)。使用 v2.2 的公开快照和候选源码，在独立目录运行。正式附件和历史数据库均未替换。
 
-## 软件与数据
+## 2027-01-01 Linux 部署复测
+
+本次使用全新 Debian 12 x86_64 虚拟机，systemd 252、Python 3.11、Docker Engine 29.10.2 和 Compose 5.8.1。Linux 部署修复分支通过 193 项测试，Windows 通过其中 187 项并跳过 6 项 Linux 专项。下文 192 项为此前候选基线。
+
+1. 在空目录执行 `umask 077` 后解压候选包。程序初始权限为 0600。运行安装脚本和 `systemd-analyze verify`，检查服务均未自动开启。执行 `initialize` 后，8 组校验通过，再次初始化被拒绝。
+2. 宿主机预备 `python:3.13-slim`，在原始解压目录执行 `docker build --network=none -t oh-check .`。本地 wheel 安装成功。镜像内程序权限为 0644，非 root 用户可导入 monitor 和 dashboard。额外放入的测试脚本及环境文件没有进入镜像。此项只覆盖构建步骤断网，不涵盖下载基础镜像。
+3. 分别在 systemd、Docker 看板运行时执行 `./oh-intel check-dashboard`。两者只绑定回环地址。使用数据所属的非 root 用户，验证容器根目录、output、state 和遮蔽收件目录的临时挂载只读。Compose 的 `--wait` 等待健康检查通过。容器重启前后状态接口、历史接口与首页摘要一致。
+4. 独立测试覆盖未建库、空库、首页缺失、服务关闭等情况，均不应报告就绪。看板可读不保证每个来源同步成功，仍需单独查看采集状态。
+5. 与上游编号补查改动一起复测。保留 systemd 采集器，禁用同端口的 systemd 看板。重启 Debian 后采集器自动启动，Docker 看板自行恢复至 healthy，启动 ID 已变化。首个重算批次写入前，核对重启前后的首页 SHA-256、17,042 条当前记录、35,034 条修订和样例历史。
+
+具体命令见 [Linux 手册](../../LINUX.md#docker-dashboard)。本轮没有配置真实推送。
+
+## 早期候选基线的软件与数据
 
 - 静态检查使用 Ruff、Python 编译、Node.js 语法检查和两个 Bash 入口的语法检查。
 - 测试清单共 192 项。Linux 执行全量，Windows 通过 186 项，仅跳过 6 项 Linux 启动器与只读接口测试。实际 Linux 结果以对应提交的 GitHub Actions 为准。
