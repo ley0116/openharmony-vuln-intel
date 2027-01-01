@@ -22,7 +22,7 @@
 
 `status`、`history`、`reviews`、`template`、`backup` 可与采集并行。启动器切换到安装目录后解释相对路径。模板和备份请选择有权限的私有目录，禁止写入 output。使用 systemd 时如需写复核，先停采集服务，由服务账号执行 `review`、`offline` 和 `verify` 后恢复原运行状态。
 
-看板有运行概览、维护分支、组件与 SBOM、情报检索、数据质量五栏。可核对 `output/source_status.csv`、`ratings.csv`、`inventory.csv`、`unmapped.csv`、`coverage.csv` 和 `sbom/*.cdx.json`。候选版共 192 项测试，Linux 全部执行，Windows 执行 186 项并跳过 6 项 Linux 专项。`verify.py` 保留 8 组 PASS。七阶段模拟与真实外发、长期稳定性分别验收。
+看板有运行概览、维护分支、组件与 SBOM、情报检索、数据质量五栏。可核对 `output/source_status.csv`、`ratings.csv`、`inventory.csv`、`unmapped.csv`、`coverage.csv` 和 `sbom/*.cdx.json`。Linux 执行全套测试，Windows 跳过 6 项 Linux 专项。`verify.py` 保留 8 组 PASS。七阶段模拟与真实外发、长期稳定性分别验收。
 
 ```bash
 curl -fsS http://127.0.0.1:8765/api/status

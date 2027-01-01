@@ -48,7 +48,7 @@ python -X utf8 health.py --interval 15
 
 例如，87 个编号均能正常返回且没有新增任务时，首次补查 12 个，剩余 75 个，随后 7 轮可处理完。实际进度受限流、失败和新增编号影响。无公开结果不能用来推断编号是 RESERVED 或 REJECTED。即使待补查数归零，也应另查其他来源的失败记录。
 
-`health.py`、`operations.py status` 和本机看板都从历史库读取最近一次补查。使用 `upstream.queue.pending` 判断还剩多少编号，`deferred_source_calls_7d` 统计七天内各轮延后次数之和，同一编号可能多次计入。
+`health.py`、`operations.py status` 和本机看板都从历史库读取最近一次补查。使用 `upstream.queue.pending` 判断还剩多少编号，`deferred_source_calls_7d` 统计七天内各轮延后次数之和，同一编号可能多次计入。可对照[实机复测与看板截图](../../verification/v23/upstream.md)。
 
 ### 无网络时的七阶段演练
 
