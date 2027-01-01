@@ -1,5 +1,6 @@
 """CI checks for maintained code and accidental runtime artifacts."""
 import re
+import runpy
 import subprocess
 from pathlib import Path
 
@@ -9,6 +10,10 @@ bad = [p for p in files if re.search(
 )]
 if bad:
     raise SystemExit("Private or generated files tracked: " + ", ".join(bad))
+package = set(runpy.run_path("deploy/build_linux.py")["CONFIG"])
+for name in ("Dockerfile", ".dockerignore", "docker-compose.yml", "deploy/linux.lock"):
+    if name not in files or name not in package:
+        raise SystemExit(f"Missing Linux dashboard build input: {name}")
 for name in files:
     if name.endswith(".py"):
         compile(Path(name).read_bytes(), name, "exec")

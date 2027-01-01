@@ -17,6 +17,46 @@ from pathlib import Path
 LAUNCHER = Path(__file__).with_name("oh-intel")
 
 
+class DashboardReadiness(unittest.TestCase):
+    def test_requires_dashboard_and_imported_database(self):
+        import threading
+        from functools import partial
+        from unittest.mock import patch
+
+        import dashboard
+        import ledger
+        import storage
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            handler = partial(dashboard.Reader, directory=tmp)
+            with (
+                patch.object(storage, "DB", root / "monitor.sqlite3"),
+                dashboard.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server,
+            ):
+                thread = threading.Thread(target=server.serve_forever, args=(0.02,))
+                thread.start()
+                port = server.server_port
+                try:
+                    index = root / "index.html"
+                    index.write_text("not a dashboard")
+                    self.assertFalse(dashboard.ready(port))
+                    index.write_bytes(Path(dashboard.__file__).with_name("dashboard.html").read_bytes())
+                    self.assertFalse(dashboard.ready(port))
+                    self.assertFalse(storage.DB.exists())
+                    with closing(storage.connect(storage.DB)) as db:
+                        self.assertFalse(dashboard.ready(port))
+                        stats = dict(mode="seed", history={}, sources={}, warnings=[], references={}, lifecycle=[])
+                        ledger.archive(db, [dict(id="DEMO", group="上游初筛")], stats)
+                        self.assertTrue(dashboard.ready(port))
+                        index.unlink()
+                        self.assertFalse(dashboard.ready(port))
+                finally:
+                    server.shutdown()
+                    thread.join(timeout=5)
+            self.assertFalse(dashboard.ready(port))
+
+
 @unittest.skipUnless(sys.platform == "linux" and LAUNCHER.is_file(), "Linux distribution only")
 class LinuxLauncher(unittest.TestCase):
     def setUp(self):
@@ -41,6 +81,7 @@ class LinuxLauncher(unittest.TestCase):
         )
         for script in (
             "monitor",
+            "dashboard",
             "operations",
             "health",
             "verify",
@@ -73,6 +114,7 @@ class LinuxLauncher(unittest.TestCase):
             "bootstrap": ["cvelist.py", "--bootstrap"],
             "health": ["health.py", "--interval", "30"],
             "serve": ["monitor.py", "--serve"],
+            "check-dashboard": ["dashboard.py", "--check"],
             "bridge": ["advisory_feeds.py"],
             "verify": ["verify.py"],
         }.items():
@@ -221,6 +263,7 @@ class LinuxLauncher(unittest.TestCase):
         archive.write_bytes(good)
         self.launch("init")
         summary = self.root / "output/summary.json"
+        self.assertTrue((self.root / "state/inbox").is_dir())
         self.assertEqual(summary.read_bytes(), b"{}")
         self.assertTrue((self.root / "cache/nvd/release.json").is_file())
         summary.write_bytes(b"local")
