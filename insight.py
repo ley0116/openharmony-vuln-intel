@@ -239,7 +239,7 @@ SOURCES = {
     "hyperkitty": ("安全邮件归档与线程", MAIL, DIRECT, "近期 15 分钟，历史 7 天"),
     "mailtext": ("公开邮件正文", MAIL, DIRECT, "完整轮，7 天"),
     "gitcode": ("社区 Issue 与合并请求", GC, DIRECT, "仓库轮转，列表 10 分钟，详情 24 小时"),
-    "CVE-upstream": ("上游 CVE 编号复查", SERVICES, DIRECT, "48 小时，单轮至多 12 条"),
+    "CVE-upstream": ("上游 CVE 编号复查", SERVICES, DIRECT, "全量或增量每轮至多 12 条，缓存 48 小时，失败退避 12 小时"),
     "OSCS": ("开源安全情报社区", "https://www.oscs1024.com/", DIRECT, "30 分钟，最新 10 条"),
     "GHSA": ("GitHub 全球安全公告", GHSA, DIRECT, "30 分钟，最近更新 100 条"),
     "GHSA-search": ("GitHub 公告关键词检索", GHSA, DIRECT, "完整轮，24 小时"),
@@ -282,6 +282,12 @@ def source_catalog(stats, policy):
         "english": f"对照 {stats['months']} 期中文公告",
         "gitcode": f"历史关联 {stats['community']} 条",
     }
+    queue = stats["sources"].get("CVE-upstream", {}).get("queue")
+    if queue:
+        windows["CVE-upstream"] = (
+            f"补查范围 {queue['total']} 个，已核实 {queue['confirmed']}，"
+            f"无公开结果 {queue['absent']}，待补查 {queue['pending']}"
+        )
     for key in dict.fromkeys([*SOURCES, *stats["sources"], *observations]):
         label, url, method, cadence = SOURCES.get(key, ("其他公开来源", "", DIRECT, "按轮询配置"))
         counter = observations.get(key, stats["sources"].get(key, {}))
@@ -290,9 +296,9 @@ def source_catalog(stats, policy):
             "有延后或异常"
             if values["failed"] or values["deferred"]
             else "正常"
-            if values["success"]
+            if values["success"] or (key == "CVE-upstream" and queue and counter.get("requests"))
             else "仅缓存"
-            if values["cached"]
+            if values["cached"] or (key == "CVE-upstream" and queue and queue["absent"])
             else "未启用"
         )
         window = windows.get(key, f"本轮可用 {values['success'] + values['cached']} 项")

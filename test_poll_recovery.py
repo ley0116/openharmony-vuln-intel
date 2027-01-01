@@ -205,6 +205,45 @@ class PollRecovery(unittest.TestCase):
             scheduler.fast([], monitor.report)
         self.assertEqual([path.read_bytes() for path in good], before)
 
+    def test_unchanged_fast_poll_drains_upstream_and_stops_rebuilding(self):
+        self.simulated_sources()
+        cases = [dict(id=f"CVE-2026-{n:04}", repo="example", component="example",
+                      branch="OpenHarmony-6.1-LTS", version="1", baseline="1", rule="test",
+                      method="OSV", result="命中", desc="test", day="2026-11-01", level="",
+                      aliases=[], url="https://example.org", source="https://example.org",
+                      affected_files=[], affected_functions=[],
+                      modules=[], platforms=[]) for n in range(13)]
+        self.enterContext(patch.object(monitor, "evidence", return_value=cases))
+        self.enterContext(patch.object(scheduler.sources, "CACHE", self.root))
+        self.enterContext(patch.object(scheduler.sources, "cooldown", {}))
+
+        def lookup(url, timeout):
+            code = url.split("/")[-1]
+            result = Mock(status_code=200)
+            result.json.return_value = dict(cve_id=code, state="REJECTED" if code.endswith("0012") else "PUBLISHED")
+            return result
+
+        get = self.enterContext(patch.object(scheduler.sources, "get", side_effect=lookup))
+        first = monitor.report(False, [])
+        self.assertEqual(get.call_count, 12)
+        self.assertEqual(first["sources"]["CVE-upstream"]["deferred"], 1)
+        second = scheduler.fast([], monitor.report)
+        self.assertEqual(get.call_count, 13)
+        self.assertEqual(second["mode"], "fast")
+        self.assertEqual(second["sources"]["CVE-upstream"]["queue"]["pending"], 0)
+        records = collect.load(self.out / "records.json")
+        target = next(t for t in records if t["id"] == cases[-1]["id"])
+        self.assertEqual((target["group"], target["priority"]), ("已拒绝", "P3"))
+        self.assertFalse(scheduler.fast([], monitor.report)["changed"])
+        self.assertEqual(get.call_count, 13)
+        with closing(storage.connect()) as db:
+            status = monitor.operations.snapshot(db)
+            self.assertEqual(status["counts"]["builds"], 2)
+            self.assertEqual(status["counts"]["delivery_logs"], 0)
+            self.assertEqual(status["upstream"]["queue"]["confirmed"], 13)
+            self.assertEqual(status["latest_full"]["state"], "degraded")
+            self.assertEqual(status["runs"][0]["mode"], "fast")
+
     def test_damaged_summary_without_baseline_requires_explicit_recovery(self):
         self.simulated_sources()
         self.summary.write_text("{")

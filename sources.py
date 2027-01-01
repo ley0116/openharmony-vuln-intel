@@ -16,20 +16,17 @@ last_request = {}
 guard = threading.Lock()
 
 
+def counters(name):
+    return stats.setdefault(
+        name,
+        {"requests": 0, "success": 0, "cached": 0, "absent": 0,
+         "failed": 0, "deferred": 0, "errors": []},
+    )
+
+
 def track(name, mode, url="", *, fetched=None):
     with guard:
-        item = stats.setdefault(
-            name,
-            {
-                "requests": 0,
-                "success": 0,
-                "cached": 0,
-                "absent": 0,
-                "failed": 0,
-                "deferred": 0,
-                "errors": [],
-            },
-        )
+        item = counters(name)
         item[mode] += 1
         if fetched:
             item["last_success"] = max(item.get("last_success", ""), iso(fetched))

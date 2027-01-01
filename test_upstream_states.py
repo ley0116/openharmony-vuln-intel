@@ -5,7 +5,9 @@ from pathlib import Path
 from unittest.mock import Mock, patch
 
 import collect
+import health
 import notify
+import operations
 import routing
 import scheduler
 import screen
@@ -206,3 +208,97 @@ class MissingUpstreamStatuses(unittest.TestCase):
         ]
         supplement.upstream_states(rows, False)
         self.get.assert_not_called()
+
+    def test_queue_counts_absence_backoff_and_budget_without_assuming_published(self):
+        rows = [item(f"CVE-2026-{n:04}") for n in range(4)]
+        self.get.side_effect = [reply(rows[0]["id"], "PUBLISHED"), Mock(status_code=404),
+                                reply("wrong-id", "RESERVED")]
+        now = 1_800_000_000
+        with patch("time.time", return_value=now):
+            supplement.upstream_states(rows, False, budget=3)
+        queue = sources.stats["CVE-upstream"]["queue"]
+        self.assertEqual((queue["total"], queue["confirmed"], queue["absent"]), (4, 1, 1))
+        self.assertEqual((queue["failed"], queue["budget_wait"], queue["pending"]), (1, 1, 2))
+        self.assertEqual([row["status"] for row in rows], ["PUBLISHED", "", "", ""])
+        self.get.side_effect = [reply(rows[-1]["id"], "REJECTED")]
+        with patch("time.time", return_value=now + 900), patch.object(sources, "stats", {}):
+            supplement.upstream_states([item(row["id"]) for row in rows], False)
+            q = sources.stats["CVE-upstream"]["queue"]
+            self.assertEqual((q["backoff"], q["pending"], q["next_due"]), (1, 1, now + 43200))
+            self.assertFalse(scheduler.upstream_due({"sources": sources.stats}))
+        self.assertEqual(self.get.call_count, 4)
+
+    def test_cooldown_does_not_claim_unattempted_requests(self):
+        now = 1_800_000_000
+        sources.cooldown["cveawg.mitre.org"] = now + 1800
+        with patch("time.time", return_value=now):
+            supplement.upstream_states([item(), item("CVE-2026-0002")], False)
+            q = sources.stats["CVE-upstream"]["queue"]
+            self.assertEqual((q["limited"], q["pending"], q["next_due"]), (2, 2, now + 1800))
+            self.assertFalse(scheduler.upstream_due({"sources": sources.stats}))
+        with patch("time.time", return_value=now + 1800):
+            self.assertTrue(scheduler.upstream_due({"sources": sources.stats}))
+        self.get.assert_not_called()
+
+    def test_large_backlog_drains_in_poll_sized_batches(self):
+        ids = [f"CVE-2026-{n:04}" for n in range(87)]
+        self.get.side_effect = lambda url, timeout: reply(url.split("/")[-1], "PUBLISHED")
+        counts = []
+        for batch in range(8):
+            rows = [item(code) for code in ids]
+            with (
+                patch("time.time", return_value=1_800_000_000 + 900 * batch),
+                patch.object(sources, "stats", {}),
+            ):
+                supplement.upstream_states(rows, False)
+                result = sources.stats["CVE-upstream"]
+                q = result["queue"]
+                self.assertLessEqual(result["requests"], 12)
+                self.assertEqual(q["confirmed"], sum(t["status"] == "PUBLISHED" for t in rows))
+                self.assertEqual(scheduler.upstream_due({"sources": sources.stats}), batch < 7)
+                counts.append(q["pending"])
+        self.assertEqual(counts, [75, 63, 51, 39, 27, 15, 3, 0])
+        self.assertEqual(self.get.call_count, 87)
+
+    def test_expired_fallback_is_not_counted_as_new_confirmation(self):
+        now = 1_800_000_000
+        self.get.return_value = reply("CVE-2026-0001", "RESERVED")
+        with patch("time.time", return_value=now):
+            supplement.upstream_states([item()], False)
+        with patch("time.time", return_value=now + 49 * 3600), patch.object(sources, "stats", {}):
+            row = item()
+            supplement.upstream_states([row], False, budget=0)
+            self.assertEqual(row["status"], "RESERVED")
+            q = sources.stats["CVE-upstream"]["queue"]
+            self.assertEqual((q["confirmed"], q["pending"], q["budget_wait"]), (0, 1, 1))
+        self.assertEqual(self.get.call_count, 1)
+
+    def test_legacy_summary_and_offline_do_not_invent_queue_results(self):
+        self.assertTrue(scheduler.upstream_due({"sources": {"CVE-upstream": {"deferred": 3}}}))
+        self.assertFalse(scheduler.upstream_due({"sources": {}}))
+        supplement.upstream_states([item()], True)
+        self.assertNotIn("queue", sources.stats["CVE-upstream"])
+        self.get.assert_not_called()
+
+    def test_full_state_and_last_queue_survive_twelve_clean_fast_polls(self):
+        with closing(storage.connect(sources.CACHE / "runs.sqlite3")) as db:
+            self.assertIsNone(operations.snapshot(db)["upstream"])
+            storage.log_run(db, 100, 101, "full", {"CVE-upstream": {"deferred": 1}}, [])
+            self.assertIsNone(operations.snapshot(db)["upstream"])
+            self.get.return_value = reply("CVE-2026-0001", "PUBLISHED")
+            supplement.upstream_states([item()], False)
+            sources.stats["CVE-upstream"]["queue"]["private"] = "DO_NOT_EXPOSE"
+            storage.log_run(db, 110, 111, "fast", sources.stats, [])
+            for i in range(12):
+                storage.log_run(db, 120 + i, 121 + i, "fast", {}, [])
+            result = operations.snapshot(db)
+            self.assertEqual(len(result["runs"]), 12)
+            self.assertTrue(all(r["state"] == "ok" for r in result["runs"]))
+            self.assertEqual(result["latest_full"]["state"], "degraded")
+            self.assertEqual(result["upstream"]["queue"]["confirmed"], 1)
+            self.assertNotIn("DO_NOT_EXPOSE", str(result))
+            self.assertIsNone(health.summarize(db, 105)["upstream"])
+            report = health.summarize(db, 150)
+            self.assertEqual(report["deferred_source_calls_7d"]["CVE-upstream"], 1)
+            self.assertEqual(report["upstream"], result["upstream"])
+            self.assertEqual(report["upstream"]["queue"]["pending"], 0)

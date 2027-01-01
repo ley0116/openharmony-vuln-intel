@@ -133,6 +133,31 @@ def store_checks(db, checks):
         db.executemany("INSERT INTO evidence VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows())
 
 
+def latest_upstream(db, now=None):
+    row = db.execute(
+        """SELECT finished_at, mode, details FROM source_runs
+           WHERE source='CVE-upstream' AND finished_at <= ? ORDER BY seq DESC LIMIT 1""",
+        (float('inf') if now is None else now,),
+    ).fetchone()
+    if not row:
+        return None
+    finished, mode, details = row
+    # Do not export URLs, errors or arbitrary fields from stored telemetry.
+    try:
+        raw = json.loads(details)
+    except (TypeError, ValueError):
+        return None
+    queue = raw.get("queue") if isinstance(raw, dict) else None
+    keys = ("total", "confirmed", "absent", "pending", "budget_wait", "backoff", "failed", "limited")
+    if not isinstance(queue, dict) or not all(type(queue.get(k)) is int and queue[k] >= 0 for k in keys):
+        return None
+    return {
+        "time": datetime.fromtimestamp(finished, UTC).isoformat(timespec="seconds"),
+        "mode": mode,
+        "queue": {k: queue[k] for k in keys},
+    }
+
+
 def log_run(db, start, end, mode, sources, warnings):
     with db:
         for name, row in {

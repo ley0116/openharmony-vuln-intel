@@ -26,6 +26,8 @@ python -X utf8 monitor.py --serve
 | 情报检索 | 分开查看官方披露、上游命中、平台规则和人工复核，按仓库返回组件页。支持已有复核和证据变化筛选 |
 | 数据质量 | 来源入口、刷新策略、覆盖窗口、最近单项成功、失败与延后，以及建库和采集记录 |
 
+**补查进度**　上游编号缺少公开状态时，平台在每轮全量或增量采集中最多补查 12 个。即使其他输入没有变化，到期任务也会继续。数据质量页单独展示最近一次全量同步和编号补查进度。等待下一批、请求限流、失败退避和未查到公开记录分别计数。详见[同步与恢复](docs/review/operations.md)。
+
 `output/` 中的 `source_status.csv`、`ratings.csv`、`inventory.csv`、`unmapped.csv`、`coverage.csv` 和 `sbom/*.cdx.json` 可独立核对。`GET /api/status` 和 `GET /api/history?id=编号` 只读查询本机 13 张表的脱敏摘要。`file://` 仅展示导出版本。
 
 用 `operations.py template 编号` 预填草稿，核对后用 `review 文件` 追加复核。`reviews --stale-only` 筛选证据变化的记录，`history 编号` 查询修订，`backup 新路径` 备份。更新导出可运行 `monitor.py --offline`，联网更新用 `--fast` 或完整采集。详见[命令与复核流程](docs/review/database.md)。

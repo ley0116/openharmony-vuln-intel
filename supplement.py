@@ -101,7 +101,10 @@ def states(pages, offline, extra=()):
     return {p.stem: load(p) for p in (CACHE / "cve").glob("CVE-*.json")}
 
 
-def upstream_states(records, offline, budget=12):
+UPSTREAM_BUDGET = 12
+
+
+def upstream_states(records, offline, budget=UPSTREAM_BUDGET):
     """Backfill missing public IDs without changing the official bulletin census."""
     name = "CVE-upstream"
     ttl = 2 * 86400
@@ -129,11 +132,32 @@ def upstream_states(records, offline, budget=12):
             pending[row["id"]] = attempted
         last = max(stamp, pending.get(row["id"], 0))
         rows.append((last, not row["possible"], url, row, stamp))
+    # These categories are exclusive. A stale fallback may still be displayed,
+    # but it does not count as a completed check for this round.
+    queue = dict(total=len(rows), confirmed=0, absent=0, budget_wait=0, backoff=0,
+                 limited=0, failed=0, pending=0, next_due=0)
+    host = "cveawg.mitre.org"
+
+    def postpone(reason, until):
+        queue[reason] += 1
+        queue["pending"] += 1
+        queue["next_due"] = min(queue["next_due"] or until, until)
+
     for _, _, url, row, stamp in sorted(rows, key=lambda item: item[:3]):
         code = row["id"]
         cached = True
+        waiting = False
         if not offline and (not stamp or now - stamp >= ttl):
-            if budget <= 0 or (code in pending and now - pending[code] < retry_delay):
+            if code in pending and now - pending[code] < retry_delay:
+                postpone("backoff", pending[code] + retry_delay)
+                waiting = True
+            elif sources.cooldown.get(host, 0) > time.time():
+                postpone("limited", sources.cooldown[host])
+                waiting = True
+            elif budget <= 0:
+                postpone("budget_wait", now)
+                waiting = True
+            if waiting:
                 sources.track(name, "deferred")
                 if not stamp:
                     continue
@@ -152,16 +176,23 @@ def upstream_states(records, offline, budget=12):
         state = sources.resource(name, url, cached, ttl, "json", outcome=outcome, transform=validate)
         if "failed" in outcome:
             pending[code] = time.time()
-        elif not cached and ("success" in outcome or "absent" in outcome):
-            pending.pop(code, None)
+            postpone("failed", pending[code] + retry_delay)
+        elif "deferred" in outcome:
+            postpone("limited", sources.cooldown.get(host, now))
+        elif not waiting and not offline:
+            queue["absent" if "absent" in outcome else "confirmed"] += 1
+            if not cached:
+                pending.pop(code, None)
         if state in ("PUBLISHED", "RESERVED", "REJECTED"):
             row["status"] = state
             row["sources"].append("CVE Services")
             row["links"].append(url)
             if state == "REJECTED":
                 row["group"] = "已拒绝"
-    if not offline and pending != retries:
-        dump(checkpoint, pending)
+    if not offline:
+        sources.counters(name)["queue"] = queue
+        if pending != retries:
+            dump(checkpoint, pending)
 
 
 def osv_pkg(p):
