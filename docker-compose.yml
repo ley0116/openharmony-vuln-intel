@@ -18,14 +18,28 @@ services:
     command: ["python", "monitor.py", "--serve", "--port", "8765"]
     # Native Linux host networking keeps the Python listener strictly on loopback.
     network_mode: host
-    user: "${OH_DASHBOARD_UID:-0}:${OH_DASHBOARD_GID:-0}"
-    restart: on-failure:3
+    user: "${OH_DASHBOARD_UID:-65534}:${OH_DASHBOARD_GID:-65534}"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "dashboard.py", "--check"]
+      interval: 30s
+      timeout: 12s
+      retries: 3
+      start_period: 15s
     read_only: true
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     volumes:
-      - ./output:/app/output:ro
-      - ./state:/app/state:ro
+      - type: bind
+        source: ./output
+        target: /app/output
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./state
+        target: /app/state
+        read_only: true
+        bind: {create_host_path: false}
     tmpfs:
       - /app/state/inbox:ro,noexec,nosuid,nodev,size=64k
 

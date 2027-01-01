@@ -19,6 +19,7 @@
 | `./oh-intel offline` 和 `./oh-intel verify` | 只读合并已有复核、更新导出，核验分组和来源一致性 |
 | `.venv/bin/python -X utf8 replay.py` | 临时库模拟 7 个阶段，`--json` 打印结构化结果，无真实网络或回执 |
 | `./oh-intel serve` | 只在 127.0.0.1:8765 提供静态文件和两项只读查询 |
+| `./oh-intel check-dashboard [--port 8765]` | 检查首页和状态接口。没有入库批次、缺少页面或连不上服务时返回非零 |
 
 `status`、`history`、`reviews`、`template`、`backup` 可与采集并行。启动器切换到安装目录后解释相对路径。模板和备份请选择有权限的私有目录，禁止写入 output。使用 systemd 时如需写复核，先停采集服务，由服务账号执行 `review`、`offline` 和 `verify` 后恢复原运行状态。
 
@@ -31,19 +32,42 @@ curl -fsS 'http://127.0.0.1:8765/api/history?id=CVE-2026-160841'
 
 初始化成功后两项查询应返回 `available=true`。看板的 systemd 单元保持 `ProtectSystem=strict`，只读访问 state 和 output，隔离 cache、两处 inbox 和凭据文件。数据库有活动 WAL 时读取已提交的事务。末次写入关闭后，如只读挂载阻止建立共享文件，仅在无待处理日志且读前读后主库标识一致时使用只读快照。读取失败时报告不可用。不要手工删除 WAL 或 SHM。
 
+<a name="docker-dashboard"></a>
+
 ### 可选 Docker 看板
 
-原生 Linux 的 Docker Compose 服务使用主机网络，让服务本身只绑定回环地址。确认 8765 空闲，先在宿主机初始化好 output 和 state。以文件所属账号执行下面的命令，不同时启动两个采集端。
+新版候选包及其 systemd 安装目录已包含 Dockerfile、docker-compose.yml 和 .dockerignore。v2.2 正式包不含这些文件。使用原生 Linux、BuildKit 和支持 `up --wait` 的 Docker Compose。容器使用主机网络，只监听回环地址。主机网络不提供额外网络隔离。请先确认 8765 空闲。
+
+**在新解压目录运行**　用有 Docker 使用权限的普通账号操作。只在全新目录执行前三步，已有数据库直接执行 `export` 及后续命令。已初始化的旧目录需先由数据所有者创建 `state/inbox`。
 
 ```bash
-mkdir -p state/inbox
+./oh-intel init
+./oh-intel initialize
+./oh-intel verify
 export OH_DASHBOARD_UID="$(id -u)" OH_DASHBOARD_GID="$(id -g)"
-docker compose --profile dashboard up -d --build dashboard
-curl -fsS http://127.0.0.1:8765/api/status
+docker compose --profile dashboard up -d --build --wait --wait-timeout 120 dashboard
+./oh-intel check-dashboard
+docker compose --profile dashboard ps dashboard
+# 如需停止
 docker compose --profile dashboard stop dashboard
 ```
 
-容器只读挂载 output 和 state，不传入机器人环境变量。用临时挂载遮蔽 state/inbox。主机网络不提供额外网络隔离。无此网络模式的环境可使用前台 `serve`。
+**与 systemd 采集器共用数据**　先按第 2 节完成安装。只选择一个看板。以下命令保留采集器，停用同端口的 systemd 看板。不要把 oh-intel 服务账号加入 docker 组。
+
+```bash
+cd /opt/oh-intel
+sudo systemctl disable --now oh-intel-dashboard
+sudo env OH_DASHBOARD_UID="$(id -u oh-intel)" OH_DASHBOARD_GID="$(id -g oh-intel)" \
+  docker compose --profile dashboard up -d --build --wait --wait-timeout 120 dashboard
+sudo -u oh-intel ./oh-intel check-dashboard
+# 如需切换回 systemd
+sudo docker compose --profile dashboard stop dashboard
+sudo systemctl enable --now oh-intel-dashboard
+```
+
+- 镜像构建使用 `deploy/linux.lock` 中的哈希。候选包使用随包 wheel，须预先准备 `python:3.13-slim` 基础镜像或允许 Docker 拉取。仅源码构建需要联网下载依赖。即使以 `umask 077` 解压，镜像也会为程序和公开资源设置可读权限。
+- 容器默认使用 65534:65534。启动或重建时须按示例指定拥有数据目录的非 root UID/GID。容器只读挂载 output 和 state，遮蔽 state/inbox，不注入推送变量。不要放宽数据库、数据目录或凭据权限。
+- Docker 守护进程启动时会恢复未手动停止的看板。若显示 unhealthy，用 `docker compose --profile dashboard logs --tail 30 dashboard` 排查。检查首页、数据库归属和初始化结果。就绪检查只证明看板可读，来源质量需在数据质量页核对。
 
 ## 1　先在服务器上离线验收（v2.2 正式附件）
 
@@ -83,6 +107,7 @@ ssh -N -L 8765:127.0.0.1:8765 user@server
 
 ```bash
 sudo bash deploy/install-linux.sh
+# v2.3 候选包首次部署时把下一行的 offline 换为 initialize，已有数据库不要重复初始化
 sudo -u oh-intel /opt/oh-intel/oh-intel offline
 sudo -u oh-intel /opt/oh-intel/oh-intel verify
 sudo systemctl enable --now oh-intel-dashboard

@@ -49,7 +49,7 @@ trap save_incomplete_install EXIT
 # Only install source, immutable inputs and the optional published seed.
 install -d -m 0755 "$dest/deploy"
 install -m 0644 ./*.py dashboard.html products.txt mapping_sources.json public_references.json \
-  version_profiles.json requirements.txt LINUX.md "$dest/"
+  version_profiles.json requirements.txt LINUX.md Dockerfile .dockerignore docker-compose.yml "$dest/"
 install -m 0755 oh-intel "$dest/"
 install -m 0644 deploy/linux.lock "$dest/deploy/"
 if [[ -d deploy/wheelhouse ]]; then
@@ -73,7 +73,7 @@ install -m 0644 deploy/oh-intel.service deploy/oh-intel-dashboard.service "$unit
 systemctl daemon-reload
 printf '%s\n' '已安装，未自动启用采集或推送。'
 if [[ -f "$dest/deploy/snapshot.tar.gz" ]]; then
-  printf '%s\n' "先运行 sudo -u oh-intel $dest/oh-intel offline 和 sudo -u oh-intel $dest/oh-intel verify"
+  printf '%s\n' "先运行 sudo -u oh-intel $dest/oh-intel initialize 和 sudo -u oh-intel $dest/oh-intel verify"
 else
   printf '%s\n' "先运行 sudo -u oh-intel $dest/oh-intel bootstrap 和 sudo -u oh-intel $dest/oh-intel update"
 fi

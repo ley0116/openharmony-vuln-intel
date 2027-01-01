@@ -32,7 +32,9 @@ python -X utf8 monitor.py --serve
 
 用 `operations.py template 编号` 预填草稿，核对后用 `review 文件` 追加复核。`reviews --stale-only` 筛选证据变化的记录，`history 编号` 查询修订，`backup 新路径` 备份。更新导出可运行 `monitor.py --offline`，联网更新用 `--fast` 或完整采集。详见[命令与复核流程](docs/review/database.md)。
 
-本版共 192 项测试，Linux 全部执行，Windows 执行 186 项并跳过 6 项 Linux 专项。`verify.py` 保留 8 组 PASS，另有 7 阶段隔离演练。面向 main 的协作 PR 需六项检查成功、解决讨论并取得至少一人独立批准。仓库所有者可按授权使用管理员豁免，本轮仍逐项核对 CI。AI 生成的代码须逐项审查。
+新版 Linux 候选包自带 Docker 构建与编排文件。先在宿主机执行 `./oh-intel init`，新目录执行 `./oh-intel initialize` 和 `./oh-intel verify`，已有库跳过初始化。按 [Linux 手册](LINUX.md#docker-dashboard)选择 systemd 或 Docker 看板，运行 `./oh-intel check-dashboard` 核对首页和历史库。v2.2 正式附件仍按后文操作。
+
+Linux 执行全量测试，Windows 跳过 6 项 Linux 专项。`verify.py` 保留 8 组 PASS，另有 7 阶段隔离演练。面向 main 的协作 PR 需六项检查成功、解决讨论并取得至少一人独立批准。仓库所有者可按授权使用管理员豁免，本轮仍逐项核对 CI。AI 生成的代码须逐项审查。
 
 ## 已发布版本
 
