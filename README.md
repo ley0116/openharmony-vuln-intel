@@ -2,68 +2,36 @@
 
 本项目汇总 OpenHarmony 官方安全公告、公开邮件、CVE 状态及上游漏洞记录，结合维护分支的组件版本进行初筛，并支持飞书和 QQ 通知。版本命中后，仍需核对补丁、配置和产品构建情况才能判断实际影响。
 
-## 评审版源码（v2.3 候选）
-
-[系统架构和指标](docs/review/README.md) · [来源与分支核验](docs/review/sources.md) · [数据字典与人工复核](docs/review/database.md) · [现场演示和恢复](docs/review/operations.md) · [候选版验证](verification/v23/README.md) · [贡献指南](CONTRIBUTING.md)
-
-**首次演示**　先按[准备步骤](docs/review/operations.md)在空目录校验并导入 v2.2 附件里的公开数据。使用当前源码运行下列命令。最后一条启动[本机看板](http://127.0.0.1:8765/)，按 Ctrl+C 退出。旧库先备份，跳过初始化。正式包的程序和历史验收数字见后文。
-
-```bash
-python -X utf8 monitor.py --initialize
-python -X utf8 verify.py
-python -X utf8 operations.py status
-python -X utf8 monitor.py --offline
-python -X utf8 verify.py
-python -X utf8 replay.py
-python -X utf8 monitor.py --serve
-```
-
-| 看板入口 | 现场可核对的内容 |
-|---|---|
-| 运行概览 | 在维护分支、最新情报、初筛构成、最近变化和异常 |
-| 维护分支 | 认证截止、默认维护期、发布工作组通知及原文。旧快照的 4 条跟踪分支仅代表该次输入，见[停维通知核对](docs/review/sources.md) |
-| 组件与 SBOM | 按分支查看 CycloneDX 1.6 和声明缺口，点仓库反查情报 |
-| 情报检索 | 分开查看官方披露、上游命中、平台规则和人工复核，按仓库返回组件页。支持已有复核和证据变化筛选 |
-| 数据质量 | 来源入口、刷新策略、覆盖窗口、最近单项成功、失败与延后，以及建库和采集记录 |
-
-**补查进度**　上游编号缺少公开状态时，平台在每轮全量或增量采集中最多补查 12 个。即使其他输入没有变化，到期任务也会继续。数据质量页单独展示最近一次全量同步和编号补查进度。等待下一批、请求限流、失败退避和未查到公开记录分别计数。详见[同步与恢复](docs/review/operations.md)。
-
-`output/` 中的 `source_status.csv`、`ratings.csv`、`inventory.csv`、`unmapped.csv`、`coverage.csv` 和 `sbom/*.cdx.json` 可独立核对。`GET /api/status` 和 `GET /api/history?id=编号` 只读查询本机 13 张表的脱敏摘要。`file://` 仅展示导出版本。
-
-用 `operations.py template 编号` 预填草稿，核对后用 `review 文件` 追加复核。`reviews --stale-only` 筛选证据变化的记录，`history 编号` 查询修订，`backup 新路径` 备份。更新导出可运行 `monitor.py --offline`，联网更新用 `--fast` 或完整采集。详见[命令与复核流程](docs/review/database.md)。
-
-新版 Linux 候选包自带 Docker 构建与编排文件。先在宿主机执行 `./oh-intel init`，新目录执行 `./oh-intel initialize` 和 `./oh-intel verify`，已有库跳过初始化。按 [Linux 手册](LINUX.md#docker-dashboard)选择 systemd 或 Docker 看板，运行 `./oh-intel check-dashboard` 核对首页和历史库。v2.2 正式附件仍按后文操作。
-
-Linux 执行全量测试，Windows 跳过 6 项 Linux 专项。`verify.py` 保留 8 组 PASS，另有 7 阶段隔离演练。面向 main 的协作 PR 需六项检查成功、解决讨论并取得至少一人独立批准。仓库所有者可按授权使用管理员豁免，本轮仍逐项核对 CI。AI 生成的代码须逐项审查。
-
 ## 已发布版本
 
 | 发布版本 | 下载附件 | 使用指南 |
 |---|---|---|
-| [Linux 服务器版 v2.2](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.2) | [oh-intel-linux.tar.gz](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2/oh-intel-linux.tar.gz) · [SHA-256 校验文件](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2/oh-intel-linux.tar.gz.sha256) | [离线验收、看板与 systemd 部署](#linux) |
+| **[Linux 服务器版 v2.3](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.3)** | [oh-intel-linux.tar.gz（10.40 MiB）](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz) · [SHA-256 校验文件](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz.sha256) | [首次安装](#linux) · [systemd](#linux-systemd) · [Docker 看板](#linux-docker) · [升级](#linux-upgrade) |
 | [Windows 可复现版 v2.1](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.1) | [OpenHarmony.zip](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.1/OpenHarmony.zip) | [打开已有看板、更新与持续采集](#windows) |
 
-请下载表中的发布附件。Git 克隆和 GitHub 自动生成的 **Source code** 压缩包不含离线快照。从源码运行 Linux 版时，按 [Linux 手册第 5 节](LINUX.md) 联网建立基线。
+请下载表中的发布附件。Git 克隆和 GitHub 的 **Source code** 压缩包不含离线依赖和公开快照。Linux 新部署请使用 v2.3 正式版。已有 v2.2 实例可查阅[旧版下载与安装步骤](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.2)和[历史验收记录](verification/linux/README.md)。
 
-[系统设计与演进验收](系统设计与演进验收报告.md) · [预警卡片演示](演示/预警卡片.html) · [首轮调研](调研与首轮验证报告.md) · [增量对照](增量核验.md)
+[看板与日常操作](#linux-usage) · [飞书和 QQ](#notifications) · [导出文件](#exports) · [源码与演示](#development) · [贡献指南](CONTRIBUTING.md)
 
 <a name="linux"></a>
 
-## 1　Linux 服务器版 v2.2
+## 1　Linux 服务器版 v2.3
+
+首次体验可在解压目录离线建库并启动看板。长期运行可用 systemd 管理采集器，看板可选 systemd 或 Docker Compose。安装默认不会启动采集或发送群消息。**已有数据库请先看[升级与备份](#linux-upgrade)，跳过首次建库。**
 
 ### 下载与离线验收
 
 需要 Bash、Python 3.11 或更高版本（含 `venv`、`sqlite3` 和 `lzma`）、GNU tar、gzip、coreutils、awk 和 `flock`。Debian 12 可用 `sudo apt-get install python3 python3-venv util-linux tar gzip coreutils mawk tzdata curl` 补齐依赖。
 
-用普通账号在**新目录**中下载两个附件。离线服务器可从其他电脑下载并复制这两个文件，直接从校验步骤开始。
+用普通账号在**新目录**下载两个附件。离线服务器可从其他电脑复制这两个文件，直接从校验步骤开始。
 
 ```bash
-release=https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2
-curl -fLO "$release/oh-intel-linux.tar.gz" &&
-curl -fLO "$release/oh-intel-linux.tar.gz.sha256"
+release=https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3
+curl -fLO --retry 3 --proto '=https' --proto-redir '=https' "$release/oh-intel-linux.tar.gz" &&
+curl -fLO --retry 3 --proto '=https' --proto-redir '=https' "$release/oh-intel-linux.tar.gz.sha256"
 ```
 
-发布包 SHA-256 为 `61863b66d5bca769535e6097db01177fd9bd5eb5ac3c1d917f9fc54cde094c3e`。以下命令依次校验、解压、初始化、测试和复算，任一步失败都会停止后续步骤。
+安装包的 SHA-256 为 `8d20f3b1b280d9b94e2442b7ca6a3ed88d65bb89b3ffba877c72eb9962af8a68`。确认校验文件中的摘要与此一致后执行以下命令。任一步失败都会停止后续步骤。
 
 ```bash
 sha256sum -c oh-intel-linux.tar.gz.sha256 &&
@@ -71,43 +39,64 @@ tar -xzf oh-intel-linux.tar.gz &&
 cd oh-intel &&
 ./oh-intel init &&
 ./oh-intel test &&
-./oh-intel offline &&
-./oh-intel verify
+./oh-intel initialize &&
+./oh-intel verify &&
+./oh-intel status
 ```
 
-发布包自带 Python 依赖和 **2026-12-29** 公开快照。首次初始化会建立独立虚拟环境并导入快照，重复初始化会保留已有数据。离线复算不联网、不发送通知。v2.2 在 Debian 12 x86_64、Python 3.11.2 上通过 161 项测试，`verify` 输出 7 行 `PASS`。快照包含 4 个维护分支、748 条组件声明、17,507 条情报和 211,320 条版本证据。
+- `init` 创建虚拟环境，从随包 wheel 安装依赖。仅当 `cache`、`state` 和 `output` 都不存在时导入 **2026-12-29** 公开快照。
+- `initialize` 从快照首次建立 SQLite 历史库，要求 `state` 所在文件系统支持硬链接。已有库会拒绝重复建库。日后只需重新生成导出时用 `./oh-intel offline`，它不增加修订，也不推进通知检查点。
+- **验收基准**　Linux 正式包通过 200 项单元测试，`verify` 输出 8 组 `PASS`。首次建库按 v2.3 规则重算得到 59 期中文公告、17,507 条情报、748 条组件声明和 211,320 条版本证据。快照中的 4 个维护分支仅反映当时的输入，联网后会重新核对维护通知。
 
-### 访问看板与前台采集
+<a name="linux-usage"></a>
 
-在解压后的 `oh-intel` 目录运行 `./oh-intel serve`。看板只监听服务器的 `127.0.0.1:8765`。远程访问时，在个人电脑另开终端，将 `user@server` 换成实际登录账号和主机地址，保持以下 SSH 连接开启。
+### 启动看板与日常使用
+
+在解压后的 `oh-intel` 目录运行 `./oh-intel serve`，保持终端开启。在服务器另一个终端进入同一目录，执行 `./oh-intel check-dashboard` 检查首页和数据库。看板只监听 `127.0.0.1:8765`，没有登录验证，请勿直接暴露到公网。
+
+远程访问时，在个人电脑执行下列命令，将 `user@server` 换成实际账号和主机地址。保持 SSH 连接，打开[本机看板](http://127.0.0.1:8765/)。
 
 ```bash
 ssh -N -L 127.0.0.1:8765:127.0.0.1:8765 user@server
 ```
 
-在个人电脑打开 [本机看板](http://127.0.0.1:8765/)。看板没有登录验证，请勿将端口直接开放到公网。看板只展示已有结果，需要联网刷新时，在服务器的另一个终端进入同一目录，按需选择命令。
+| 看板入口 | 可以核对的内容 |
+|---|---|
+| 运行概览 | 维护分支数、最新情报、初筛构成、近期变化和采集异常 |
+| 维护分支 | 发布日期、认证截止、维护阶段、停维通知和原文。详见[来源与分支核验](docs/review/sources.md) |
+| 组件与 SBOM | 按分支查看 CycloneDX 1.6 清单和缺失声明，点击仓库反查情报 |
+| 情报检索 | 分开查看官方披露、上游版本命中、平台推断和人工复核，查询修订历史或筛选证据变化的记录 |
+| 数据质量 | 来源、覆盖窗口、最近一次完整同步、上游编号补查进度和失败原因 |
+
+看板只读已有结果。要更新数据，请在另一个终端进入同一目录，按需执行下表命令。采集完成后刷新页面。前台看板和持续采集可分别按 Ctrl+C 停止。
 
 | 命令 | 用途 |
 |---|---|
-| `./oh-intel update` | 完整采集一次，更新 `output/` |
+| `./oh-intel update` | 完整联网采集一次，更新数据库及 `output/` |
 | `./oh-intel fast` | 检查增量，缺少在线检查点时自动完整采集 |
-| `./oh-intel watch` | 持续采集，默认每 15 分钟检查一次，每 6 小时完整刷新，按 Ctrl+C 停止 |
-| `./oh-intel health` | 查看本机采集、数据源异常和投递统计 |
+| `./oh-intel watch` | 启动时完整采集，默认每 15 分钟检查增量，每 6 小时完整刷新 |
+| `./oh-intel status` · `./oh-intel health` | 查看近期入库、轮询、来源异常和投递统计 |
+| `./oh-intel history CVE-2026-160841` | 查询单个编号最近 25 条修订及复核摘要 |
+| `./oh-intel reviews --stale-only` | 查找证据发生变化、需要重新核对的复核记录 |
 
-同一数据目录只允许一个写入任务。退出码 `75` 表示已有任务持锁，请等它完成或停止采集后再执行复算、导入等操作。
+完整采集和增量轮询每轮最多补查 12 个缺少公开状态的上游 CVE。即使其他输入没有变化，到期任务也会继续。`status` 中的 `upstream.queue.pending` 表示当前待查数，七天累计延后次数可能重复计入同一编号。队列清空后仍要核对 `latest_full` 和来源告警。直接用 `file://` 打开导出页面只能查看静态结果。
+
+同一数据目录只允许一个写入任务。退出码 `75` 表示写锁被占用，等当前任务结束或停止采集后再复算、导入或写入复核。只读查询和在线备份可与采集并行。
+
+<a name="linux-systemd"></a>
 
 ### 用 systemd 长期运行
 
-以下步骤仅用于**首次安装**。先按 Ctrl+C 停止前台看板和轮询，在解压目录执行安装。请选择服务账号可执行的系统 Python，例如 Debian 12 的 `/usr/bin/python3`。安装器会创建专用账号和独立的 `/opt/oh-intel` 目录，不会迁入前台运行数据或凭据，因此需在服务目录重新复算和校验。
+以下步骤仅用于**首次安装**。先停止前台看板和轮询，在解压后的 `oh-intel` 目录执行。安装器使用服务账号可访问的系统 Python，例如 `/usr/bin/python3`。它会创建专用账号和独立的 `/opt/oh-intel` 目录，不会复制前台数据库、缓存或凭据，因此需要在服务目录单独建库。
 
 ```bash
 sudo bash deploy/install-linux.sh &&
-sudo -u oh-intel /opt/oh-intel/oh-intel offline &&
+sudo -u oh-intel /opt/oh-intel/oh-intel initialize &&
 sudo -u oh-intel /opt/oh-intel/oh-intel verify &&
 sudo systemctl enable --now oh-intel-dashboard
 ```
 
-此时可通过上面的 SSH 转发查看离线结果。确认服务器能访问公开数据源并检查 `/etc/oh-intel.env` 后，再启用在线采集。
+服务刚进入 `active` 时端口可能还未就绪。执行 `sudo -u oh-intel /opt/oh-intel/oh-intel check-dashboard`，必要时等几秒再试。确认能通过 SSH 转发查看离线结果后，检查服务器能否访问公开数据源，并确认 `/etc/oh-intel.env` 中的通知设置符合预期，再启用采集器。
 
 ```bash
 sudo systemctl enable --now oh-intel
@@ -115,11 +104,42 @@ sudo systemctl status oh-intel oh-intel-dashboard --no-pager
 sudo journalctl -u oh-intel -n 40 --no-pager
 ```
 
-- **检查采集结果**　首次在线采集完成后，用 `sudo -u oh-intel /opt/oh-intel/oh-intel health` 查看统计，核对 `/opt/oh-intel/output/last_poll.json` 的轮询时间及异常。
-- **调整轮询间隔**　用 `sudoedit /etc/oh-intel.env` 设置 `OH_INTERVAL`（分钟，最小 15），再执行 `sudo systemctl restart oh-intel`。如设为 30，手工查看统计时使用 `sudo -u oh-intel /opt/oh-intel/oh-intel health --interval 30`。
-- **停用服务**　执行 `sudo systemctl disable --now oh-intel oh-intel-dashboard` 停止两个服务并取消开机启动，已有数据保留。
+- **查看结果**　首次完整采集结束后，用 `sudo -u oh-intel /opt/oh-intel/oh-intel health` 查看统计，核对 `/opt/oh-intel/output/last_poll.json` 中的轮询时间及异常。此后针对服务数据的操作请始终使用服务账号和安装目录中的命令。
+- **调整间隔**　用 `sudoedit /etc/oh-intel.env` 设置 `OH_INTERVAL`（分钟，最小 15），执行 `sudo systemctl restart oh-intel`。如果设为 30，手工查询统计时使用 `sudo -u oh-intel /opt/oh-intel/oh-intel health --interval 30`。
+- **停用服务**　执行 `sudo systemctl disable --now oh-intel oh-intel-dashboard` 停止两个服务并取消开机启动，已有数据保留。若使用 Docker 看板，另按下节停止容器。
 
-已有部署请先备份，按 [Linux 安装与运行手册](LINUX.md) 处理迁移、故障重试和自定义配置。[v2.2 正式版验收记录](verification/linux/README.md) 提供发布包校验结果、Debian 12 测试日志和看板截图。校验下载文件时请使用页首的 SHA-256 文件。
+<a name="linux-docker"></a>
+
+### 可选的 Docker 只读看板
+
+以下示例保留 systemd 采集器，改用 Docker 展示同一份数据。需要原生 Linux、Docker Engine、BuildKit、支持 `up --wait` 的 Compose 和 `python:3.13-slim` 基础镜像。镜像构建使用随包依赖，基础镜像需提前准备或允许联网拉取。前台、systemd 和 Docker 看板都使用 `127.0.0.1:8765`，请只启动一种。
+
+```bash
+cd /opt/oh-intel &&
+sudo systemctl disable --now oh-intel-dashboard &&
+sudo env OH_DASHBOARD_UID="$(id -u oh-intel)" OH_DASHBOARD_GID="$(id -g oh-intel)" \
+  docker compose --profile dashboard up -d --build --wait --wait-timeout 120 dashboard &&
+sudo -u oh-intel ./oh-intel check-dashboard
+```
+
+容器以数据所属的非 root 账号只读挂载 `output` 和 `state`，并遮蔽 `state/inbox`。无需将 `oh-intel` 加入 docker 组或放宽数据目录权限。不要同时启动 Compose 的 `collector`。
+
+如需切回 systemd 看板，在 `/opt/oh-intel` 中执行 `sudo docker compose --profile dashboard stop dashboard`，再执行 `sudo systemctl enable --now oh-intel-dashboard`。直接在普通账号解压目录运行 Docker 看板的步骤见**随包** `LINUX.md` 的“可选 Docker 看板”一节。
+
+<a name="linux-upgrade"></a>
+
+### 已有部署的升级与备份
+
+1. 停止采集器和其他写入。备份原安装目录、`cache`、`state`、`output`、`inbox` 及独立配置，保留 SQLite 主库和配套日志。v2.3 可另用 `./oh-intel backup /path/to/backup.db` 在线备份数据库，目标须为可写私有目录中的新文件，不要放在 `output` 下。
+2. 在独立目录解压新包，将备份的数据目录复制到该副本，核对属主和权限，再运行 `./oh-intel init` 安装依赖。不要向原目录解压或用首次安装器覆盖 `/opt/oh-intel`。
+3. **已有 `state/monitor.sqlite3` 时跳过 `initialize`。** 在副本中运行 `./oh-intel status` 核对旧库，再用 `./oh-intel offline` 重新生成导出。如果此前仅离线复算、确认从未建库且公开缓存完整，可先运行 `./oh-intel initialize` 建库。两种情况都要执行 `./oh-intel verify`。
+4. 确认网络可用后，在副本中执行 `./oh-intel update` 完整采集。旧库首次成功归档时补建历史表，旧版本没有记录的修订无法补回。确认看板、历史查询和更新正常后再切换，避免新旧采集器同时写入。回退时停止新服务并恢复整套备份。
+
+### 正式版实测
+
+[发布说明](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.3)记录了 Debian 12.15 上的部署结果。重启后 systemd 采集器和 Docker 看板自动恢复。约 95 分钟内完成 8 轮自动采集，87 个上游编号全部补查，随后一次无变化增量没有新增修订或投递。
+
+本次实测的 8 轮状态均为 `degraded`。最近完整采集仍提示“本月尚未检索到安全公告”。数据库先写入、页面稍后刷新，末轮约 13 秒后两者对齐。看板就绪只说明页面和库可读。真实群送达与七天连续运行尚未验证。
 
 <a name="windows"></a>
 
@@ -177,6 +197,8 @@ python -X utf8 verify.py
 
 轮询最短间隔为 15 分钟。只需启动一个采集窗口。命令行退出后就停止，没有安装后台服务、系统计划任务或开机自启。打开的看板需要在采集完成后刷新。上游发布和缓存都有延迟，轮询间隔不代表漏洞披露到收到通知的总时长。
 
+<a name="notifications"></a>
+
 ## 3　飞书和 QQ
 
 在线采集默认只在本地生成消息预览 `output/preview.txt` 和本轮变化 `output/changes.txt`。只有显式提供 `--send` 和相应环境变量后才会启用外发。首次启用每个渠道只建立该渠道的基线，防止把多年历史消息集中发进群里。后续运行才向已选渠道推送新增或变化的记录。
@@ -213,6 +235,8 @@ python -X utf8 monitor.py --watch 15 --send qq
 
 飞书使用 2.0 交互卡片，QQ 经 OneBot v11 发送转义纯文本。QQ 剩余即时项超过 3 条时每 10 条合并一条。每轮每渠道默认最多 30 批即时消息，另留一批每日摘要。失败不确认为成功，超过配额的即时项留到后续轮次。平台已收但响应中断时可能重发。先看[离线模拟页](演示/预警卡片.html)和[模拟载荷](verification/demo.json)，两者不会向外发送。
 
+<a name="exports"></a>
+
 ## 4　如何查证每条情报
 
 Windows 和 Linux 前台运行时，请打开项目目录下的 `output/`。systemd 部署请查看 `/opt/oh-intel/output/`。下表列出本地输出文件，部分文件在首次在线采集后才会生成。
@@ -231,13 +255,15 @@ Windows 和 Linux 前台运行时，请打开项目目录下的 `output/`。syst
 | `community.csv` · `external.csv` | 查看社区动态和外部依据中的公开编号、状态、PR 目标、标题与来源链接 |
 | `last_poll.json` · `delivery.csv` | 最后一次在线检查及最近 5,000 条平台响应明细。空表表示没有投递明细 |
 
+Linux v2.3 还可查看 `source_status.csv` 中的来源状态和 `ratings.csv` 中的不同评级。看板服务提供 `GET /api/status` 和 `GET /api/history?id=编号` 两个本机只读接口。用 `./oh-intel template 编号` 预填复核草稿，核对后用 `./oh-intel review 文件` 追加复核，详见[命令与复核流程](docs/review/database.md)。
+
 CSV 使用带 BOM 的 UTF-8。`output/sbom` 下每条维护分支有一份 CycloneDX 1.6 JSON，覆盖本轮从源代码仓库提取的声明。实际设备、预编译组件、静态链接库或厂商定制内容需要产品侧物料清单确认。
 
 ## 5　数据刷新与排查
 
 - `cache` 放公开资料和索引。`state/monitor.sqlite3` 使用 WAL 模式，存储情报、规则、资产快照、来源运行日志、摘要队列和渠道检查点。`state/history` 保存有变化的本地轮次。发布包不包含本机状态。备份 SQLite 时要包含未合并的 WAL，推荐停止采集后使用 SQLite 备份接口。
 - 每轮重新检查官方索引和最近三期公告。CVE List 按已发布的小时增量更新，跨日先补上前一日最终增量。OSV 批量查询只提交公开组件的包名、标签、版本或提交标识。NVD 采用 FKIE 年度镜像，公开源和缓存时效详见调研报告第七节。
-- 在线单轮退出码 0 表示本轮没有主流程警告。可选来源仍可能失效，核对 `optional_unavailable`、`sources`、`warnings` 和 `last_poll.json`。`deferred` 是冷却期延后请求，`failed` 是实际失败。公告解析异常或分支清单为空时停止本次生成。主来源降级时暂缓已提醒条目的普通变化，保留新增和明确拒绝。
+- 在线单轮退出码 0 表示本轮没有主流程警告。可选来源仍可能失效，核对 `optional_unavailable`、`sources`、`warnings` 和 `last_poll.json`。`deferred` 统计暂缓的请求，包括等待下一批和处于冷却期的请求，`failed` 统计实际失败。公告解析异常或分支清单为空时停止本次生成。主来源降级时暂缓已提醒条目的普通变化，保留新增和明确拒绝。
 - GitCode 社区动态按仓库分别读取 Issue 和 PR。首次采集从各自最近 90 条中筛选，升级旧检查点时补读近期页面。后续按更新时间增量读取，每轮每类最多 3 页，未读完时保留原时间边界，下一次轮到该仓库时续读。该表不保证覆盖全部历史。
 - GitCode 走进程内直连。可通过环境变量 `OH_GITCODE_TOKEN` 和 `GITHUB_TOKEN` 为相应 API 提供最小只读权限。令牌只发给对应 HTTPS API 主机。本项目不需要私有仓库访问权。`public_references.json` 保存显式列入核对的公开参考链接，日常轮询也读取独立的公开编号和社区安全标记。
 - 如果已经有**对应的公开源码检出**，在停止采集后运行 `python -X utf8 local_inventory.py OpenHarmony-6.1-LTS "D:\src\oh61"`，再运行 `python -X utf8 monitor.py --offline`。参数目录应包含 manifest 的各项目相对路径。该命令遍历所有深度的 `README.OpenSource`，略过链接与版本控制目录。导入结果保存在 `state/manifests`，重新导入会替换该分支记录。需自行核实本地分支和检出时间。额外声明不会自动把父仓库的规则套给子组件，也不会自动提交 OSV。
@@ -254,13 +280,40 @@ Windows v2.1 压缩包包含离线复算所需的缓存 JSON 和两期核验资�
 |---|---|
 | Windows | PowerShell 中先用 `.\deploy\注册采集任务.ps1 -WhatIf` 查看计划，再执行 `.\deploy\注册采集任务.ps1` 注册当前用户下次登录任务。使用 `-Remove` 停止并移除。可选 `-Send feishu,qq` 要求登录任务的环境中有对应凭据，终端临时变量不会自动继承至下次登录 |
 | Linux | 按 [Linux 服务器版部署步骤](#linux) 安装独立的采集和看板服务。看板只绑定回环地址，服务默认不外发 |
-| Docker Compose | `docker compose up -d --build collector` 启动本地采集，挂载宿主机数据目录。用 `docker compose down` 停止。未设定任何外发参数。可按部署策略固定已审查的镜像摘要 |
+| Docker 看板 | [只读看板](#linux-docker)使用 `dashboard` 配置，可与 systemd 采集器共用数据 |
+| Docker 采集器 | 若已有采集器，请先停止它。`docker compose up -d --build collector` 启动本地采集，挂载宿主机数据目录。用 `docker compose down` 停止。未设定任何外发参数。可按部署策略固定已审查的镜像摘要 |
 | watchvuln | 将至少 24 位安全随机字母数字串放入 `OH_INGEST_KEY`，再运行 `docker compose --profile bridge up -d --build collector bridge watchvuln`。桥接端只连接内部网络。AVD 只走此类输入，不直接访问校验页。旁路自身数据源的可用性需单独核查 |
 | NapCatQQ | 已有 OneBot 网关时直接按第 3 节接入。旧 NapCat Docker 仓库在本轮核验时返回 404，模板使用本机镜像且禁止自动拉取。可将 `OH_NAPCAT_IMAGE` 设为已核验的兼容镜像名，核对卷路径后运行 `docker compose --profile qq up -d napcat`。仅映射宿主机回环 6099 和 3000。经授权登录后设置管理密码，启用带访问令牌的 OneBot HTTP，再由宿主机上的 Python 采集器连接 |
 
 已有 [watchvuln](https://github.com/zema1/watchvuln) 时，也可用 `python -X utf8 advisory_feeds.py` 启动本机回环接收端。向 `http://127.0.0.1:8787/watch/<OH_INGEST_KEY>` 提交[上游消息格式](https://github.com/zema1/watchvuln/blob/main/examples/webhook/README.md)，或将对应 JSON 单条或数组放在 `inbox`。只保存通知所需字段，密钥不可写入链接截图或发布包。`--container` 仅供隔离网络下的桥接容器使用。另见 [NapCatQQ 项目主页](https://github.com/NapNeko/NapCatQQ)。
 
 ## 7　验收与代码入口
+
+<a name="development"></a>
+
+### 从源码运行和演示
+
+源码不附带历史数据。Linux 首次联网运行可在全新检出目录依次执行 `bash oh-intel init`、`bash oh-intel bootstrap`、`bash oh-intel update` 和 `bash oh-intel verify`。
+
+需要复现固定快照时，另用全新检出目录，按[源码演示步骤](docs/review/operations.md)准备虚拟环境、安装依赖并解压公开数据，执行到快照解压为止。随后在已激活的环境中运行下列命令。已有库无需导入快照，并跳过第一行。
+
+```bash
+python -X utf8 monitor.py --initialize
+python -X utf8 verify.py
+python -X utf8 operations.py status
+python -X utf8 monitor.py --offline
+python -X utf8 verify.py
+python -X utf8 replay.py
+python -X utf8 monitor.py --serve
+```
+
+[系统架构和指标](docs/review/README.md) · [来源与分支核验](docs/review/sources.md) · [数据字典与人工复核](docs/review/database.md) · [现场演示和恢复](docs/review/operations.md) · [发布前测试记录](verification/v23/README.md) · [贡献指南](CONTRIBUTING.md)
+
+[系统设计与演进验收](系统设计与演进验收报告.md) · [预警卡片演示](演示/预警卡片.html) · [首轮调研](调研与首轮验证报告.md) · [增量对照](增量核验.md)
+
+v2.3 源码的跨平台测试中，Linux 执行完整套件，Windows 仅跳过 6 项 Linux 专项。面向 main 的协作 PR 需六项检查成功、解决讨论并取得至少一人独立批准。仓库所有者可按授权使用管理员豁免。AI 生成的代码须逐项审查。
+
+### 测试与代码入口
 
 以下 PowerShell 命令适用于项目源码或包含审计和回放脚本的 Windows 完整包。Linux 发布包的测试与数据校验见[第 1 节](#linux)。
 
@@ -277,7 +330,7 @@ python -X utf8 replay.py
 
 `monitor.py` 负责主流程，`scheduler.py` 负责轮询、输入变化与单写锁。`collect.py`、`assets.py`、`chromium_inventory.py` 处理资产。`feeds.py`、`cvelist.py`、`supplement.py`、`bulletins.py`、`gitcode_watch.py`、`advisory_feeds.py` 负责采集。`versions.py` 和 `screen.py` 负责初筛。`storage.py`、`routing.py` 与 `notify.py` 负责记账和通知。`sbom.py` 输出清单，`dashboard.html` 是模板，生成的看板入口为 `output/index.html`。
 
-课堂演示优先运行 `demo.py` 查看新版路由。`replay.py` 另行保留首轮与次日差异的四轮历史回放。两者都不访问群机器人。编辑 Markdown 后，可选执行 `python -m pip install Markdown` 和 `python -X utf8 docs/build.py` 重建四份阅读页面。
+课堂演示可运行 `demo.py` 查看路由。Windows v2.1 的 `replay.py` 保留首轮与次日差异的四轮历史回放。v2.3 使用临时数据库和模拟发送器进行七阶段演练，Linux 正式包可在解压目录执行 `.venv/bin/python -X utf8 replay.py`。这些演练均不访问群机器人。编辑 Markdown 后，可选执行 `python -m pip install Markdown` 和 `python -X utf8 docs/build.py` 重建四份阅读页面。
 
 GitHub v2.1 附件 `OpenHarmony.zip` 的 SHA-256 为 `11eb1ba24633e1716cee140b8183febce5bc0c2d366990317d54e26684e807f5`。在下载目录运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\OpenHarmony.zip` 对照。仓库中的 `OpenHarmony漏洞情报_可复现版.zip.sha256` 列出了另一个文件名和摘要，仅适用于其对应的压缩包。
 
