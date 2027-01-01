@@ -40,8 +40,12 @@ def summarize(db, now, interval=15):
         },
         "failed_source_calls_7d": {},
         "deferred_source_calls_7d": {},
+        "upstream": storage.latest_upstream(db, now),
         "receipts_72h": {},
-        "note": "时间窗含两端。轮次间距只能检查缺报，零崩溃需要另查宿主日志。无批次时送达率和时延留空。",
+        "note": (
+            "时间窗含两端。七天延后次数可重复计入同一编号，最近待补查数见 upstream.queue.pending。"
+            "轮次间距只能检查缺报，零崩溃需要另查宿主日志。无批次时送达率和时延留空。"
+        ),
     }
     for source, details in db.execute(
         "SELECT source,details FROM source_runs WHERE source!='overall' AND status='degraded' AND started_at BETWEEN ? AND ?",

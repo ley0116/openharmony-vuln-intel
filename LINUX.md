@@ -131,6 +131,8 @@ sudo -u oh-intel /opt/oh-intel/oh-intel health
 
 首次在线轮次完成前，last_poll.json 或本机数据库可能尚未生成。服务处于 active 只表示进程在运行。检查 summary.json 的 as_of、offline、warnings、sources、optional_unavailable 和 last_poll.json 中的 time、failed、warnings，判断数据实际刷新情况。来源失败或限流时可能保留缓存，年度索引无法恢复时保留上次有效结果，需结合日志判断时效。
 
+**v2.3 候选版补查**　`./oh-intel status` 的 `latest_full` 保留最近全量轮次，`upstream.queue.pending` 为最近一次上游编号补查后仍待处理的数量。旧库尚无此记录时返回 null。即使其他输入未变，增量轮询也会继续到期的补查。每轮最多查 12 个，失败后等待 12 小时，未查到公开记录单列。无需重启服务追赶进度。七天 health 的延后次数可能重复计入同一编号。
+
 ## 3　按需接入通知
 
 默认只生成本地预览和变化记录。使用有授权的测试群，按需在 `/etc/oh-intel.env` 配置以下变量。保持文件由 root 持有且权限为 0600，避免在命令行、截图、仓库和共享压缩包中泄露凭据。systemd 读取该文件，手工启动命令不会读取它。

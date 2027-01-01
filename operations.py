@@ -37,11 +37,18 @@ def snapshot(db):
         )
     }
     runs = []
+    latest_full = upstream = None
     if "source_runs" in tables:
+        upstream = storage.latest_upstream(db)
+        # The last full sync can fall outside the latest 12 short polls.
         for start, finish, mode, status, details, partial in db.execute("""
             SELECT a.started_at,a.finished_at,a.mode,a.status,a.details,
             EXISTS(SELECT 1 FROM source_runs b WHERE b.started_at=a.started_at AND b.status='degraded')
-            FROM source_runs a WHERE a.source='overall' ORDER BY a.seq DESC LIMIT 12"""):
+            FROM source_runs a WHERE a.seq IN (
+                SELECT seq FROM source_runs WHERE source='overall' ORDER BY seq DESC LIMIT 12
+            ) OR a.seq = (
+                SELECT MAX(seq) FROM source_runs WHERE source='overall' AND mode='full'
+            ) ORDER BY a.seq DESC"""):
             runs.append(
                 {
                     "time": datetime.fromtimestamp(finish, UTC).isoformat(timespec="seconds"),
@@ -51,13 +58,15 @@ def snapshot(db):
                     "warnings": len(json.loads(details).get("warnings", [])),
                 }
             )
+        latest_full = next((item for item in runs if item["mode"] == "full"), None)
     builds = []
     if "builds" in tables:
         for seq, when, mode, total, delta in db.execute(
             "SELECT seq,finished,mode,total,delta FROM builds ORDER BY seq DESC LIMIT 12"
         ):
             builds.append(dict(seq=seq, time=when, mode=mode, total=total, **json.loads(delta)))
-    return {"counts": counts, "runs": runs, "builds": builds}
+    return {"counts": counts, "runs": runs[:12], "builds": builds, "latest_full": latest_full,
+            "upstream": upstream}
 
 
 def timeline(db, key):

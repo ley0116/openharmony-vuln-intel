@@ -37,6 +37,17 @@ SQLite 位于 `state/monitor.sqlite3`。由 [storage.py](../../storage.py) 管�
 
 `summary.json` 的 `source_catalog` 与 `source_status.csv` 按来源标识一一对应。`ratings.csv` 保留所选和备选评级，缺失的 CVSS 版本和分值为空。历史 revisions 采用首次采集时的字段，不从后来的样本反推历史。`source_runs` 保存原有辅助来源结果和 overall，当前主源计数可在 builds.source_state 中核对。
 
+上游编号补查沿用 `source_runs` 中 `source='CVE-upstream'` 的 `details.queue`，与同批 `summary.json` 中 `sources.CVE-upstream.queue` 一致。未改表结构。旧记录和离线快照没有对应计数时不补零。看板接口只返回聚合计数和采集时间、模式。
+
+| 字段 | 计数口径 |
+|---|---|
+| total | 本次补查范围内的上游编号，等于 confirmed + absent + pending |
+| confirmed / absent | 有效期内已核实状态 / 服务未返回公开记录。均含仍有效的缓存 |
+| pending | 仍需补查的编号，等于 budget_wait + backoff + limited + failed。旧缓存回退仍计入待查 |
+| budget_wait / backoff | 等待下一批 / 先前失败尚未到重试时间 |
+| limited / failed | 因来源限流未发起 / 本轮已尝试但失败 |
+| next_due | 最早可再次处理的 Unix 秒数，0 表示无积压。由调度器读取，实际处理时间由轮询决定 |
+
 在已建库的实例中，先用 `template` 查询一组实际证据。默认优先选择版本命中的分支仓库组合，其次查看公告分支与清单中同名仓库。可用 `--branch` 和 `--repo` 限定，未匹配时拒绝输出。省略 `-o` 时打印到终端，指定文件时拒绝覆盖。以下示例在公开快照中得到声明版本 4.3.5。请在有权限的私有目录保存草稿，核对版本、来源和作者后再录入。
 
 ```bash

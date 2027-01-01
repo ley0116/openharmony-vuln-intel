@@ -97,6 +97,18 @@ def audit():
         assert all(sum(a["selected"] for a in r["ratings"]) <= 1 for r in recs)
         assert all(sum(x["selected"] for x in r["ratings"]) == 1 for r in recs if r["level"] != "未评级")
         catalog = s["source_catalog"]
+        upstream = s["sources"].get("CVE-upstream", {})
+        queue = upstream.get("queue")
+        if queue is not None:
+            assert not s["offline"]
+            assert all(type(queue[k]) is int and queue[k] >= 0 for k in (
+                "total", "confirmed", "absent", "pending", "budget_wait", "backoff", "limited", "failed"))
+            assert upstream["requests"] <= 12
+            assert upstream["deferred"] == queue["budget_wait"] + queue["backoff"] + queue["limited"]
+            assert queue["failed"] == upstream["failed"]
+            assert queue["pending"] == upstream["deferred"] + upstream["failed"]
+            assert queue["total"] == queue["confirmed"] + queue["absent"] + queue["pending"]
+            assert bool(queue["pending"]) == bool(queue["next_due"])
         required = {"notices", "inventory", "policy", "roadmap", "cvelist", "cve_services",
                     "nvd", "osv", "osv_detail", "curl", "Release-SIG"}
         assert required.union(s["sources"]) <= {r["key"] for r in catalog}

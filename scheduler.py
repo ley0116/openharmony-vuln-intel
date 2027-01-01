@@ -147,6 +147,16 @@ def previous_poll():
     return prev
 
 
+def upstream_due(summary):
+    """A previous export may predate the per-reason queue counters."""
+    counter = summary.get("sources", {}).get("CVE-upstream", {})
+    queue = counter.get("queue")
+    if not isinstance(queue, dict):
+        return bool(counter.get("deferred") or counter.get("failed"))
+    due = queue.get("next_due")
+    return bool(queue.get("pending") and type(due) in (float, int) and due <= time.time())
+
+
 def fast(channels, report):
     start = time.time()
     prev = previous_poll()
@@ -173,8 +183,9 @@ def fast(channels, report):
         tag = e.result().get("tag_name", "") if e else ""
     sig = signature(pages, english, mail, community, events, tag)
     summary = load(OUT / "summary.json", {})
-    if prev["signature"] != sig or summary.get("offline"):
-        print("快流发现输入变动，复用慢流缓存重算", flush=True)
+    changed = prev["signature"] != sig or summary.get("offline")
+    if changed or upstream_due(summary):
+        print("快流发现输入变动" if changed else "上游编号补查到期", "复用慢流缓存重算", flush=True)
         return report(False, channels, True, (pages, english, mail, months, community, events, start))
     if missing_index:
         issues.append("未安装 CVE List 基线，可运行 python cvelist.py --bootstrap")

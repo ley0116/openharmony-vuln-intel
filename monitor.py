@@ -232,7 +232,9 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     checks = list(evidence(inv, public, packages, upstream, cves))
     print("Evidence", len(checks), flush=True)
     result = merge(rows, checks, public, state, letters, cves, community, extra)
-    upstream_states(result, cached)
+    # Small bounded ID lookups may advance on fast polls even when the
+    # expensive version feeds are read exclusively from cache.
+    upstream_states(result, offline)
     insight.ratings(result, rows, cves, public, packages, extra, upstream)
     stages = {x["branch"]: x["stage"] for x in phases}
     index = {t["id"]: t for t in result}
