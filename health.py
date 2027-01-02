@@ -13,16 +13,9 @@ import storage
 
 def summarize(db, now, interval=15):
     start = now - 7 * 86400
-    rows = db.execute(
-        # Older overall rows only reflect warnings. Include individual source failures
-        # and deferrals, counting each run once even when multiple sources failed.
-        """SELECT started_at, finished_at, MAX(status != 'ok')
-           FROM source_runs WHERE started_at BETWEEN ? AND ?
-           GROUP BY started_at, finished_at, mode
-           HAVING MAX(source = 'overall') ORDER BY started_at""",
-        (start, now),
-    ).fetchall()
-    times = [r[0] for r in rows]
+    rows = list(storage.polls(db, since=start, until=now, limit=-1))
+    times = sorted(r["start"] for r in rows)
+    clean = [r["end"] for r in rows if r["state"] == "ok"]
     points = [start, *times, now]
     gaps = [round(b - a, 2) for a, b in pairwise(points)]
     count_bad = sum(t > interval * 60 * 1.5 for t in gaps)
@@ -30,9 +23,13 @@ def summarize(db, now, interval=15):
         "as_of_utc": storage.iso(now),
         "collection_7d": {
             "observed_runs": len(rows),
-            "degraded_runs": sum(x[2] for x in rows),
+            "degraded_runs": sum(x["state"] != "ok" for x in rows),
+            "clean_runs": len(clean),
+            "warning_runs": sum(x["state"] == "degraded" for x in rows),
+            "failed_runs": sum(x["state"] == "failed" for x in rows),
+            "last_clean_utc": storage.iso(max(clean)) if clean else None,
             "first_observed_utc": storage.iso(times[0]) if times else None,
-            "last_completed_utc": storage.iso(max(r[1] for r in rows)) if rows else None,
+            "last_completed_utc": storage.iso(max(r["end"] for r in rows)) if rows else None,
             "expected_interval_min": interval,
             "max_gap_including_window_edges_sec": max(gaps),
             "gaps_over_1.5_intervals": count_bad,
@@ -47,15 +44,13 @@ def summarize(db, now, interval=15):
             "轮次间距只能检查缺报，零崩溃需要另查宿主日志。无批次时送达率和时延留空。"
         ),
     }
-    for source, details in db.execute(
-        "SELECT source,details FROM source_runs WHERE source!='overall' AND status='degraded' AND started_at BETWEEN ? AND ?",
-        (start, now),
-    ):
-        for mode in ("failed", "deferred"):
-            counts = snapshot[mode + "_source_calls_7d"]
-            n = json.loads(details).get(mode, 0)
-            if n:
-                counts[source] = counts.get(source, 0) + n
+    for run in rows:
+        for source, details in run["sources"].items():
+            for mode in ("failed", "deferred"):
+                counts = snapshot[mode + "_source_calls_7d"]
+                n = details.get(mode)
+                if type(n) is int and n > 0:
+                    counts[source] = counts.get(source, 0) + n
     for ch in ("feishu", "qq"):
         rows = db.execute(
             """SELECT batch,kind,outcome,delta_sys FROM delivery_logs

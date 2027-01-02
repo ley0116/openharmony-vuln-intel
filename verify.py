@@ -124,7 +124,12 @@ def audit():
         exported = list(rows("source_status"))
         assert len(catalog) == len(exported) == len({r["key"] for r in catalog})
         for r, csv_row in zip(catalog, exported):
-            assert r["status"] in {"正常", "仅缓存", "未启用", "有延后或异常"}
+            assert r["status"] in {"正常", "仅缓存", "无数据", "未观测", "有延后或异常"}
+            counters = s["sources"].get(r["key"], {})
+            assert "errors" not in counters
+            for field in ("success", "cached", "deferred", "failed", "absent"):
+                assert type(r[field]) is int and r[field] >= 0 and r[field] == counters.get(field, 0)
+            assert r["last_success"] == counters.get("last_success", "")
             assert list(csv_row.values()) == [str(r[k]) for k in (
                 "key", "label", "url", "method", "cadence", "window", "last_success",
                 "success", "cached", "failed", "deferred", "absent", "status")]

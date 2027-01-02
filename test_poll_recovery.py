@@ -9,6 +9,7 @@ from unittest.mock import Mock, patch
 
 import collect
 import dashboard
+import health
 import monitor
 import scheduler
 import storage
@@ -426,3 +427,87 @@ class PollRecovery(unittest.TestCase):
         monitor.report(True, [])
         self.assertEqual(self.state(), "offline")
         self.assertIsNone(scheduler.previous_poll())
+
+    def test_core_sources_persist_across_idle_fast_poll_without_new_build(self):
+        pages = self.simulated_sources()
+        self.enterContext(patch.object(collect, "observations", {}))
+
+        def full(*args):
+            collect.observe("policy", "cached", 100)
+            collect.observe("notices", "success", 200)
+            return pages
+
+        def fast(*args):
+            collect.observe("notices", "failed", 200)
+            scheduler.sources.track("GHSA", "failed", "https://example.org/private-query")
+            return pages
+
+        monitor.notices.side_effect = full
+        collect.notices.side_effect = fast
+        first = monitor.report(False, [])
+        self.assertEqual(first["sources"]["notices"]["success"], 1)
+        second = scheduler.fast([], monitor.report)
+        self.assertFalse(second["changed"])
+        self.assertEqual(second["sources"]["notices"]["failed"], 1)
+        self.assertNotIn("private-query", self.last.read_text(encoding="utf8"))
+        with closing(monitor.operations.read_only(self.db)) as db:
+            history = monitor.operations.source_history(db)["runs"]
+            self.assertEqual(len(history), 2)
+            recent, earlier = history
+            self.assertEqual(recent["seq"], second["run"])
+            self.assertEqual(recent["state"], "degraded")
+            self.assertEqual(recent["sources"]["notices"]["failed"], 1)
+            self.assertNotIn("policy", recent["sources"])
+            self.assertEqual(earlier["sources"]["policy"]["cached"], 1)
+            self.assertEqual(earlier["sources"]["notices"]["last_success"], "1970-01-01T00:03:20+00:00")
+            self.assertEqual(monitor.operations.snapshot(db)["counts"]["builds"], 1)
+            self.assertEqual(health.summarize(db, scheduler.time.time())["failed_source_calls_7d"],
+                             {"GHSA": 1, "notices": 1})
+
+    def test_failed_run_keeps_observations_and_does_not_copy_previous_poll(self):
+        self.enterContext(patch.object(collect, "observations", {"old": {"success": 1}}))
+
+        def fail(*args):
+            collect.observe("notices", "failed")
+            raise RuntimeError("private-exception")
+
+        with self.assertRaises(RuntimeError):
+            scheduler.loop(self.args, fail)
+        with closing(monitor.operations.read_only(self.db)) as db:
+            result = monitor.operations.source_history(db)
+            self.assertNotIn("private-exception", str(result))
+            self.assertEqual(result["runs"][0]["state"], "failed")
+            self.assertEqual(result["runs"][0]["sources"]["notices"]["failed"], 1)
+            self.assertEqual(monitor.operations.snapshot(db)["latest_full"]["state"], "failed")
+            self.assertIsNone(db.execute("SELECT 1 FROM source_runs WHERE source='old'").fetchone())
+            summary = health.summarize(db, scheduler.time.time())["collection_7d"]
+            self.assertEqual((summary["clean_runs"], summary["warning_runs"], summary["failed_runs"]), (0, 0, 1))
+            self.assertIsNone(summary["last_clean_utc"])
+
+    def test_source_history_bounds_redaction_and_legacy_values(self):
+        with closing(storage.connect()) as db:
+            self.assertEqual(monitor.operations.source_history(db)["runs"], [])
+            storage.log_run(db, 10, 11, "full", {"notices": {"failed": 1, "errors": ["PRIVATE"]},
+                                                "PRIVATE": {"cached": 2}}, ["PRIVATE"])
+            storage.log_run(db, 10, 11, "fast", {"GHSA": {"success": True, "cached": -1,
+                                                        "last_success": "PRIVATE"}}, [])
+            result = monitor.operations.source_history(db)
+            self.assertNotIn("PRIVATE", str(result))
+            fast, full = result["runs"]
+            self.assertEqual([fast["state"], full["state"]], ["ok", "degraded"])
+            self.assertNotIn("notices", fast["sources"])
+            self.assertIsNone(fast["sources"]["GHSA"]["success"])
+            self.assertIsNone(fast["sources"]["GHSA"]["cached"])
+            self.assertIsNone(full["sources"]["notices"]["success"])
+            self.assertEqual(monitor.operations.snapshot(db)["runs"][0]["state"], "ok")
+            summary = health.summarize(db, 12)["collection_7d"]
+            self.assertEqual((summary["observed_runs"], summary["clean_runs"], summary["warning_runs"]), (2, 1, 1))
+            self.assertEqual(summary["last_clean_utc"], storage.iso(11))
+            one = monitor.operations.source_history(db, "notices", 1)["runs"]
+            self.assertEqual(len(one), 1)
+            self.assertEqual(one[0]["sources"], {})
+            for limit in (0, 101, True):
+                with self.assertRaises(ValueError):
+                    monitor.operations.source_history(db, limit=limit)
+            with self.assertRaises(ValueError):
+                monitor.operations.source_history(db, "UNKNOWN")

@@ -14,6 +14,22 @@ stats = {}
 cooldown = {}
 last_request = {}
 guard = threading.Lock()
+COUNTS = ("success", "cached", "failed", "deferred", "absent")
+
+
+def telemetry():
+    """Freeze only this poll's counters. Never include raw request errors in public files."""
+    from collect import observations
+
+    result = {}
+    for name, item in {**stats, **observations}.items():
+        row = {field: item.get(field, 0) for field in COUNTS}
+        for field in ("requests", "last_success", "queue"):
+            if field in item:
+                row[field] = item[field]
+        if any(row.values()):
+            result[name] = row
+    return result
 
 
 def counters(name):

@@ -166,7 +166,7 @@ def query(path, read):
 
 
 class Reader(SimpleHTTPRequestHandler):
-    """Two read-only views. No database, raw error or review attachments are served."""
+    """Read-only views. No database, raw error or review attachments are served."""
 
     def end_headers(self):
         # HTTP dates have second resolution. Two exports can finish in the same second.
@@ -176,7 +176,7 @@ class Reader(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
-        if url.path not in ("/api/status", "/api/history"):
+        if url.path not in ("/api/status", "/api/history", "/api/sources"):
             del self.headers["If-Modified-Since"]
             return super().do_GET()
         import operations
@@ -186,7 +186,9 @@ class Reader(SimpleHTTPRequestHandler):
         if storage.DB.is_file():
             try:
                 read = operations.snapshot
-                if url.path == "/api/history":
+                if url.path == "/api/sources":
+                    read = operations.source_history
+                elif url.path == "/api/history":
                     key = parse_qs(url.query).get("id", [""])[0]
                     if not key or len(key) > 200:
                         self.send_error(400)

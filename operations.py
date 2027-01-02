@@ -10,11 +10,50 @@ from pathlib import Path
 
 import ledger
 import scheduler
+import sources
 import storage
 
 
 def read_only(path):
     return sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True, timeout=3)
+
+
+def run_summary(row):
+    return dict(
+        seq=row["seq"],
+        time=datetime.fromtimestamp(row["end"], UTC).isoformat(timespec="seconds"),
+        mode=row["mode"] if row["mode"] in {"fast", "full"} else "unknown",
+        state=row["state"], seconds=round(row["end"] - row["start"], 2),
+        warnings=row["warnings"],
+    )
+
+
+def source_history(db, key=None, limit=12):
+    """Only export counters and verified timestamps for registered sources."""
+    from insight import SOURCES
+
+    if key is not None and key not in SOURCES:
+        raise ValueError("未知来源，请使用来源同步表的标识")
+    if type(limit) is not int or not 1 <= limit <= 100:
+        raise ValueError("轮数范围为 1 至 100")
+    runs = []
+    for row in storage.polls(db, limit=limit):
+        results = {}
+        for name, values in row["sources"].items():
+            if name not in SOURCES or key is not None and key != name:
+                continue
+            item = {}
+            for field in sources.COUNTS:
+                n = values.get(field)
+                item[field] = n if type(n) is int and n >= 0 else None
+            stamp = storage.ts(values.get("last_success"))
+            item["last_success"] = (
+                datetime.fromtimestamp(stamp, UTC).isoformat(timespec="seconds")
+                if stamp is not None else None
+            )
+            results[name] = item
+        runs.append(dict(run_summary(row), sources=results))
+    return {"runs": runs}
 
 
 def snapshot(db):
@@ -40,33 +79,18 @@ def snapshot(db):
     latest_full = upstream = None
     if "source_runs" in tables:
         upstream = storage.latest_upstream(db)
+        runs = [run_summary(row) for row in storage.polls(db)]
         # The last full sync can fall outside the latest 12 short polls.
-        for seq, start, finish, mode, status, details, partial in db.execute("""
-            SELECT a.seq,a.started_at,a.finished_at,a.mode,a.status,a.details,
-            EXISTS(SELECT 1 FROM source_runs b WHERE b.started_at=a.started_at AND b.status='degraded')
-            FROM source_runs a WHERE a.seq IN (
-                SELECT seq FROM source_runs WHERE source='overall' ORDER BY seq DESC LIMIT 12
-            ) OR a.seq = (
-                SELECT MAX(seq) FROM source_runs WHERE source='overall' AND mode='full'
-            ) ORDER BY a.seq DESC"""):
-            runs.append(
-                {
-                    "seq": seq,
-                    "time": datetime.fromtimestamp(finish, UTC).isoformat(timespec="seconds"),
-                    "mode": mode,
-                    "state": "degraded" if partial else status,
-                    "seconds": round(finish - start, 2),
-                    "warnings": len(json.loads(details).get("warnings", [])),
-                }
-            )
         latest_full = next((item for item in runs if item["mode"] == "full"), None)
+        if not latest_full:
+            latest_full = next((run_summary(r) for r in storage.polls(db, full=True, limit=1)), None)
     builds = []
     if "builds" in tables:
         for seq, when, mode, total, delta in db.execute(
             "SELECT seq,finished,mode,total,delta FROM builds ORDER BY seq DESC LIMIT 12"
         ):
             builds.append(dict(seq=seq, time=when, mode=mode, total=total, **json.loads(delta)))
-    return {"counts": counts, "runs": runs[:12], "builds": builds, "latest_full": latest_full,
+    return {"counts": counts, "runs": runs, "builds": builds, "latest_full": latest_full,
             "upstream": upstream}
 
 
@@ -150,6 +174,9 @@ def main():
     parser = argparse.ArgumentParser(description="本地数据库和证据管理。默认仅查询，不触发通知。")
     sub = parser.add_subparsers(dest="cmd", required=True)
     sub.add_parser("status", help="历史建库与近 12 轮状态")
+    source = sub.add_parser("sources", help="按轮次查看来源计数和最近单项成功时间")
+    source.add_argument("--key", help="来源同步表的标识，如 notices、nvd")
+    source.add_argument("--limit", type=int, default=12, help="最近 1 至 100 轮，默认 12")
     sub.add_parser("history", help="编号变更与人工结论").add_argument("id")
     sub.add_parser("backup", help="新建 SQLite 一致性备份").add_argument("destination", type=Path)
     sub.add_parser("review", help="追加一条经授权的人工复核记录").add_argument("file", type=Path)
@@ -182,6 +209,8 @@ def main():
                         return
                 elif args.cmd == "reviews":
                     output = reviews(db, args.stale_only)
+                elif args.cmd == "sources":
+                    output = source_history(db, args.key, args.limit)
                 else:
                     output = timeline(db, args.id) if args.cmd == "history" else snapshot(db)
     except (OSError, ValueError, sqlite3.Error) as exc:

@@ -25,6 +25,7 @@ def connect(path=DB):
       digest TEXT PRIMARY KEY, fetched_at REAL, declarations INTEGER, snapshot TEXT);
     CREATE TABLE IF NOT EXISTS source_runs(
       seq INTEGER PRIMARY KEY, started_at REAL, finished_at REAL, mode TEXT, source TEXT, status TEXT, details TEXT);
+    CREATE INDEX IF NOT EXISTS runs_source_seq ON source_runs(source,seq);
     CREATE TABLE IF NOT EXISTS delivery_logs(
       seq INTEGER PRIMARY KEY, channel TEXT, batch TEXT, event_id TEXT, kind TEXT, requested_at REAL, notified_at REAL,
       outcome TEXT, detail TEXT, delta_total REAL, delta_sys REAL, delta_screen REAL);
@@ -160,8 +161,45 @@ def latest_upstream(db, now=None):
     }
 
 
-def log_run(db, start, end, mode, sources, warnings):
-    overall = {"warnings": warnings, "seconds": round(end - start, 3)}
+def details(raw):
+    try:
+        row = json.loads(raw)
+        if isinstance(row, dict):
+            return row
+    except (TypeError, ValueError):
+        pass
+    return {}
+
+
+def polls(db, *, limit=12, full=False, since=None, until=None):
+    """A log_run transaction ends with an overall row, even for duplicate timestamps."""
+    query = """
+        SELECT a.seq,a.started_at,a.finished_at,a.mode,a.status,a.details,
+               COALESCE((SELECT MAX(b.seq) FROM source_runs b
+                         WHERE b.source='overall' AND b.seq<a.seq),0)
+        FROM source_runs a WHERE a.source='overall' AND (?=0 OR a.mode='full')
+          AND (? IS NULL OR a.started_at>=?) AND (? IS NULL OR a.started_at<=?)
+        ORDER BY a.seq DESC LIMIT ?"""
+    for seq, start, end, mode, status, raw, previous in db.execute(
+        query, (int(full), since, since, until, until, limit)
+    ):
+        meta = details(raw)
+        counters = {}
+        partial = status != "ok" or not meta
+        for name, state, data in db.execute(
+            """SELECT source,status,details FROM source_runs
+               WHERE seq>? AND seq<? AND started_at=? AND finished_at=? AND mode=? ORDER BY seq""",
+            (previous, seq, start, end, mode),
+        ):
+            counters[name] = details(data)
+            partial |= state != "ok" or not counters[name]
+        state = "failed" if meta.get("failed") is True else "degraded" if partial else "ok"
+        yield dict(seq=seq, start=start, end=end, mode=mode, state=state, sources=counters,
+                   warnings=len(meta["warnings"]) if isinstance(meta.get("warnings"), list) else None)
+
+
+def log_run(db, start, end, mode, sources, warnings, *, failed=False):
+    overall = {"warnings": warnings, "seconds": round(end - start, 3), "failed": failed}
     with db:
         for name, row in [*sources.items(), ("overall", overall)]:
             state = (
