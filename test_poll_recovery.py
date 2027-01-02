@@ -193,6 +193,13 @@ class PollRecovery(unittest.TestCase):
             self.assertIn("example · 1 · 待确认", raw)
             self.assertNotIn("PRIVATE", raw)
             self.assertNotIn("CONFIDENTIAL", raw)
+            self.assertNotIn(draft["_basis"], raw)
+        monitor.assets.augment.return_value[0][0]["version"] = "2"
+        monitor.report(True, [])
+        self.assertIn("证据已变化，需复核", (self.out / "records.json").read_text(encoding="utf8"))
+        self.assertEqual(before, (self.db.read_bytes(), scheduler.CHECK.read_bytes()))
+        with closing(monitor.operations.read_only(self.db)) as db:
+            self.assertEqual(monitor.operations.reviews(db)["stale"], 0)
 
     def test_missing_month_warning_persisted_before_archiving(self):
         pages = self.simulated_sources()

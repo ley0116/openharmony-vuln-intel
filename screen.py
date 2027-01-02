@@ -454,11 +454,15 @@ def merge(official_rows, checks, nvd, states, mail, cves=None, community=(), ext
             desc="。".join(filter(None, [a["desc"], a["impact"]])),
             date=a["month"],
         )
-        if a["repo"]:
-            t["repos"].add(a["repo"])
+        branches = match_branches(a["versions"])
+        repos = [r.strip() for r in a["repo"].split(" / ") if r.strip()]
+        t["repos"].update(repos)
+        if branches:
+            # Keep the pairs from each individual advisory row before aggregating by ID.
+            t.setdefault("official_targets", set()).update((b, r) for b in branches for r in repos)
         if a["sa"] and a["sa"] not in ("NA", "-", "N/A"):
             t["aliases"].add(a["sa"])
-        t["branches"].update(match_branches(a["versions"]))
+        t["branches"].update(branches)
         t["links"].insert(0, a["url"])
         t["sources"].add("公告")
     for db in (nvd, cves):
@@ -563,6 +567,8 @@ def merge(official_rows, checks, nvd, states, mail, cves=None, community=(), ext
         t["aliases"].discard(i)
         for k in ("repos", "branches", "possible", "matched_repos", "aliases", "sources"):
             t[k] = sorted(t[k], reverse=True)
+        if "official_targets" in t:
+            t["official_targets"] = [list(pair) for pair in sorted(t["official_targets"])]
         rejected = t["status"] == "REJECTED" or (not t["status"] and t["nvd"] == "Rejected")
         t["group"] = (
             "已拒绝"

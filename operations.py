@@ -92,49 +92,20 @@ def timeline(db, key):
                 possible=record.get("possible", []),
             )
         )
-    return {"id": key, "changes": entries, "reviews": ledger.public_decisions(db).get(key, [])}
+    return {"id": key, "changes": entries, "reviews": ledger.public_decisions(db, key).get(key, [])}
 
 
 def template(db, key, branch=None, repo=None):
-    latest = db.execute(
-        "SELECT payload FROM revisions WHERE id=? ORDER BY build DESC LIMIT 1", (key,)
-    ).fetchone()
-    if not latest or not latest[0]:
-        raise ValueError("当前情报中不存在该编号")
-    record = json.loads(latest[0])
-    pairs = {}
-    links = []
-    for b, r, version, url in db.execute(
-        """SELECT DISTINCT branch,repo,version,url FROM evidence
-           WHERE id=? AND result='命中' ORDER BY branch,repo,version,url""",
-        (key,),
-    ):
-        if b in record["possible"] + record["branches"] and r in record["repos"]:
-            pairs.setdefault((b, r), []).append((version, url))
-    inventory = db.execute(
-        "SELECT snapshot FROM inventory_snapshots ORDER BY fetched_at DESC LIMIT 1"
-    ).fetchone()
-    matched = set(pairs)
-    for item in json.loads(inventory[0]) if inventory else []:
-        b, r = item["branch"], item["repo"]
-        if b in record["branches"] and r in record["repos"] and (b, r) not in pairs:
-            pairs[(b, r)] = []
-        if (b, r) in pairs and (b, r) not in matched:
-            pairs[(b, r)].append((item.get("version"), item.get("source")))
-    for (b, r), hits in pairs.items():
+    for (b, r), target in ledger.review_targets(db, key).items():
         if (branch is None or branch == b) and (repo is None or repo == r):
             break
     else:
         raise ValueError("未找到关联分支与仓库的命中证据或官方声明")
-    links.extend(record.get("links", []))
-    links.extend(url for _, url in hits)
-    refs = list(dict.fromkeys(x for x in links if isinstance(x, str) and x.startswith("https://")))
-    versions = list(dict.fromkeys(v for v, _ in hits if v))
     return dict(
         id=key,
         branch=b,
         repo=r,
-        version=" / ".join(versions)[:2000] or "待确认",
+        version=target["version"],
         author="请填写复核人",
         decision="待确认",
         backport="待确认",
@@ -142,8 +113,9 @@ def template(db, key, branch=None, repo=None):
         configuration="待确认",
         environment="待确认",
         official="待确认",
-        reference=" ".join(refs[:4])[:2000] or "待确认",
+        reference=target["reference"],
         reason="待确认",
+        _basis=target["token"],
     )
 
 
@@ -201,6 +173,7 @@ def main():
             output = backup(storage.DB, args.destination)
         else:
             with closing(read_only(storage.DB)) as db:
+                db.execute("BEGIN")
                 if args.cmd == "template":
                     output = template(db, args.id, args.branch, args.repo)
                     if args.output:

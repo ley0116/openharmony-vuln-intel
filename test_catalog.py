@@ -17,6 +17,7 @@ import governance
 import insight
 import ledger
 import operations
+import screen
 import sources
 import storage
 
@@ -167,7 +168,8 @@ class ReviewTools(unittest.TestCase):
 
     def test_valid_prefill_and_reject_unrelated_pair(self):
         draft = operations.template(self.db, "SAMPLE", repo="y")
-        self.assertEqual(len(draft), 13)
+        self.assertEqual(len(set(draft) - {"_basis"}), 13)
+        self.assertRegex(draft["_basis"], r"^[a-f0-9]{64}$")
         self.assertEqual(
             (draft["version"], draft["reference"], draft["branch"]), ("1.7", "https://example.org", "B")
         )
@@ -175,6 +177,110 @@ class ReviewTools(unittest.TestCase):
             operations.template(self.db, "unknown")
         with self.assertRaises(ValueError):
             operations.template(self.db, "SAMPLE", "A", "y")
+
+    def declare(self, versions, when):
+        inventory = [dict(branch=b, repo=r, version=v, source="https://example.org/manifest")
+                     for b, r, v in versions]
+        key = storage.observe(self.db, [], inventory, when, when)
+        row = dict(self.row, id="OFFICIAL", group="维护分支公告", branches=["A", "B"], possible=[],
+                   official_targets=[["A", "x"], ["B", "y"]])
+        return ledger.archive(self.db, [self.row, row], dict(self.stats, inventory_digest=key))
+
+    def test_inventory_return_to_older_snapshot_and_stale_draft(self):
+        first = self.declare([("A", "x", "1.1")], 1)
+        draft = operations.template(self.db, "OFFICIAL")
+        ledger.assess(self.db, draft)
+        self.assertEqual(draft["version"], "1.1")
+        second = self.declare([("A", "x", "1.7")], 2)
+        self.assertEqual(second["changed"], 0)
+        self.assertEqual(operations.reviews(self.db, True)["returned"], 1)
+        with self.assertRaisesRegex(ValueError, "证据已变化"):
+            ledger.assess(self.db, draft)
+        current = operations.template(self.db, "OFFICIAL")
+        self.assertEqual(current["version"], "1.7")
+        ledger.assess(self.db, current)
+        third = self.declare([("A", "x", "1.1")], 3)
+        self.assertEqual(first["inventory_digest"], third["inventory_digest"])
+        self.assertEqual(operations.template(self.db, "OFFICIAL")["version"], "1.1")
+        self.assertEqual(operations.reviews(self.db, True)["returned"], 1)
+        self.assertEqual(operations.snapshot(self.db)["counts"]["inventory_snapshots"], 2)
+
+    def test_official_pairs_cannot_be_crossed_even_when_both_repos_exist(self):
+        notice = dict(id="OFFICIAL", month="2026-10", kind="第三方", level="低危", score="2",
+                      desc="", impact="", sa="", repo="x", versions="A", url="https://example.org")
+        with patch.object(screen, "BRANCHES", ["A", "B"]):
+            record = screen.merge([notice, dict(notice, versions="B", repo="y / z")], [], {}, {}, [])[0]
+        self.assertEqual(record["official_targets"], [["A", "x"], ["B", "y"], ["B", "z"]])
+        self.declare([("A", "x", "1"), ("A", "y", "1"), ("B", "y", "2")], 1)
+        with self.assertRaises(ValueError):
+            operations.template(self.db, "OFFICIAL", "A", "y")
+        draft = operations.template(self.db, "OFFICIAL", "A", "x")
+        draft.pop("_basis")  # Legacy 13-field form.
+        with self.assertRaises(ValueError):
+            ledger.assess(self.db, dict(draft, repo="y"))
+        ledger.assess(self.db, draft)
+        self.declare([("B", "y", "3"), ("A", "x", "1")], 2)
+        self.assertEqual(operations.reviews(self.db, True)["stale"], 0)
+        self.declare([("B", "y", "3")], 3)
+        self.assertEqual(operations.reviews(self.db, True)["stale"], 1)
+        with self.assertRaises(ValueError):
+            ledger.assess(self.db, draft)
+
+    def test_first_party_record_without_inventory_requires_actual_version_for_final_review(self):
+        record = dict(self.row, id="SYS", kind="自身", branches=["A"], possible=[],
+                      official_targets=[["A", "x"]])
+        ledger.archive(self.db, [record], self.stats)
+        form = operations.template(self.db, "SYS")
+        self.assertEqual(form["version"], "待确认")
+        with self.assertRaises(ValueError):
+            operations.template(self.db, "SYS", repo="y")
+        decision = dict(form, decision="不受影响", backport="test", adopted="test",
+                        reason="test", configuration="test", environment="test", reference="test")
+        with self.assertRaisesRegex(ValueError, "依据不完整"):
+            ledger.assess(self.db, decision)
+        ledger.assess(self.db, dict(decision, author="reviewer", version="local build"))
+        self.assertEqual(operations.reviews(self.db)["stale"], 0)
+
+    def test_legacy_review_and_unpinned_inventory_do_not_guess(self):
+        old = operations.template(self.db, "SAMPLE", "A")
+        old.pop("_basis")
+        ledger.assess(self.db, old)
+        self.db.execute("UPDATE assessments SET basis=?", (json.dumps(old),))
+        self.assertEqual(operations.reviews(self.db)["stale"], 0)
+        self.db.execute("UPDATE evidence SET version='2'")
+        self.assertEqual(operations.reviews(self.db)["stale"], 1)
+        with self.assertRaisesRegex(ValueError, "版本与当前证据不符"):
+            ledger.assess(self.db, old)
+        self.declare([("A", "x", "1")], 1)
+        self.declare([("A", "x", "2")], 2)
+        self.db.execute("UPDATE builds SET delta='{}'")
+        with self.assertRaises(ValueError):
+            operations.template(self.db, "OFFICIAL")
+
+    def test_evidence_change_without_revision_or_unrelated_change(self):
+        draft = operations.template(self.db, "SAMPLE", "A")
+        ledger.assess(self.db, draft)
+        self.db.execute("UPDATE evidence SET rule='other' WHERE branch='B'")
+        self.assertEqual(operations.reviews(self.db)["stale"], 0)
+        self.db.execute("UPDATE evidence SET rule='new range' WHERE branch='A'")
+        self.assertEqual(operations.reviews(self.db)["stale"], 1)
+        with self.assertRaisesRegex(ValueError, "证据已变化"):
+            ledger.assess(self.db, draft)
+        fresh = operations.template(self.db, "SAMPLE", "A")
+        ledger.archive(self.db, [dict(self.row, score="6.2")], self.stats)
+        with self.assertRaisesRegex(ValueError, "证据已变化"):
+            ledger.assess(self.db, fresh)
+        self.assertNotIn(fresh["_basis"], str(operations.timeline(self.db, "SAMPLE")))
+
+    def test_missing_pinned_snapshot_does_not_fall_back_to_another_version(self):
+        self.declare([("A", "x", "1")], 1)
+        draft = operations.template(self.db, "OFFICIAL")
+        ledger.assess(self.db, draft)
+        second = self.declare([("A", "x", "2")], 2)
+        self.db.execute("DELETE FROM inventory_snapshots WHERE digest=?", (second["inventory_digest"],))
+        with self.assertRaises(ValueError):
+            operations.template(self.db, "OFFICIAL")
+        self.assertEqual(operations.reviews(self.db, True)["returned"], 1)
 
     def test_no_overwrite(self):
         path = self.home / "review.json"

@@ -4,13 +4,13 @@ import csv
 import hashlib
 import json
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 from datetime import date
 from html.parser import HTMLParser
 
 from collect import CACHE, OUT, load
 from feeds import CVE
-from screen import check
+from screen import check, match_branches
 
 
 class LinkAudit(HTMLParser):
@@ -56,6 +56,14 @@ def audit():
     assert len(sa) == s["rows"] and len({r["月份"] for r in sa}) == s["months"]
     assert len({r["编号"] for r in sa}) == s["unique"]
     assert all(x["月份"] in keys[x["编号"]]["months"] for x in sa)
+    official = defaultdict(set)
+    for row in sa:
+        for branch in match_branches(row["原始分支"], s["branches"]):
+            for repo in row["仓库"].split(" / "):
+                if repo.strip():
+                    official[row["编号"]].add((branch, repo.strip()))
+    for t in recs:
+        assert {tuple(pair) for pair in t.get("official_targets", [])} == official[t["id"]]
     codes = {x["编号"] for x in sa if CVE.fullmatch(x["编号"])}
     statuses = list(rows("cve_status"))
     assert {x["编号"] for x in statuses} == codes

@@ -7,9 +7,9 @@ SQLite 位于 `state/monitor.sqlite3`。由 [storage.py](../../storage.py) 管�
 | 表与粒度 | 字段含义及数据用途 |
 |---|---|
 | vulnerabilities · 每个编号一行 | id 为规范编号。category、priority 为最近分类和分流结果。published_at 是可确认的公开时间。first_seen_at、screened_at、last_seen_at、notified_at 是首次观察、分类或优先级变化、最后观察、通知时间。fingerprint、record 保存最近序列化结果。累计编号数可大于当期集合 |
-| inventory_snapshots · 每份清单 | digest 去重，fetched_at 为记录时间，declarations 为声明数，snapshot 保存完整 JSON。组件声明含 branch、repo、name、version、normalized、source、manifest、ref、path、fetched、origin 和 mapping_note。不同分支同名仓分别计数 |
+| inventory_snapshots · 每份清单 | digest 去重，fetched_at 为该内容首次记录时间，declarations 为声明数，snapshot 保存完整 JSON。组件声明含 branch、repo、name、version、normalized、source、manifest、ref、path、fetched、origin 和 mapping_note。不同分支同名仓分别计数 |
 | evidence · 当前规则证据 | id、branch、repo、component、version、baseline 定位对象。method、result、rule、url 记录来源、结果和依据。affected_files、affected_functions、modules、platforms 是上游披露范围提示。本表每次整体替换，历史修订只保留情报中的证据摘要 |
-| builds · 每次入库 | seq 单调增加，finished 使用 UTC，mode 区分 seed、full、fast。total 为当期编号数，coverage 保存覆盖窗口，source_state 保存 references、sources、source_catalog 及告警，branches 保存生命周期，delta 保存增加、变化、未见及分支变化 |
+| builds · 每次入库 | seq 单调增加，finished 使用 UTC，mode 区分 seed、full、fast。total 为当期编号数，coverage 保存覆盖窗口，source_state 保存 references、sources、source_catalog 及告警，branches 保存生命周期，delta 保存增加、变化、未见及分支变化。v2.3 发布后源码还在 delta 中记录 batch 和 inventory_digest，标识写库批次及实际使用的清单 |
 | revisions · 编号与写库轮次 | (id, build) 组成主键。digest 基于键排序 JSON，payload 保存当时情报。只有内容变化才追加。当前轮次未见的编号以空 payload 标识，后续再次出现可追溯。不能将字段变化次数当成新漏洞数 |
 | publications · 原文与结构化公告 | (kind, ref, digest) 为唯一键。content 保存公开月报、发布索引、路线图、生命周期策略和专项通知或结构化公告。observed 为获取时间或条目月份，build 为首次保存的轮次。相同内容不重复存储 |
 | assessments · 人工复核事件 | seq、id、branch、repo、version、decision、author、recorded、basis、revision。绑定复核时的情报修订，按编号、分支和仓库取最后一条。输入修订变化时提示重新复核。仅输出简短结论，作者和详细依据不进入看板 |
@@ -65,3 +65,10 @@ python -X utf8 monitor.py --offline
 ```
 
 可用结论为待确认、受影响、不受影响、已修复。作者须核查证据归属和使用权限，字段校验无法代替人工判断。新结论通过本机 API 可见，导出文件在下一次联网重算或离线复算时更新。`reviews` 按编号、分支和仓库取最新一条，`decisions` 统计原始决定，`current` 将已失效的记录单列为“证据已变化，需复核”。`--stale-only` 仅过滤 items，total 和两种分布仍按全库统计。更正通过追加事件完成，不改动已有记录和自动优先级。非公开邮件、未披露材料和个人数据不得进入公共采集目录。权限未明确时留在独立受控存储。
+
+### v2.3 发布后源码的复核规则
+
+- `official_targets` 只保留同一条公告行中的跟踪分支与仓库组合。第三方声明还要能在该批清单中找到，或有同编号、分支和仓库的上游命中证据。自身项目可能没有第三方声明，此时版本预填“待确认”，录入明确结论前需补充实际版本。
+- 清单可能从 1.1 变为 1.7 后又恢复到 1.1。查询按最近写库记录指向的清单读取，保留各快照首次出现的时间。旧库缺少指向且有多个快照时，不猜测当前版本。先备份并完成一次联网重算，再重新生成模板。旧公告记录的多个仓库如果无法还原行级对应关系，同样需要重新采集。
+- 新模板保留 13 个业务字段，自动增加 `_basis`。它绑定情报修订、分支、仓库、声明版本与命中规则。保留该字段原值，证据变化时重新生成模板，核实后再录入。旧的 13 字段表单仍接受有证据的组合，填写版本须匹配已知声明。旧表单缺少生成时的依据，无法追溯当时的全部规则。
+- `_basis` 只用于检测草稿过期，不验证作者身份。复核人、理由和草稿标记不出现在公开导出及历史接口。复算期间若本地证据与入库复核不同，离线导出单独提示重核，数据库原值仍可用 `reviews` 核对。新增的公告对应关系可能在首次升级时产生字段修订，不能按新增漏洞计数。
