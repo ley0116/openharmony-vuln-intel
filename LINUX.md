@@ -187,7 +187,7 @@ sudo -u oh-intel /opt/oh-intel/oh-intel health
 
 Git 源码不带 wheel 和缓存。普通用户在仓库根目录运行 `bash oh-intel init`，需能联网安装依赖并有完整 venv。之后依次运行 `bash oh-intel bootstrap`、`bash oh-intel update` 和 `bash oh-intel verify`。源码安装 systemd 服务时同样需要先在服务目录中完成在线基线和首次更新。
 
-**后续源码功能**　v2.3 正式附件不含 `sources`、`check-dashboard --consistent`、分片校验或带 `_basis` 的复核模板。仅在运行当前源码时，按[源码操作说明](https://github.com/ley0116/openharmony-vuln-intel/blob/main/docs/review/operations.md)验证这些功能。旧导出需先用当前程序重算。离线复算不产生新的写库批次，核验离线文件请用 `verify`。
+**后续源码功能**　v2.3 正式附件不含 `sources`、`replay`、`check-dashboard --consistent`、分片校验、筛选结果 CSV 导出或带 `_basis` 的复核模板。仅在运行当前源码时，按[源码操作说明](https://github.com/ley0116/openharmony-vuln-intel/blob/main/docs/review/operations.md)验证这些功能。旧导出需先用当前程序重算。离线复算不产生新的写库批次，核验离线文件请用 `verify`。
 
 在 Git 工作区构建当前源码的本地测试包时，先准备 v2.1 的原始 `OpenHarmony.zip`，再运行以下命令。构建脚本验证原始压缩包和每个依赖的 SHA-256。测试包包含当前源码，摘要随代码和手册变化，分目录保存。需要已发布的 v2.3 时请下载本页顶部的正式附件。
 

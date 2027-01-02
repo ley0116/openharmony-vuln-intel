@@ -491,7 +491,7 @@ python -X utf8 monitor.py --watch 15 --send qq
 <h2 id="part8">7　验收与代码入口</h2>
 <p><a name="development"></a></p>
 <h3>从源码运行和演示</h3>
-<p><strong>v2.3 发布后的源码变化</strong>　以下三项适用于当前分支，正式附件请使用<a href="#linux">第 1 节</a>的命令。已有实例请先备份，再用对应版本的程序重算和校验导出。</p>
+<p><strong>v2.3 发布后的源码变化</strong>　以下各项适用于当前分支，正式附件请使用<a href="#linux">第 1 节</a>的命令。已有实例请先备份，再用对应版本的程序重算和校验导出。</p>
 <div class="table" tabindex="0"><table>
 <thead>
 <tr>
@@ -502,15 +502,19 @@ python -X utf8 monitor.py --watch 15 --send qq
 <tbody>
 <tr>
 <td>看板与数据库是否属于同一批次</td>
-<td><code>./oh-intel check-dashboard --consistent --wait 30</code> 核对已建库或联网导出的页面。离线复算不写库，改用 <code>verify.py</code> 核对文件</td>
+<td><code>./oh-intel check-dashboard --consistent --wait 30</code>（Windows 可用 <code>.\oh-intel check-dashboard --consistent --wait 30</code>）核对已建库或联网导出的页面。离线复算不写库，改用 <code>verify.py</code> 核对文件</td>
 </tr>
 <tr>
 <td>为什么一轮快流有告警</td>
-<td>数据质量页按来源筛选最近 12 轮，或执行 <code>./oh-intel sources --key notices --limit 12</code>。未记录的来源保留为空</td>
+<td>数据质量页按来源筛选最近 12 轮，或执行 <code>./oh-intel sources --key notices --limit 12</code>。月初官方未发当月月报且主索引连续时标记 <code>waiting</code>，跨年 UTC 时差或年初首包未生成时不误报 NVD 缺年</td>
 </tr>
 <tr>
 <td>复核依据是否仍适用</td>
-<td>详情页按公告行列出分支与仓库。模板绑定声明版本和命中规则，证据变化时重新生成，<code>reviews --stale-only</code> 查看待重核条目</td>
+<td>详情页按公告行列出分支与仓库。模板绑定声明版本和命中规则，证据变化时重新生成，<code>reviews --stale-only</code> 查看待重核条目，列表行直接展示复核与评分差异徽标</td>
+</tr>
+<tr>
+<td>跨平台统一命令与筛选导出</td>
+<td>Windows 源码新增 <code>.\oh-intel</code>（<code>oh-intel.cmd</code> / <code>oh_intel.py</code>）对齐 Linux 子命令，两端均支持 <code>oh-intel replay [--json]</code> 七阶段演练。看板新增概览指标口径速查、维护分支一键跳转与“导出筛选 CSV”</td>
 </tr>
 </tbody>
 </table></div>

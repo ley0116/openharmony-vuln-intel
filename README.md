@@ -293,13 +293,14 @@ Windows v2.1 压缩包包含离线复算所需的缓存 JSON 和两期核验资�
 
 ### 从源码运行和演示
 
-**v2.3 发布后的源码变化**　以下三项适用于当前分支，正式附件请使用[第 1 节](#linux)的命令。已有实例请先备份，再用对应版本的程序重算和校验导出。
+**v2.3 发布后的源码变化**　以下各项适用于当前分支，正式附件请使用[第 1 节](#linux)的命令。已有实例请先备份，再用对应版本的程序重算和校验导出。
 
 | 需要核对的问题 | 当前源码提供的入口 |
 |---|---|
-| 看板与数据库是否属于同一批次 | `./oh-intel check-dashboard --consistent --wait 30` 核对已建库或联网导出的页面。离线复算不写库，改用 `verify.py` 核对文件 |
-| 为什么一轮快流有告警 | 数据质量页按来源筛选最近 12 轮，或执行 `./oh-intel sources --key notices --limit 12`。未记录的来源保留为空 |
-| 复核依据是否仍适用 | 详情页按公告行列出分支与仓库。模板绑定声明版本和命中规则，证据变化时重新生成，`reviews --stale-only` 查看待重核条目 |
+| 看板与数据库是否属于同一批次 | `./oh-intel check-dashboard --consistent --wait 30`（Windows 可用 `.\oh-intel check-dashboard --consistent --wait 30`）核对已建库或联网导出的页面。离线复算不写库，改用 `verify.py` 核对文件 |
+| 为什么一轮快流有告警 | 数据质量页按来源筛选最近 12 轮，或执行 `./oh-intel sources --key notices --limit 12`。月初官方未发当月月报且主索引连续时标记 `waiting`，跨年 UTC 时差或年初首包未生成时不误报 NVD 缺年 |
+| 复核依据是否仍适用 | 详情页按公告行列出分支与仓库。模板绑定声明版本和命中规则，证据变化时重新生成，`reviews --stale-only` 查看待重核条目，列表行直接展示复核与评分差异徽标 |
+| 跨平台统一命令与筛选导出 | Windows 源码新增 `.\oh-intel`（`oh-intel.cmd` / `oh_intel.py`）对齐 Linux 子命令，两端均支持 `oh-intel replay [--json]` 七阶段演练。看板新增概览指标口径速查、维护分支一键跳转与“导出筛选 CSV” |
 
 详见[当前源码验收](verification/continuity/README.md)和[数据字典](docs/review/database.md)。
 
