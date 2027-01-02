@@ -212,6 +212,9 @@ class DatabaseTests(unittest.TestCase):
         self.assertEqual((a["revisions"], a["publications"], a["delivery_logs"]), (4, 1, 0))
 
     def test_human_review_separation_and_staleness(self):
+        self.s["inventory_digest"] = storage.observe(
+            self.db, [], [dict(branch=BRANCH, repo="sample", version="1.0")], 1, 1
+        )
         self.build([self.row])
         ledger.assess(self.db, self.review)
         self.assertNotIn("private", json.dumps(operations.timeline(self.db, "SA-TEST")))

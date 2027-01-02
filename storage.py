@@ -72,10 +72,11 @@ def publication(t):
 
 def observe(db, items, inv, at, screened):
     raw = pack(inv)
+    inventory_digest = hashlib.sha256(raw.encode()).hexdigest()
     with db:
         db.execute(
             "INSERT OR IGNORE INTO inventory_snapshots VALUES (?,?,?,?)",
-            (hashlib.sha256(raw.encode()).hexdigest(), at, len(inv), raw),
+            (inventory_digest, at, len(inv), raw),
         )
 
         def rows():
@@ -106,6 +107,7 @@ def observe(db, items, inv, at, screened):
           fingerprint=excluded.fingerprint,record=excluded.record""",
             rows(),
         )
+    return inventory_digest
 
 
 def store_checks(db, checks):

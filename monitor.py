@@ -378,7 +378,7 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     if not offline:
         db = storage.connect()
         try:
-            storage.observe(db, result, inv, fetched, screened)
+            stats["inventory_digest"] = storage.observe(db, result, inv, fetched, screened)
             corrections = routing.corrections(db, index, checks, cves, public)
             for channel in dict.fromkeys(channels):
                 print(
@@ -395,7 +395,8 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     else:
         if not initialize and storage.DB.is_file():
             with closing(operations.read_only(storage.DB)) as db:
-                decisions = ledger.public_decisions(db)
+                db.execute("BEGIN")
+                decisions = ledger.public_decisions(db, offline=(index, inv, checks))
         stats["latency"] = previous.get("latency", {})
         if not (OUT / "delivery.csv").exists():
             deliveries = []

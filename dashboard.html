@@ -336,6 +336,7 @@ function intelligence(t){
  const official=t.months.length?fields({
   '公告月份':t.months,'编号与别名':[t.id,...t.aliases],'CVE 状态':t.status||'无状态记录',
   '原始受影响版本':t.versions,'公告列明的跟踪分支':t.branches,
+  '同一公告行中的分支与仓库':(t.official_targets||[]).map(([b,r])=>b+' · '+r),
   '官方原始评级':ratings.filter(r=>r.source==='OpenHarmony 公告').map(r=>
     [r.date,r.header||'未注明表头',r.score===''?'未提供分值':r.score,r.raw_level].filter(Boolean).join(' · ')),
   '公告原文':[...new Set(ratings.filter(r=>r.source==='OpenHarmony 公告').map(r=>r.url))],

@@ -57,6 +57,8 @@ def archive(db, records, stats, publications=(), mode=None):
         "examples": [],
         "branches": transitions(before, stats["lifecycle"]) if prior else [],
     }
+    if stats.get("inventory_digest"):
+        delta["inventory_digest"] = stats["inventory_digest"]
     when = datetime.now(UTC).isoformat(timespec="seconds")
     with db:
         build = db.execute(
@@ -106,6 +108,87 @@ def archive(db, records, stats, publications=(), mode=None):
     return {"build": build, "finished": when, **delta}
 
 
+def current_inventory(db):
+    """Use the snapshot referenced by the build, including A -> B -> A returns."""
+    row = db.execute("SELECT delta FROM builds ORDER BY seq DESC LIMIT 1").fetchone()
+    identity = json.loads(row[0]).get("inventory_digest") if row else None
+    if identity:
+        snapshots = db.execute(
+            "SELECT digest,snapshot FROM inventory_snapshots WHERE digest=?", (identity,)
+        ).fetchall()
+    else:
+        # Older builds did not record which snapshot they used. Multiple distinct
+        # snapshots cannot be disambiguated by their first observation times.
+        snapshots = db.execute("SELECT digest,snapshot FROM inventory_snapshots LIMIT 2").fetchall()
+    if len(snapshots) != 1 or digest(snapshots[0][1]) != snapshots[0][0]:
+        return {}
+    return declarations(json.loads(snapshots[0][1]))
+
+
+def declarations(items):
+    inventory = {}
+    for item in items:
+        pair = item["branch"], item["repo"]
+        inventory.setdefault(pair, []).append((item.get("version") or "", item.get("source") or ""))
+    return inventory
+
+
+def review_targets(db, key, inventory=None, preview=None):
+    """Return only observed branch/repository pairs with their version and rule evidence."""
+    row = db.execute(
+        "SELECT build,digest,payload FROM revisions WHERE id=? ORDER BY build DESC LIMIT 1", (key,)
+    ).fetchone()
+    if not row or not row[2]:
+        return {}
+    revision, fingerprint, raw = row
+    if preview is None:
+        record = json.loads(raw)
+        rows = db.execute(
+            """SELECT branch,repo,version,url,component,baseline,method,rule,
+                      affected_files,affected_functions,modules,platforms FROM evidence
+               WHERE id=? AND result='命中' ORDER BY branch,repo,version,url""",
+            (key,),
+        )
+    else:
+        records, evidence_by_id = preview
+        record = records.get(key)
+        if not record or digest(pack(record)) != fingerprint:
+            return {}
+        rows = evidence_by_id.get(key, [])
+    hits = {}
+    for b, repo, *evidence in rows:
+        if b in record["possible"] + record["branches"] and repo in record["repos"]:
+            hits.setdefault((b, repo), []).append(evidence)
+    if inventory is None:
+        inventory = current_inventory(db)
+    official = record.get("official_targets")
+    if official is None:
+        # A legacy record with several repositories has lost the row-level pairing.
+        repos = record["repos"]
+        official = [(b, repos[0]) for b in record["branches"]] if len(repos) == 1 else []
+    for b, repo in official:
+        # First-party advisories may be outside the third-party inventory.
+        declared = (b, repo) in inventory or record.get("kind") == "自身"
+        if declared and b in record["branches"] and repo in record["repos"]:
+            hits.setdefault((b, repo), [])
+    pairs = {}
+    for pair, rules in hits.items():
+        declared = sorted(set(inventory.get(pair, [])))
+        versions = sorted({v for v, *_ in rules if v} or {v for v, _ in declared if v})
+        urls = [url for _, url, *_ in rules] + [url for _, url in declared]
+        refs = [x for x in [*urls, *record.get("links", [])] if isinstance(x, str) and x.startswith("https://")]
+        # Ignore ordering, unrelated repositories and poll timestamps.
+        basis = [key, pair, revision, fingerprint, declared, sorted({pack(rule) for rule in rules})]
+        pairs[pair] = dict(
+            versions=versions,
+            version=" / ".join(versions)[:2000] or "待确认",
+            reference=" ".join(list(dict.fromkeys(refs))[:4])[:2000] or "待确认",
+            token=digest(pack(basis)),
+            revision=revision,
+        )
+    return pairs
+
+
 def assess(db, item):
     """Human evidence is private by default. Pin it to one specific observed record."""
     schema(db)
@@ -132,26 +215,20 @@ def assess(db, item):
         raise ValueError("复核结论不在规定集合内")
     if item["decision"] != "待确认" and any(
         item[k].strip() in ("未知", "待核", "待确认", "不详", "-")
-        for k in ("backport", "adopted", "configuration", "environment", "reason", "reference")
+        for k in ("version", "backport", "adopted", "configuration", "environment", "reason", "reference")
     ):
         raise ValueError("依据不完整，请先记录为待确认")
-    row = db.execute(
-        "SELECT build,payload FROM revisions WHERE id=? ORDER BY build DESC LIMIT 1", (item["id"],)
-    ).fetchone()
-    if not row or not row[1]:
-        raise ValueError("当前情报中不存在该编号")
-    record = json.loads(row[1])
     b = item["branch"]
-    if b not in record["branches"] + record["possible"] or item["repo"] not in record["repos"]:
-        raise ValueError("分支或仓库与当前情报不符")
-    if (
-        b not in record["branches"]
-        and not db.execute(
-            "SELECT 1 FROM evidence WHERE id=? AND branch=? AND repo=? AND result='命中' LIMIT 1",
-            (item["id"], b, item["repo"]),
-        ).fetchone()
-    ):
-        raise ValueError("未找到该分支与仓库的版本命中证据")
+    target = review_targets(db, item["id"]).get((b, item["repo"]))
+    if target is None:
+        raise ValueError("当前情报缺少该分支与仓库的命中证据或公告清单关联")
+    if "_basis" in item:
+        if item["_basis"] != target["token"]:
+            raise ValueError("证据已变化，请重新生成模板并核对版本与规则")
+    elif target["versions"] and item["version"] not in [target["version"], *target["versions"]]:
+        raise ValueError("旧表单的版本与当前证据不符，请重新生成模板并核对实际版本")
+    basis = {k: item[k] for k in required}
+    basis["_basis"] = target["token"]
     with db:
         return db.execute(
             "INSERT INTO assessments VALUES(NULL,?,?,?,?,?,?,?,?,?)",
@@ -163,24 +240,55 @@ def assess(db, item):
                 item["decision"],
                 item["author"],
                 datetime.now(UTC).isoformat(timespec="seconds"),
-                pack({k: item[k] for k in required}),
-                row[0],
+                pack(basis),
+                target["revision"],
             ),
         ).lastrowid
 
 
-def latest_decisions(db):
+def latest_decisions(db, key=None, *, offline=None):
     if not db.execute(
         "SELECT 1 FROM sqlite_master WHERE type='table' AND name='assessments'"
     ).fetchone():
         return
-    for key, b, repo, version, decision, recorded, current in db.execute("""
-        SELECT a.id,a.branch,a.repo,a.version,a.decision,a.recorded,a.revision=r.n
+    entries = db.execute("""
+        SELECT a.id,a.branch,a.repo,a.version,a.decision,a.recorded,a.revision,a.basis
         FROM assessments a JOIN (SELECT id,branch,repo,MAX(seq) last FROM assessments
-        GROUP BY id,branch,repo) s ON s.last=a.seq
-        JOIN (SELECT id,MAX(build) n FROM revisions GROUP BY id) r ON r.id=a.id"""):
+        WHERE ? IS NULL OR id=? GROUP BY id,branch,repo) s ON s.last=a.seq
+        ORDER BY a.id,a.branch,a.repo""", (key, key)).fetchall()
+    if not entries:
+        return
+    preview = None
+    if offline is None:
+        inventory = current_inventory(db)
+    else:
+        # Compare the fresh read-only export with the private review, without
+        # replacing the online evidence table or advancing any checkpoints.
+        records, inv, checks = offline
+        inventory = declarations(inv)
+        reviewed = {row[0] for row in entries}
+        evidence_by_id = {}
+        for h in checks:
+            if h["id"] in reviewed and h["result"] == "命中":
+                evidence_by_id.setdefault(h["id"], []).append((
+                    h["branch"], h["repo"], h["version"], h["url"], h["component"],
+                    h["baseline"], h["method"], h["rule"], pack(h["affected_files"]),
+                    pack(h["affected_functions"]), pack(h["modules"]), pack(h["platforms"]),
+                ))
+        preview = records, evidence_by_id
+    previous = None
+    targets = {}
+    for code, b, repo, version, decision, recorded, revision, raw in entries:
+        if code != previous:
+            targets = review_targets(db, code, inventory, preview)
+            previous = code
+        target = targets.get((b, repo))
+        token = json.loads(raw).get("_basis")
+        current = target is not None and revision == target["revision"] and (
+            token == target["token"] if token else version in [target["version"], *target["versions"]]
+        )
         yield dict(
-            id=key,
+            id=code,
             branch=b,
             repo=repo,
             version=version,
@@ -191,9 +299,9 @@ def latest_decisions(db):
         )
 
 
-def public_decisions(db):
+def public_decisions(db, key=None, *, offline=None):
     data = {}
-    for row in latest_decisions(db):
+    for row in latest_decisions(db, key, offline=offline):
         data.setdefault(row["id"], []).append(
             " · ".join(row[k] for k in ("branch", "repo", "version", "status", "recorded"))
         )
@@ -230,7 +338,7 @@ def initialize(storage, records, inventory, checks, stats, docs):
         temp = Path(td) / "seed.db"
         now = time.time()
         with closing(storage.connect(temp)) as db:
-            storage.observe(db, records, inventory, now, now)
+            stats["inventory_digest"] = storage.observe(db, records, inventory, now, now)
             storage.store_checks(db, checks)
             result = archive(db, records, stats, docs, "seed")
             if db.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
