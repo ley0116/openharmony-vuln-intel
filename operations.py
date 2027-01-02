@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import ledger
+import queue_audit
 import scheduler
 import sources
 import storage
@@ -177,6 +178,10 @@ def main():
     source = sub.add_parser("sources", help="按轮次查看来源计数和最近单项成功时间")
     source.add_argument("--key", help="来源同步表的标识，如 notices、nvd")
     source.add_argument("--limit", type=int, default=12, help="最近 1 至 100 轮，默认 12")
+    queue = sub.add_parser("queue", help="按轮询序号查询或比较上游 CVE 补查明细")
+    queue.add_argument("--at", type=int, help="目标轮询序号，默认最近一次补查")
+    queue.add_argument("--compare", type=int, help="对账起始轮询序号")
+    queue.add_argument("--pending-only", action="store_true", help="明细仅列待补查项，汇总保留全量")
     sub.add_parser("history", help="编号变更与人工结论").add_argument("id")
     sub.add_parser("backup", help="新建 SQLite 一致性备份").add_argument("destination", type=Path)
     sub.add_parser("review", help="追加一条经授权的人工复核记录").add_argument("file", type=Path)
@@ -211,6 +216,8 @@ def main():
                     output = reviews(db, args.stale_only)
                 elif args.cmd == "sources":
                     output = source_history(db, args.key, args.limit)
+                elif args.cmd == "queue":
+                    output = queue_audit.report(db, args.at, args.compare, args.pending_only)
                 else:
                     output = timeline(db, args.id) if args.cmd == "history" else snapshot(db)
     except (OSError, ValueError, sqlite3.Error) as exc:

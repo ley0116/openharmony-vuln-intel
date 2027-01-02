@@ -75,8 +75,17 @@ nav button{font-weight:600;padding:8px 18px}
 #syncDetail .pending{color:#915307}
 #syncDetail progress{width:100%;height:10px;accent-color:#08756f;display:block;margin:8px 0}
 #syncDetail small{display:block;color:#476578;line-height:1.6}
-#pollAudit{margin:12px 0 22px;border:1px solid #dbe3ec;border-radius:10px;padding:12px 16px}
-#pollAudit summary{color:#18465a;font-weight:600;cursor:pointer}
+#queueAudit,#pollAudit{margin:12px 0 22px;border:1px solid #dbe3ec;border-radius:10px;padding:12px 16px}
+#queueFilters{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+#queueFilters input{flex:1 1 190px;min-width:0}
+#queueFilters select,#queueFilters button{max-width:100%}
+#queueRows article{display:grid;grid-template-columns:minmax(170px,1fr) minmax(180px,1fr) minmax(240px,1.4fr);gap:6px 14px;align-items:center;border-top:1px solid #dbe3ec;padding:11px 0}
+#queueRows small{display:block;color:#52697a;overflow-wrap:anywhere}
+#queueRows b{color:#12635e}
+#queueRows b.due{color:#91440d}
+#queueNav{display:flex;align-items:center;justify-content:center;gap:12px}
+@media(max-width:760px){#queueRows article{grid-template-columns:1fr}#queueFilters>*{width:100%;min-width:0}}
+#queueAudit summary,#pollAudit summary{color:#18465a;font-weight:600;cursor:pointer}
 #pollAudit select{min-width:0;max-width:100%}
 #pollAudit label{display:flex;align-items:center;gap:5px}
 #pollAudit input{width:16px;height:16px;accent-color:#08756f}
@@ -172,6 +181,18 @@ dialog h2{font-size:17px;min-width:0}dialog>.row button{color:#153041;flex:none;
   <article><h3>最近全量同步</h3><div id="lastFull"></div></article>
   <article><h3>上游 CVE 编号补查</h3><div id="upstreamQueue"></div></article>
  </div>
+ <details id="queueAudit" hidden>
+  <summary>查看和导出上游编号补查明细</summary>
+  <p class="metrics-note">查询方式和结果以这次导出为准。失败或等待时，已知状态可能来自先前的有效缓存。</p>
+  <div id="queueFilters" hidden>
+   <input type="search" id="queueQuery" aria-label="搜索补查编号" placeholder="输入 CVE 编号或其中一部分">
+   <select id="queueFilter" aria-label="筛选补查结果"><option value="">全部结果</option><option value="pending">仅待补查</option></select>
+   <button id="queueDownload" type="button">导出筛选结果 CSV</button>
+  </div>
+  <p id="queueNote" class="metrics-note" role="status"></p>
+  <div id="queueRows"></div>
+  <div id="queueNav" hidden><button id="queuePrev">上一页</button><span id="queuePage"></span><button id="queueNext">下一页</button></div>
+ </details>
  <details id="pollAudit">
   <summary>按来源查看最近 12 轮联网记录</summary>
   <div id="pollFilters" hidden><div class="row">
@@ -464,6 +485,13 @@ function csvCell(v){
  if(/^\s*[=+\-@]/.test(text))text="'"+text;
  return '"'+text.replace(/"/g,'""')+'"';
 }
+function downloadCSV(filename,cols,list){
+ const lines=[cols.map(([h])=>csvCell(h)).join(','),...list.map(t=>cols.map(([,fn])=>csvCell(fn(t))).join(','))];
+ const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=filename;
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
 $('exportCsv').onclick=async()=>{
  const btn=$('exportCsv');btn.disabled=true;
  try{
@@ -481,12 +509,7 @@ $('exportCsv').onclick=async()=>{
    ['上游命中分支',t=>t.possible],['分支人工复核',t=>t.assessments],['待核疑点',t=>t.question],
    ['描述',t=>t.desc]
   ];
-  const lines=[cols.map(([h])=>csvCell(h)).join(','),...list.map(t=>cols.map(([,fn])=>csvCell(fn(t))).join(','))];
-  const blob=new Blob(['\uFEFF'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);
-  a.download=(mode?'openharmony-components-':'openharmony-intel-')+s.as_of+'.csv';
-  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  downloadCSV((mode?'openharmony-components-':'openharmony-intel-')+s.as_of+'.csv',cols,list);
  }finally{btn.disabled=!currentRows.length&&!isFirstSample}
 };
 $('reviewState').onchange=()=>{
@@ -639,6 +662,47 @@ async function fetchPolls(){
 }
 $('pollAudit').ontoggle=fetchPolls;
 $('pollSource').onchange=$('pollProblems').onchange=displayPolls;
+function setupQueueAudit(){
+ const panel=$('queueAudit');
+ if(!s.queue_parts?.length)return;
+ panel.hidden=false;
+ let all=null,selected=[],offset=0,loading=false;
+ const size=10;
+ const pending=t=>!['已确认','未查到公开记录'].includes(t.result);
+ function show(){
+  const query=$('queueQuery').value.trim().toUpperCase(),filter=$('queueFilter').value;
+  selected=all.filter(t=>t.id.includes(query)&&(!filter||(filter==='pending'?pending(t):filter===t.result)));
+  $('queueNote').textContent='本次导出 '+dateLabel(s.time)+' · 符合筛选 '+number(selected.length)+' / '+number(all.length)+' 个';
+  $('queueDownload').disabled=!selected.length;
+  $('queueRows').innerHTML=selected.slice(offset,offset+size).map(t=>
+   '<article><div><b>'+esc(t.id)+'</b><small><a target="_blank" rel="noopener noreferrer" href="https://cveawg.mitre.org/api/cve-id/'+encodeURIComponent(t.id)+'">查看公开来源 ↗</a></small></div>'+
+   '<div><b class="'+(pending(t)?'due':'')+'">'+esc(t.result)+'</b><small>查询方式　'+esc(t.method)+'</small></div>'+
+   '<div>已知状态　'+esc(t.status||'未知')+'<small>最近有效响应　'+esc(t.checked?dateLabel(t.checked):'无记录')+'</small></div></article>').join('');
+  $('queueNav').hidden=selected.length<=size;
+  $('queuePrev').disabled=!offset;$('queueNext').disabled=offset+size>=selected.length;
+  $('queuePage').textContent=(1+offset/size)+' / '+Math.ceil(selected.length/size);
+ }
+ panel.ontoggle=async()=>{
+  if(!panel.open||all||loading)return;
+  loading=true;$('queueNote').textContent='正在读取补查明细…';
+  try{
+   const data=(await Promise.all(s.queue_parts.map(part))).flat();
+   if(data.length!==s.sources['CVE-upstream'].queue.total)throw Error('count');
+   all=data;
+   for(const result of new Set(all.map(t=>t.result)))$('queueFilter').add(new Option(result,result));
+   $('queueFilters').hidden=false;show();
+  }catch{
+   $('queueNote').textContent='补查明细缺失或与当前批次不符。请在导出完成后刷新。';
+  }finally{loading=false}
+ };
+ $('queueQuery').oninput=$('queueFilter').onchange=()=>{offset=0;show()};
+ $('queuePrev').onclick=()=>{offset-=size;show()};
+ $('queueNext').onclick=()=>{offset+=size;show()};
+ $('queueDownload').onclick=()=>downloadCSV('openharmony-queue-'+s.as_of+'.csv',[
+  ['编号',t=>t.id],['本轮结果',t=>t.result],['查询方式',t=>t.method],['已知状态',t=>t.status],
+  ['最近有效响应时间 UTC',t=>t.checked],['公开查询入口',t=>t.url]],selected);
+}
+setupQueueAudit();
 function syncDetail(obj){
  const full=obj?.latest_full;
  const snapshot=!s.offline&&s.mode==='full';

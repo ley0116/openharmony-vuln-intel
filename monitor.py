@@ -20,6 +20,7 @@ import governance
 import insight
 import ledger
 import operations
+import queue_audit
 import collect
 import reporting
 import routing
@@ -253,7 +254,9 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     result = merge(rows, checks, public, state, letters, cves, community, extra)
     # Small bounded ID lookups may advance on fast polls even when the
     # expensive version feeds are read exclusively from cache.
-    upstream_states(result, offline)
+    queue_items = upstream_states(result, offline)
+    if not offline:
+        queue_audit.validate(queue_items, sources.stats["CVE-upstream"]["queue"])
     insight.ratings(result, rows, cves, public, packages, extra, upstream)
     stages = {x["branch"]: x["stage"] for x in phases}
     index = {t["id"]: t for t in result}
@@ -622,13 +625,17 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     stats["seconds_to_export"] = round(time.time() - started, 3)
     if initialize:
         stats["delta"] = ledger.initialize(storage, result, inv, checks, stats, docs)
-    dashboard.export(stats, result, inv)
+    queue_rows = list(queue_audit.rows(queue_items))
+    table("upstream_queue", queue_rows, queue_audit.FIELDS)
+    dashboard.export(stats, result, inv, None if offline else queue_rows)
     dump(OUT / "summary.json", stats)
     run = None
     if not offline:
         db = storage.connect()
         try:
-            run = storage.log_run(db, started, time.time(), stats["mode"], stats["sources"], issues)
+            telemetry = stats["sources"].copy()
+            telemetry["CVE-upstream"] = dict(telemetry["CVE-upstream"], items=queue_items)
+            run = storage.log_run(db, started, time.time(), stats["mode"], telemetry, issues)
         finally:
             db.close()
         sig = scheduler.signature(

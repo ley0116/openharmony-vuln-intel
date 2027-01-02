@@ -400,6 +400,12 @@ class PollRecovery(unittest.TestCase):
         first = monitor.report(False, [])
         self.assertEqual(get.call_count, 12)
         self.assertEqual(first["sources"]["CVE-upstream"]["deferred"], 1)
+        self.assertNotIn("items", first["sources"]["CVE-upstream"])
+        self.assertEqual(first["queue_parts"], ["data/queue-0"])
+        self.assertEqual(len(collect.load(self.out / "data/queue-0.json")), 13)
+        with closing(monitor.operations.read_only(self.db)) as db:
+            original = monitor.operations.queue_audit.report(db, pending_only=True)
+            self.assertEqual([r["id"] for r in original["records"]], [cases[-1]["id"]])
         second = scheduler.fast([], monitor.report)
         self.assertEqual(get.call_count, 13)
         self.assertEqual(second["mode"], "fast")
@@ -412,10 +418,18 @@ class PollRecovery(unittest.TestCase):
         with closing(storage.connect()) as db:
             status = monitor.operations.snapshot(db)
             self.assertEqual(status["counts"]["builds"], 2)
+            reconciled = monitor.operations.queue_audit.report(db, compare=original["seq"])
+            self.assertEqual(reconciled["comparison"]["confirmed"], [cases[-1]["id"]])
+            self.assertEqual(reconciled["pending"], 0)
             self.assertEqual(status["counts"]["delivery_logs"], 0)
             self.assertEqual(status["upstream"]["queue"]["confirmed"], 13)
             self.assertEqual(status["latest_full"]["state"], "degraded")
             self.assertEqual(status["runs"][0]["mode"], "fast")
+        (self.out / "data/queue-0.js").unlink()
+        self.assertIsNone(scheduler.previous_poll())
+        monitor.report(True, [])
+        self.assertNotIn("queue_parts", collect.load(self.summary))
+        self.assertEqual(len((self.out / "upstream_queue.csv").read_text(encoding="utf-8-sig").splitlines()), 1)
 
     def test_damaged_summary_without_baseline_requires_explicit_recovery(self):
         self.simulated_sources()

@@ -139,6 +139,18 @@ def previous_poll():
     except (OSError, sqlite3.Error, ValueError):
         return None
     shards = summary.get("shards")
+    queue = summary.get("sources", {}).get("CVE-upstream", {}).get("queue")
+    if queue is not None:
+        count = queue.get("total") if isinstance(queue, dict) else None
+        parts = summary.get("queue_parts")
+        if (type(count) is not int or count < 0 or not isinstance(parts, list)
+                or len(parts) != (count + SHARD_SIZE - 1) // SHARD_SIZE
+                or not (OUT / "upstream_queue.csv").is_file()):
+            return None
+        for i, name in enumerate(parts):
+            if name != f"data/queue-{i}" or not all(
+                    (OUT / (name + ext)).is_file() for ext in (".js", ".json")):
+                return None
     if not (OUT / "index.html").is_file() or not isinstance(shards, dict) or shards.keys() != GROUPS.keys():
         return None
     groups = summary.get("groups")
