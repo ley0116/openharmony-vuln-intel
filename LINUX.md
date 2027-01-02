@@ -1,31 +1,34 @@
-# OpenHarmony 漏洞情报 · v2.3 Linux 服务器正式版
+# OpenHarmony 漏洞情报 · v2.4 Linux 服务器正式版
 
 适用于需要长期跟踪公开公告、第三方组件和维护分支的服务器。Windows 历史版本的适用范围和启动方式见[仓库使用说明](https://github.com/ley0116/openharmony-vuln-intel#windows)。Linux 入口为 `oh-intel`，采集和看板可分开运行。首次安装不会启用后台任务或发送群消息。
 
-[v2.3 发布说明](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.3) · [下载正式包](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz) · [下载校验文件](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz.sha256) · [正式验收](https://github.com/ley0116/openharmony-vuln-intel/blob/main/verification/v23/release.md)
+[v2.4 发布说明](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.4) · [下载正式包](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.4/oh-intel-linux.tar.gz) · [下载校验文件](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.4/oh-intel-linux.tar.gz.sha256) · [v2.4 正式验收](https://github.com/ley0116/openharmony-vuln-intel/blob/main/verification/v24/release.md) · [历史 v2.3 验收](https://github.com/ley0116/openharmony-vuln-intel/blob/main/verification/v23/release.md)
 
 ## 版本与常用命令
 
-**适用版本**　v2.3 Linux 正式包，程序来自 [main 合并提交 2279d97](https://github.com/ley0116/openharmony-vuln-intel/commit/2279d973e444b79a4d0c9c982e6392ea3980c4b1)。包内附带 2026-12-29 的公开历史快照。新安装请先按第 1 节在空目录验收，再按第 2 节部署 systemd 或选择 Docker 看板。升级现有实例请先备份并在副本上验证。不要对已有数据库运行首次初始化。
+**适用版本**　v2.4 Linux 正式包，程序来自 [main 合并提交 003a2be](https://github.com/ley0116/openharmony-vuln-intel/commit/003a2be50648a1d137d2a3013704e14d15db9766)。包内附带 2026-12-29 的公开历史快照，并完整包含 PR #24–#32 全部改进（批次一致性、复核 `_basis` 绑定、来源轮询历史、公告发布窗口、跨年保护、索引与正文自愈、上游队列逐号对账、双端 24 项命令对称与残留导出自动清理）。新安装请先按第 1 节在空目录验收，再按第 2 节部署 systemd 或选择 Docker 看板。升级现有实例请先备份并在副本上验证。不要对已有数据库运行首次初始化。
 
 | 命令 | 用途与边界 |
 |---|---|
 | `./oh-intel init` | 创建虚拟环境，带数据的构建在空目录导入快照 |
 | `./oh-intel initialize` | 从已导入的缓存首次建立 13 表数据库。已有库拒绝重复初始化，不建立通知渠道基线 |
 | `./oh-intel status` | 最近 12 次写库和采集状态 |
+| `./oh-intel sources [--key notices] [--limit 12]` | 按来源查询轮询记录与耗时 |
+| `./oh-intel queue [--at SEQ] [--compare SEQ] [--pending-only]` | 按编号追溯上游补查队列与跨轮对账 |
 | `./oh-intel history CVE-2026-160841` | 最近 25 条修订及当前复核摘要 |
 | `./oh-intel reviews [--stale-only]` | 按编号、分支、仓库取最新复核，可只列证据变化项 |
 | `./oh-intel template CVE-2026-160841 --repo third_party_libcoap -o /private/draft.json` | 预填待确认模板。可选 `--branch` 和 `--repo` 以本机命中为准，省略 `-o` 输出到终端 |
 | `./oh-intel backup /private/oh-before.db` | 只读在线备份，验证完整性，目标必须是新文件 |
 | `./oh-intel review /private/draft.json` | 人工核对 13 个字段后追加复核。与 watch 共用写锁，冲突退出 75 |
-| `./oh-intel offline` 和 `./oh-intel verify` | 只读合并已有复核、更新导出，核验分组和来源一致性 |
-| `.venv/bin/python -X utf8 replay.py` | 临时库模拟 7 个阶段，`--json` 打印结构化结果，无真实网络或回执 |
-| `./oh-intel serve` | 只在 127.0.0.1:8765 提供静态文件和两项只读查询 |
-| `./oh-intel check-dashboard [--port 8765]` | 检查首页和状态接口。没有入库批次、缺少页面或连不上服务时返回非零 |
+| `./oh-intel offline` 和 `./oh-intel verify [--consistent]` | 只读合并已有复核、更新导出；`verify` 执行 8 组 PASS，`--consistent` 追加第 9 组写库与页面对齐校验 |
+| `./oh-intel replay [--json]` | 临时库模拟 7 个阶段，`--json` 打印结构化结果，无真实网络或回执 |
+| `./oh-intel demo` | 生成离线路由与飞书/QQ 预警卡片演示页（不真实外发，仅本地演示） |
+| `./oh-intel serve` | 只在 127.0.0.1:8765 提供静态文件和只读查询接口 |
+| `./oh-intel check-dashboard [--consistent] [--port 8765]` | 检查首页和状态接口，`--consistent` 额外校验写库与页面批次对齐 |
 
-`status`、`history`、`reviews`、`template`、`backup` 可与采集并行。启动器切换到安装目录后解释相对路径。模板和备份请选择有权限的私有目录，禁止写入 output。使用 systemd 时如需写复核，先停采集服务，由服务账号执行 `review`、`offline` 和 `verify` 后恢复原运行状态。
+`status`、`sources`、`queue`、`history`、`reviews`、`template`、`backup` 可与采集并行。启动器切换到安装目录后解释相对路径。模板和备份请选择有权限的私有目录，禁止写入 output。使用 systemd 时如需写复核，先停采集服务，由服务账号执行 `review`、`offline` 和 `verify` 后恢复原运行状态。
 
-看板有运行概览、维护分支、组件与 SBOM、情报检索、数据质量五栏。可核对 `output/source_status.csv`、`ratings.csv`、`inventory.csv`、`unmapped.csv`、`coverage.csv` 和 `sbom/*.cdx.json`。Linux 执行全套测试，Windows 跳过 6 项 Linux 专项。`verify.py` 保留 8 组 PASS。七阶段模拟与真实外发、长期稳定性分别验收。
+看板有运行概览、维护分支、组件与 SBOM、情报检索、数据质量五栏。可核对 `output/source_status.csv`、`upstream_queue.csv`、`ratings.csv`、`inventory.csv`、`unmapped.csv`、`coverage.csv` 和 `sbom/*.cdx.json`。Linux 执行全套 238 项测试，Windows 跳过 6 项 Linux 专项。`verify.py` 保留 8 组 PASS，`--consistent` 共 9 组 PASS。七阶段模拟与真实外发、长期稳定性分别验收。
 
 ```bash
 curl -fsS http://127.0.0.1:8765/api/status
@@ -38,7 +41,7 @@ curl -fsS 'http://127.0.0.1:8765/api/history?id=CVE-2026-160841'
 
 ### 可选 Docker 看板
 
-v2.3 发布包及其 systemd 安装目录已包含 Dockerfile、docker-compose.yml 和 .dockerignore。v2.2 正式包不含这些文件。使用原生 Linux、BuildKit 和支持 `up --wait` 的 Docker Compose。容器使用主机网络，只监听回环地址。主机网络不提供额外网络隔离。请先确认 8765 空闲。
+v2.4 发布包及其 systemd 安装目录已包含 Dockerfile、docker-compose.yml 和 .dockerignore。v2.2 正式包不含这些文件。使用原生 Linux、BuildKit 和支持 `up --wait` 的 Docker Compose。容器使用主机网络，只监听回环地址。主机网络不提供额外网络隔离。请先确认 8765 空闲。
 
 **在新解压目录运行**　用有 Docker 使用权限的普通账号操作。只在全新目录执行前三步，已有数据库直接执行 `export` 及后续命令。已初始化的旧目录需先由数据所有者创建 `state/inbox`。
 
@@ -79,33 +82,34 @@ sudo systemctl enable --now oh-intel-dashboard
 
 ```bash
 set -eu
-release=https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3
+release=https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.4
 curl -fL --retry 3 --proto '=https' --proto-redir '=https' "$release/oh-intel-linux.tar.gz" -o oh-intel-linux.tar.gz
 curl -fL --retry 3 --proto '=https' --proto-redir '=https' "$release/oh-intel-linux.tar.gz.sha256" -o oh-intel-linux.tar.gz.sha256
 ```
 
-正式压缩包 SHA-256 为 `8d20f3b1b280d9b94e2442b7ca6a3ed88d65bb89b3ffba877c72eb9962af8a68`。以下步骤可离线执行。已有数据库请跳过首次建库。
+正式压缩包 SHA-256 为 `ecdabc917d13eba38cb3ec0e0a93f1803ae9c3d89643e002128decf581c0e720`。以下步骤可离线执行。已有数据库请跳过首次建库。
 
 ```bash
 set -eu
 sha256sum -c oh-intel-linux.tar.gz.sha256
-echo '8d20f3b1b280d9b94e2442b7ca6a3ed88d65bb89b3ffba877c72eb9962af8a68  oh-intel-linux.tar.gz' | sha256sum -c -
+echo 'ecdabc917d13eba38cb3ec0e0a93f1803ae9c3d89643e002128decf581c0e720  oh-intel-linux.tar.gz' | sha256sum -c -
 tar -xzf oh-intel-linux.tar.gz
 cd oh-intel
 ./oh-intel init
 ./oh-intel test
 ./oh-intel initialize
-./oh-intel verify
+./oh-intel verify --consistent
 ./oh-intel status
 ./oh-intel offline
 ./oh-intel verify
+./oh-intel replay
 ```
 
 校验失败时停止解压。发布包附带经过哈希校验的纯 Python 依赖和来自 [v2.1](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.1) 的公开缓存，快照日期为 **2026-12-29**。`init` 仅在 cache、state 和 output 三个目录均不存在时导入快照，重复初始化保留本地数据。首次验收使用干净目录，避免与历史采集结果混用。离线复算不会更新通知检查点。
 
 **首次导入失败时**　快照会先解压到临时目录，解压失败后可校验并恢复发布包，再执行 `./oh-intel init`。若旧版已留下不完整的数据目录，请在新目录重新验收，保留原目录以便核对。初始化与采集、重算、导入互斥，退出码 75 表示应等写入任务结束后再试。
 
-**v2.3 离线验收基准**　Linux 应执行 200 项测试。建库和离线复算后各有 8 组 PASS。快照包含 12 个 NVD 年份、4 个维护分支、748 条组件声明、17,507 条情报和 211,320 条版本证据。在线刷新后这些数字会变化。版本命中仍需人工核对补丁、配置及产品构建。
+**v2.4 离线验收基准**　Linux 应执行 238 项测试（Windows 跳过 6 项 Linux 专项）。首次建库 `./oh-intel verify --consistent` 通过 9 组 PASS，离线复算 `./oh-intel verify` 通过 8 组 PASS，`./oh-intel replay` 通过 7 个阶段。快照包含 12 个 NVD 年份、4 个维护分支、748 条组件声明、17,507 条情报和 211,320 条版本证据。在线刷新后这些数字会变化。版本命中仍需人工核对补丁、配置及产品构建。
 
 运行 `./oh-intel serve`，看板只监听服务器的 `127.0.0.1:8765`。在个人电脑另开终端，将下方 user 和 server 换成登录用户及主机地址。
 
@@ -149,7 +153,7 @@ sudo -u oh-intel /opt/oh-intel/oh-intel health
 
 首次在线轮次完成前，last_poll.json 或本机数据库可能尚未生成。服务处于 active 只表示进程在运行。检查 summary.json 的 as_of、offline、warnings、sources、optional_unavailable 和 last_poll.json 中的 time、failed、warnings，判断数据实际刷新情况。来源失败或限流时可能保留缓存，年度索引无法恢复时保留上次有效结果，需结合日志判断时效。
 
-**v2.3 上游编号补查**　`./oh-intel status` 的 `latest_full` 保留最近全量轮次，`upstream.queue.pending` 为最近一次上游编号补查后仍待处理的数量。旧库尚无此记录时返回 null。即使其他输入未变，增量轮询也会继续到期的补查。每轮最多查 12 个，失败后等待 12 小时，未查到公开记录单列。无需重启服务追赶进度。七天 health 的延后次数可能重复计入同一编号。
+**v2.4 上游编号补查与对账**　`./oh-intel status` 的 `latest_full` 保留最近全量轮次，`upstream.queue.pending` 为最近一次上游编号补查后仍待处理的数量。旧库尚无此记录时返回 null。即使其他输入未变，增量轮询也会继续到期的补查。每轮最多查 12 个，失败后等待 12 小时，未查到公开记录单列。无需重启服务追赶进度。七天 health 的延后次数可能重复计入同一编号。
 
 ## 3　按需接入通知
 
@@ -187,9 +191,9 @@ sudo -u oh-intel /opt/oh-intel/oh-intel health
 
 Git 源码不带 wheel 和缓存。普通用户在仓库根目录运行 `bash oh-intel init`，需能联网安装依赖并有完整 venv。之后依次运行 `bash oh-intel bootstrap`、`bash oh-intel update` 和 `bash oh-intel verify`。源码安装 systemd 服务时同样需要先在服务目录中完成在线基线和首次更新。
 
-**后续源码功能**　v2.3 正式附件不含 `sources`、`replay`、`demo`、`check-dashboard --consistent`、`verify --consistent`、分片与 SBOM 残留清理及校验、筛选结果 CSV 导出或带 `_basis` 的复核模板。仅在运行当前源码时，按[源码操作说明](https://github.com/ley0116/openharmony-vuln-intel/blob/main/docs/review/operations.md)验证这些功能。旧导出需先用当前程序重算。离线复算不产生新的写库批次，核验离线文件请用 `verify`。
+**随包 24 项对称命令**　v2.4 正式附件已与 Windows/跨平台 `oh_intel.py` 完全对齐（24/24）：`init`、`test`、`initialize`、`offline`、`verify`、`replay`、`demo`、`serve`、`check-dashboard`、`status`、`sources`、`queue`、`history`、`reviews`、`template`、`backup`、`review`、`bootstrap`、`update`、`fast`、`watch`、`health`、`bridge`、`inventory`。用法详见[源码操作说明](https://github.com/ley0116/openharmony-vuln-intel/blob/main/docs/review/operations.md)。离线复算不产生新的写库批次，核验离线文件请用 `verify`。
 
-在 Git 工作区构建当前源码的本地测试包时，先准备 v2.1 的原始 `OpenHarmony.zip`，再运行以下命令。构建脚本验证原始压缩包和每个依赖的 SHA-256。测试包包含当前源码，摘要随代码和手册变化，分目录保存。需要已发布的 v2.3 时请下载本页顶部的正式附件。
+在 Git 工作区构建当前源码的本地测试包时，先准备 v2.1 的原始 `OpenHarmony.zip`，再运行以下命令。构建脚本验证原始压缩包和每个依赖的 SHA-256。测试包包含当前源码，摘要随代码和手册变化，分目录保存。需要已发布的 v2.4 时请下载本页顶部的正式附件。
 
 ```bash
 python3 -m pip download --only-binary=:all: --platform any --implementation py --abi none \
