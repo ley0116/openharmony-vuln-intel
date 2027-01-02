@@ -62,7 +62,23 @@ def audit():
     assert Counter(t["group"] for t in recs) == s["groups"]
     assert len(list(rows("all"))) == len(recs)
     sa = list(rows("advisories"))
-    assert len(sa) == s["rows"] and len({r["月份"] for r in sa}) == s["months"]
+    months = sorted({r["月份"] for r in sa})
+    assert len(sa) == s["rows"] and len(months) == s["months"]
+    assert months == s["bulletin_months"] == [r["公告月"] for r in rows("bulletin_index")]
+    assert months[-1] == s["latest"] == s["history"]["to"]
+    assert months[0] == s["history"]["from"]
+    if not s["offline"]:
+        window = s["bulletin_window"]
+        assert window["month"] == s["as_of"][:7]
+        assert window["state"] in {"waiting", "available", "unverified", "missing", "unread", "direct"}
+        if window["state"] in {"available", "direct"}:
+            assert window["month"] in months
+        if window["state"] == "direct":
+            assert window["probe"] == "found" and s["history"]["direct"] == [window["month"]]
+            assert window["month"] not in s["history"]["cached_only"]
+        if window["state"] == "waiting":
+            assert window["month"] not in months and s["as_of"] < window["checkpoint"]
+            assert window["probe"] == "absent"
     assert len({r["编号"] for r in sa}) == s["unique"]
     assert all(x["月份"] in keys[x["编号"]]["months"] for x in sa)
     official = defaultdict(set)

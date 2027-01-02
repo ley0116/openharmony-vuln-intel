@@ -34,7 +34,7 @@ def change_summary(message):
     return message
 
 
-def degraded_inputs():
+def degraded_inputs(*, ignore_month=False):
     # Cached optional metadata must not indefinitely suspend daily digests.
     optional = {
         # Only failure of both Release SIG endpoints raises a global warning.
@@ -52,7 +52,8 @@ def degraded_inputs():
         "Chrome",
         "watchvuln",
     }
-    return bool(issues) or any(v["failed"] for k, v in sources.stats.items() if k not in optional)
+    unresolved = any(not ignore_month or issue != collect.MONTH_WARNING for issue in issues)
+    return unresolved or any(v["failed"] for k, v in sources.stats.items() if k not in optional)
 
 
 @contextmanager
@@ -95,6 +96,8 @@ def valid_months(summary):
 def save_baseline(summary):
     """Save only after the report has been exported, independently of poll.json."""
     data = {key: summary[key] for key in ("months", "as_of", "latest", "latency")}
+    if "bulletin_months" in summary:
+        data["bulletin_months"] = summary["bulletin_months"]
     digest = hashlib.sha256(storage.pack(data).encode()).hexdigest()
     dump(CHECK.with_name("report-baseline.json"), {"data": data, "sha256": digest})
 
@@ -202,8 +205,8 @@ def fast(channels, report):
     if changed or upstream_due(summary):
         print("快流发现输入变动" if changed else "上游编号补查到期", "复用慢流缓存重算", flush=True)
         return report(False, channels, True, (pages, english, mail, months, community, events, start))
-    if window and window["state"] not in ("available", "waiting"):
-        issues.append("本月尚未检索到安全公告")
+    if window and collect.needs_month_warning(window):
+        issues.append(collect.MONTH_WARNING)
     if missing_index:
         issues.append("未安装 CVE List 基线，可运行 python cvelist.py --bootstrap")
     dashboard.begin(OUT)

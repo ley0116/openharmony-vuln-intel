@@ -146,6 +146,20 @@ def previous_summary():
     return {}
 
 
+def known_bulletins(previous):
+    """Prefer the verified month set. Older installations only have the CSV index."""
+    known = set(previous.get("bulletin_months", []))
+    known.update(scheduler.verified_baseline().get("bulletin_months", []))
+    if not known and (OUT / "bulletin_index.csv").is_file():
+        with (OUT / "bulletin_index.csv").open(encoding="utf-8-sig", newline="") as f:
+            exported = {row.get("公告月") for row in csv.DictReader(f)}
+        if len(exported) == previous["months"] and previous.get("latest") in exported:
+            known.update(m for m in exported if m)
+    if previous.get("latest"):
+        known.add(previous["latest"])
+    return known
+
+
 def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     started = inputs[-1] if inputs else time.time()
     if not inputs:
@@ -156,6 +170,10 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     pages = inputs[0] if inputs else notices(offline)
     if previous and len(pages) < previous["months"]:
         raise RuntimeError("公告数量下降，保留上次结果并检查来源")
+    if previous:
+        lost = known_bulletins(previous).difference(pages)
+        if lost:
+            raise RuntimeError("历史公告缺失 " + ",".join(sorted(lost)) + "，保留上次结果并检查来源")
     # Freeze lifecycle cutoffs and month windows for offline classroom replays.
     as_of = date.today()
     if offline:
@@ -183,7 +201,8 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     month = max(pages)
     if quick and set(active) != set(previous.get("branches", {})):
         quick = False
-    if quick and load(scheduler.CHECK, {}).get("degraded"):
+    checkpoint = load(scheduler.CHECK, {}) if quick else {}
+    if quick and checkpoint.get("requires_full", checkpoint.get("degraded")):
         issues.append("本轮沿用降级数据，待完整采集后重新确认")
     cached = offline or quick
     print("SA", len(pages), month, active, flush=True)
@@ -287,6 +306,7 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
         "offline": offline,
         "latest": month,
         "months": len(pages),
+        "bulletin_months": sorted(pages),
         "rows": len(rows),
         "unique": len({x["id"] for x in rows}),
         "no_cve": sum(not x["id"].startswith("CVE-") for x in rows),
@@ -368,8 +388,8 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     if not offline:
         window = collect.bulletin_window(pages, disclosure_index, as_of, started)
         stats["bulletin_window"] = window
-        if window["state"] not in ("available", "waiting"):
-            issues.append("本月尚未检索到安全公告")
+        if collect.needs_month_warning(window):
+            issues.append(collect.MONTH_WARNING)
     if any(p["version"] == "" for p in inv):
         issues.append("存在缺失版本，请查看组件清单")
     degraded = scheduler.degraded_inputs()
@@ -620,6 +640,7 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
                 "branches": active,
                 "signature": sig,
                 "degraded": degraded,
+                "requires_full": scheduler.degraded_inputs(ignore_month=True),
                 "corrections": corrections,
             },
         )

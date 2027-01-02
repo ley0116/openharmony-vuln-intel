@@ -280,6 +280,104 @@ class PollRecovery(unittest.TestCase):
             scheduler.fast([], monitor.report)
         self.assertEqual([path.read_bytes() for path in good], before)
 
+    def test_new_month_cannot_hide_lost_history_even_after_summary_damage(self):
+        pages = self.simulated_sources()
+        monitor.report(False, [])
+        pages["2026-12"] = pages.pop("2026-10")
+        old = (self.out / "bulletin_index.csv").read_bytes()
+        for damaged in (False, True):
+            if damaged:
+                self.summary.write_text("{")
+            with self.assertRaisesRegex(RuntimeError, "2026-10"):
+                scheduler.fast([], monitor.report)
+            self.assertEqual(old, (self.out / "bulletin_index.csv").read_bytes())
+            with closing(storage.connect()) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM builds").fetchone()[0], 1)
+
+    def test_legacy_bulletin_index_retains_specific_months(self):
+        pages = self.simulated_sources()
+        monitor.report(False, [])
+        previous = collect.load(self.summary)
+        previous.pop("bulletin_months")
+        collect.dump(self.summary, previous)
+        (self.root / "report-baseline.json").unlink()
+        pages["2026-12"] = pages.pop("2026-10")
+        with self.assertRaisesRegex(RuntimeError, "2026-10"):
+            monitor.report(False, [])
+
+    def stable_month_fixture(self):
+        self.enterContext(patch.object(scheduler, "issues", collect.issues))
+        self.enterContext(patch.object(collect, "CACHE", self.root))
+        for mod in (scheduler, monitor):
+            self.enterContext(patch.object(mod, "date", wraps=date)).today.return_value = date(2027, 1, 6)
+        monitor.public_policy.return_value = {
+            "lifecycle": {"body": "LTS 主动维护 2 年",
+                          "url": "https://example.org/policy", "ts": 1_797_000_000}
+        }
+
+    def test_fast_publication_clears_only_the_month_warning(self):
+        pages = self.simulated_sources()
+        pages["2026-12"] = pages.pop("2026-10")
+        self.stable_month_fixture()
+        first = monitor.report(False, [])
+        self.assertIn("本月尚未检索到安全公告", first["warnings"])
+        pages["2027-01"] = dict(pages["2026-12"])
+        fresh = scheduler.fast([], monitor.report)
+        self.assertEqual(fresh["latest"], "2027-01")
+        self.assertEqual(fresh["bulletin_window"]["state"], "available")
+        self.assertEqual(fresh["warnings"], [])
+        self.assertFalse(collect.load(scheduler.CHECK)["degraded"])
+        self.assertFalse(scheduler.fast([], monitor.report)["changed"])
+
+    def test_unrelated_failure_still_requires_full_collection(self):
+        pages = self.simulated_sources()
+        self.stable_month_fixture()
+        monitor.governance.fetch_notices.return_value = ([], {"available": False, "listed": 1, "read": 0})
+        monitor.report(False, [])
+        pages["2027-01"] = dict(pages["2026-11"])
+        new = scheduler.fast([], monitor.report)
+        self.assertIn("本轮沿用降级数据，待完整采集后重新确认", new["warnings"])
+
+    def test_direct_publication_then_index_convergence_and_idle(self):
+        real_notices = collect.notices
+        pages = self.simulated_sources()
+        self.stable_month_fixture()
+        months = ["2026-11", "2026-12"]
+        template = pages["2026-11"]["body"]
+        published = False
+
+        def fetch(url):
+            if url == collect.PRIMARY + "README.md":
+                body = "\n".join(f"/{m[:4]}/{m}.md" for m in months)
+            else:
+                month = url[-10:-3]
+                if month == "2027-01" and not published:
+                    return Mock(status_code=404, ok=False)
+                body = f"## {month[:4]}年{int(month[5:])}月安全漏洞\n" + template
+            return Mock(status_code=200, ok=True, content=body.encode())
+
+        self.enterContext(patch.object(collect, "get", side_effect=fetch))
+        self.enterContext(patch.object(collect, "observations", {}))
+        monitor.notices.side_effect = collect.notices.side_effect = (
+            lambda *args: real_notices(*args, as_of=date(2027, 1, 6))
+        )
+        first = monitor.report(False, [])
+        self.assertEqual(first["bulletin_window"]["state"], "missing")
+        published = True
+        direct = scheduler.fast([], monitor.report)
+        self.assertEqual(direct["history"]["direct"], ["2027-01"])
+        self.assertEqual(direct["history"]["cached_only"], [])
+        self.assertEqual(direct["warnings"], [])
+        self.assertEqual(direct["months"], 3)
+        months.append("2027-01")
+        indexed = scheduler.fast([], monitor.report)
+        self.assertEqual(indexed["history"]["direct"], [])
+        self.assertEqual(indexed["history"]["indexed"], 3)
+        self.assertEqual(indexed["bulletin_window"]["state"], "available")
+        self.assertFalse(scheduler.fast([], monitor.report)["changed"])
+        with closing(storage.connect()) as db:
+            self.assertEqual(db.execute("SELECT COUNT(*) FROM builds").fetchone()[0], 3)
+
     def test_unchanged_fast_poll_drains_upstream_and_stops_rebuilding(self):
         self.simulated_sources()
         cases = [dict(id=f"CVE-2026-{n:04}", repo="example", component="example",
