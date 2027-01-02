@@ -53,6 +53,23 @@ python -X utf8 health.py --interval 15
 
 `health.py`、`operations.py status` 和本机看板都从历史库读取最近一次补查。使用 `upstream.queue.pending` 判断还剩多少编号，`deferred_source_calls_7d` 统计七天内各轮延后次数之和，同一编号可能多次计入。可对照[实机复测与看板截图](../../verification/v23/upstream.md)。
 
+### 按编号核对上游补查进度
+
+在看板「数据质量」中展开「查看和导出上游编号补查明细」，可按编号和本轮结果筛选。每页显示 10 条，导出包含所有匹配行。同步生成的 `output/upstream_queue.csv` 是当前导出的快照。离线重建只写表头，历史对账仍从数据库读取。
+
+```sh
+python oh_intel.py sources --key CVE-upstream --limit 12
+python oh_intel.py queue
+python oh_intel.py queue --pending-only
+python oh_intel.py queue --at 369 --compare 343 --pending-only
+```
+
+示例中的 343 和 369 请换成本机包含 CVE-upstream 的两次轮询序号（overall.seq），不要使用数据批次号。省略 `--at` 默认读取最近一次包含该来源的轮询。`--pending-only` 仅过滤 records，不影响总数和对账分组。
+
+- 从较早一轮待补查的编号出发，confirmed 表示本轮有明确状态，absent 表示未查到公开记录，pending 表示仍需处理，outside 表示已离开本轮队列。只有 confirmed 计入已确认。未查到记录不能推断为 REJECTED。
+- new_pending 单列本轮新增待处理编号。遇到退避、限流、预算耗尽或失败时，即使有上次状态也要看本轮结果。有效缓存不会产生新请求，最近有效响应时间使用 UTC。
+- 旧轮询未保存明细时返回 `available=false`，不能参与对账。首次升级后请保留一轮完整记录作为基线。
+
 ### 无网络时的七阶段演练
 
 运行 `python -X utf8 replay.py`（当前源码在 Linux 与 Windows 下亦可执行 `./oh-intel replay` 或 `.\oh-intel replay`），加 `--json` 输出结构化报告。脚本在临时 SQLite 中按模拟时钟依次验证建库、防重复初始化、两渠道静默基线与增量、重复同步、分支迁移、来源降级和补采、复核失效以及在线备份恢复。终端按 7 阶段汇报，模拟发送器只记录测试事件，不读取群凭据，不更新实际实例。演练结果不能作为真实送达或连续运行证明。

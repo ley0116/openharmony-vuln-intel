@@ -8,6 +8,7 @@ import collect
 import health
 import notify
 import operations
+import queue_audit
 import routing
 import scheduler
 import screen
@@ -244,21 +245,31 @@ class MissingUpstreamStatuses(unittest.TestCase):
         ids = [f"CVE-2026-{n:04}" for n in range(87)]
         self.get.side_effect = lambda url, timeout: reply(url.split("/")[-1], "PUBLISHED")
         counts = []
+        sequences = []
+        db = self.enterContext(closing(storage.connect(sources.CACHE / "backfill.sqlite3")))
         for batch in range(8):
             rows = [item(code) for code in ids]
             with (
                 patch("time.time", return_value=1_800_000_000 + 900 * batch),
                 patch.object(sources, "stats", {}),
             ):
-                supplement.upstream_states(rows, False)
+                items = supplement.upstream_states(rows, False)
                 result = sources.stats["CVE-upstream"]
                 q = result["queue"]
+                sequences.append(storage.log_run(db, batch, batch + 1, "fast", {
+                    "CVE-upstream": dict(result, items=items)
+                }, []))
                 self.assertLessEqual(result["requests"], 12)
                 self.assertEqual(q["confirmed"], sum(t["status"] == "PUBLISHED" for t in rows))
                 self.assertEqual(scheduler.upstream_due({"sources": sources.stats}), batch < 7)
                 counts.append(q["pending"])
         self.assertEqual(counts, [75, 63, 51, 39, 27, 15, 3, 0])
         self.assertEqual(self.get.call_count, 87)
+        comparison = queue_audit.report(db, sequences[-1], sequences[1])["comparison"]
+        self.assertEqual(comparison["confirmed"], ids[24:])
+        self.assertEqual(comparison["initial_pending"], 63)
+        for field in ("pending", "new_pending", "absent", "outside"):
+            self.assertEqual(comparison[field], [])
 
     def test_expired_fallback_is_not_counted_as_new_confirmation(self):
         now = 1_800_000_000
@@ -267,11 +278,126 @@ class MissingUpstreamStatuses(unittest.TestCase):
             supplement.upstream_states([item()], False)
         with patch("time.time", return_value=now + 49 * 3600), patch.object(sources, "stats", {}):
             row = item()
-            supplement.upstream_states([row], False, budget=0)
+            items = supplement.upstream_states([row], False, budget=0)
             self.assertEqual(row["status"], "RESERVED")
+            self.assertEqual(items, [(row["id"], "budget_wait", "deferred", "RESERVED", now)])
             q = sources.stats["CVE-upstream"]["queue"]
             self.assertEqual((q["confirmed"], q["pending"], q["budget_wait"]), (0, 1, 1))
         self.assertEqual(self.get.call_count, 1)
+
+    def test_per_id_outcomes_match_real_cache_and_retry_transition(self):
+        now = 1_800_000_000
+        codes = [f"CVE-2026-{n:04}" for n in range(4)]
+        self.get.side_effect = [reply(codes[0], "PUBLISHED"), Mock(status_code=404),
+                                reply("wrong", "REJECTED")]
+        with patch("time.time", return_value=now):
+            items = supplement.upstream_states([item(c) for c in codes], False, budget=3)
+        queue_audit.validate(items, sources.stats["CVE-upstream"]["queue"])
+        self.assertEqual([x[1] for x in items], ["confirmed", "absent", "failed", "budget_wait"])
+        self.assertEqual([x[2] for x in items], ["request", "request", "request", "deferred"])
+        self.assertEqual([x[4] for x in items], [now, now, 0, 0])
+        self.get.side_effect = [reply(codes[-1], "REJECTED")]
+        with patch("time.time", return_value=now + 900), patch.object(sources, "stats", {}):
+            retry = supplement.upstream_states([item(c) for c in codes], False)
+            queue_audit.validate(retry, sources.stats["CVE-upstream"]["queue"])
+            outcomes = {x[0]: x[1:] for x in retry}
+            self.assertEqual(outcomes[codes[0]], ("confirmed", "cache", "PUBLISHED", now))
+            self.assertEqual(outcomes[codes[1]], ("absent", "cache", "", now))
+            self.assertEqual(outcomes[codes[2]], ("backoff", "deferred", "", 0))
+            self.assertEqual(outcomes[codes[3]], ("confirmed", "request", "REJECTED", now + 900))
+
+    def test_failed_refresh_marks_previous_confirmation_as_stale(self):
+        code = "CVE-2026-1234"
+        now = 1_800_000_000
+        self.get.side_effect = [reply(code, "RESERVED"), reply("wrong", "PUBLISHED")]
+        with patch("time.time", return_value=now):
+            supplement.upstream_states([item(code)], False)
+        with patch("time.time", return_value=now + 49 * 3600), patch.object(sources, "stats", {}):
+            rows = supplement.upstream_states([item(code)], False)
+            queue_audit.validate(rows, sources.stats["CVE-upstream"]["queue"])
+            self.assertEqual(rows, [(code, "failed", "request", "RESERVED", now)])
+
+    def test_audit_compares_identical_timestamps_with_different_membership(self):
+        codes = [f"CVE-2026-{n:04}" for n in range(5)]
+        self.get.side_effect = [reply(codes[0], "RESERVED"), Mock(status_code=404)]
+        path = sources.CACHE / "queue.sqlite3"
+
+        def write(db, keys, budget):
+            with patch.object(sources, "stats", {}):
+                items = supplement.upstream_states([item(c) for c in keys], False, budget)
+                stats = sources.telemetry()
+                self.assertNotIn("items", stats["CVE-upstream"])
+                stats["CVE-upstream"].update(items=items, errors=["PRIVATE"])
+                return storage.log_run(db, 100, 101, "fast", stats, [])
+
+        with closing(storage.connect(path)) as db:
+            before = write(db, codes[:4], 0)
+            after = write(db, codes[:3] + codes[4:], 2)
+            idle = storage.log_run(db, 100, 101, "fast", {}, [])
+        with closing(operations.read_only(path)) as db:
+            report = queue_audit.report(db, compare=before, pending_only=True)
+            self.assertEqual(report["seq"], after)
+            self.assertNotIn("PRIVATE", str(report))
+            self.assertEqual(report["comparison"], dict(
+                seq=before, initial_pending=4, confirmed=codes[:1], absent=codes[1:2],
+                pending=codes[2:3], outside=codes[3:4], new_pending=codes[4:]))
+            self.assertEqual([r["id"] for r in report["records"]], codes[2:3] + codes[4:])
+            self.assertEqual(queue_audit.report(db, before)["pending"], 4)
+            self.assertRaises(ValueError, queue_audit.report, db, idle)
+            self.assertRaises(ValueError, queue_audit.report, db, before, after)
+            self.assertRaises(ValueError, queue_audit.report, db, 0)
+            self.assertRaises(ValueError, queue_audit.report, db, 2**63)
+
+    def test_legacy_missing_and_invalid_audit_evidence_never_claim_success(self):
+        with closing(storage.connect(sources.CACHE / "legacy.sqlite3")) as db:
+            self.assertFalse(queue_audit.report(db)["available"])
+            storage.log_run(db, 1, 2, "fast", {"CVE-upstream": {"deferred": 1}}, [])
+            self.assertFalse(queue_audit.report(db)["available"])
+            items = supplement.upstream_states([item()], False, budget=0)
+            row = sources.telemetry()["CVE-upstream"]
+            for invalid in ([], items * 2, [("PRIVATE", *items[0][1:])],
+                            [(*items[0][:-1], float("nan"))]):
+                storage.log_run(db, 3, 4, "full", {"CVE-upstream": dict(row, items=invalid)}, [])
+                self.assertRaises(ValueError, queue_audit.report, db)
+            storage.log_run(db, 5, 6, "fast", {"CVE-upstream": dict(row, items=items)}, [], failed=True)
+            self.assertFalse(queue_audit.report(db)["available"])
+
+    def test_wrong_id_or_invalid_cache_must_be_refetched_within_budget(self):
+        code = "CVE-2026-1234"
+        url = "https://cveawg.mitre.org/api/cve-id/" + code
+        cache = sources.cachepath("CVE-upstream", url)
+        for broken in [dict(ok=True, url=url+"0", ts=1234, value="REJECTED"),
+                       dict(ok=True, url=url, ts=1234, value="garbage"),
+                       dict(ok=True, url=url, ts=1234567, value="PUBLISHED"), None]:
+            with self.subTest(cache=broken), patch("time.time", return_value=1300):
+                if broken is None:
+                    cache.write_bytes(b"{")
+                else:
+                    collect.dump(cache, broken)
+                invalid = cache.read_bytes()
+                self.get.reset_mock()
+                row = item(code)
+                supplement.upstream_states([row], True)
+                self.assertEqual(row["status"], "")
+                queued = supplement.upstream_states([row], False, budget=0)
+                self.assertEqual(queued, [(code, "budget_wait", "deferred", "", 0)])
+                self.get.assert_not_called()
+                self.assertEqual(invalid, cache.read_bytes())
+                self.get.return_value = reply(code, "PUBLISHED")
+                items = supplement.upstream_states([row], False, budget=1)
+                self.assertEqual(items, [(code, "confirmed", "request", "PUBLISHED", 1300)])
+                self.get.assert_called_once()
+                self.assertEqual(collect.load(cache)["url"], url)
+
+    def test_valid_empty_queue_is_distinct_from_a_missing_history(self):
+        with closing(storage.connect(sources.CACHE / "empty.sqlite3")) as db:
+            items = supplement.upstream_states([], False)
+            report = sources.telemetry()["CVE-upstream"]
+            storage.log_run(db, 1, 2, "full", {"CVE-upstream": dict(report, items=items)}, [])
+            result = queue_audit.report(db)
+            self.assertTrue(result["available"])
+            self.assertEqual((result["total"], result["pending"], result["records"]), (0, 0, []))
+            self.get.assert_not_called()
 
     def test_legacy_summary_and_offline_do_not_invent_queue_results(self):
         self.assertTrue(scheduler.upstream_due({"sources": {"CVE-upstream": {"deferred": 3}}}))

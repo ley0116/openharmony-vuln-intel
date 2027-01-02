@@ -182,6 +182,7 @@ class LinuxLauncher(unittest.TestCase):
                 for args in (
                     ["status"],
                     ["sources", "--key", "notices", "--limit", "2"],
+                    ["queue", "--compare", "9", "--pending-only"],
                     ["history", "DEMO"],
                     ["reviews", "--stale-only"],
                     ["template", "DEMO", "--repo", "sample", "-o", "/tmp/a b"],

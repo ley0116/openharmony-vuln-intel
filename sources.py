@@ -54,15 +54,35 @@ def cachepath(name, url):
     return CACHE / "public" / name / (hashlib.sha256(url.encode()).hexdigest() + ".json")
 
 
+def cached_response(name, url):
+    """Do not reuse an unrelated or partial CVE response as evidence for this ID."""
+    if name != "CVE-upstream":
+        return load(cachepath(name, url), {})
+    try:
+        row = load(cachepath(name, url), {})
+    except ValueError:
+        return {}
+    if not isinstance(row, dict) or row.get("url") != url:
+        return {}
+    ts = row.get("ts")
+    if type(ts) not in (int, float) or not 0 < ts <= time.time():
+        return {}
+    if row.get("ok") is False and row.get("value") is None:
+        return row
+    if row.get("ok") is True and row.get("value") in ("PUBLISHED", "RESERVED", "REJECTED"):
+        return row
+    return {}
+
+
 def stamp(name, url):
-    return load(cachepath(name, url), {}).get("ts", 0)
+    return cached_response(name, url).get("ts", 0)
 
 
 def resource(
     name, url, offline=False, ttl=86400, kind="text", timeout=10, *, outcome=None, transform=None
 ):
     path = cachepath(name, url)
-    old = load(path, {})
+    old = cached_response(name, url)
     domain = urlsplit(url).hostname
     now = time.time()
 

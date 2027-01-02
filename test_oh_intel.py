@@ -69,6 +69,7 @@ class CrossPlatformCLI(unittest.TestCase):
             ("health",): ["health.py", "--interval", "25"],
             ("bridge",): ["advisory_feeds.py"],
             ("status",): ["operations.py", "status"],
+            ("queue", "--at", "7"): ["operations.py", "queue", "--at", "7"],
             ("sources", "--key", "notices"): ["operations.py", "sources", "--key", "notices"],
             ("history", "CVE-2026-0001"): ["operations.py", "history", "CVE-2026-0001"],
             ("reviews", "--stale-only"): ["operations.py", "reviews", "--stale-only"],
@@ -114,7 +115,8 @@ class CrossPlatformCLI(unittest.TestCase):
                 self.assertEqual(rc, 75, writer)
                 self.assertIn("采集目录正在使用", err)
             sub.assert_not_called()
-            for reader in ("status", "sources", "verify", "replay", "serve", "check-dashboard"):
+            readers = ("status", "sources", "queue", "verify", "replay", "serve", "check-dashboard")
+            for reader in readers:
                 rc, _, err = self.invoke(reader)
                 self.assertEqual(rc, 0, err)
-            self.assertEqual(sub.call_count, 6)
+            self.assertEqual(sub.call_count, len(readers))

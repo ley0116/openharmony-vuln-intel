@@ -31,11 +31,10 @@ def js(obj):
     return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).replace("<", r"\u003c")
 
 
-def export(stats, records, inv):
-    shards = {}
+def export(stats, records, inv, queue=None):
     digests = {}
-    for group, key in GROUPS.items():
-        rows = inv if key == "inventory" else [x for x in records if x["group"] == group]
+
+    def parts(key, rows):
         names = []
         for i in range(0, len(rows), SHARD_SIZE):
             stem = f"data/{key}-{i // SHARD_SIZE}"
@@ -46,7 +45,14 @@ def export(stats, records, inv):
             script = f"window.ohReceive({js(stem)},{raw},{js(digests[stem])});"
             save(OUT / (stem + ".js"), script.encode())
             names.append(stem)
-        shards[group] = names
+        return names
+
+    shards = {}
+    for group, key in GROUPS.items():
+        rows = inv if key == "inventory" else [x for x in records if x["group"] == group]
+        shards[group] = parts(key, rows)
+    if queue is not None:
+        stats["queue_parts"] = parts("queue", queue)
     stats["shards"] = shards
     stats["shard_sha256"] = digests
     stats["kinds"] = sorted({x["kind"] for x in records})

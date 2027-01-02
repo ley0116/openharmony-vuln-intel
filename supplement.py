@@ -137,29 +137,29 @@ def upstream_states(records, offline, budget=UPSTREAM_BUDGET):
     queue = dict(total=len(rows), confirmed=0, absent=0, budget_wait=0, backoff=0,
                  limited=0, failed=0, pending=0, next_due=0)
     host = "cveawg.mitre.org"
+    items = []
 
     def postpone(reason, until):
         queue[reason] += 1
         queue["pending"] += 1
         queue["next_due"] = min(queue["next_due"] or until, until)
+        return reason
 
     for _, _, url, row, stamp in sorted(rows, key=lambda item: item[:3]):
         code = row["id"]
         cached = True
-        waiting = False
+        waiting = ""
         if not offline and (not stamp or now - stamp >= ttl):
             if code in pending and now - pending[code] < retry_delay:
-                postpone("backoff", pending[code] + retry_delay)
-                waiting = True
+                waiting = postpone("backoff", pending[code] + retry_delay)
             elif sources.cooldown.get(host, 0) > time.time():
-                postpone("limited", sources.cooldown[host])
-                waiting = True
+                waiting = postpone("limited", sources.cooldown[host])
             elif budget <= 0:
-                postpone("budget_wait", now)
-                waiting = True
+                waiting = postpone("budget_wait", now)
             if waiting:
                 sources.track(name, "deferred")
                 if not stamp:
+                    items.append((code, waiting, "deferred", "", 0))
                     continue
             else:
                 cached = False
@@ -174,14 +174,17 @@ def upstream_states(records, offline, budget=UPSTREAM_BUDGET):
 
         outcome = []
         state = sources.resource(name, url, cached, ttl, "json", outcome=outcome, transform=validate)
+        result = waiting
         if "failed" in outcome:
             pending[code] = time.time()
-            postpone("failed", pending[code] + retry_delay)
+            result = postpone("failed", pending[code] + retry_delay)
         elif "deferred" in outcome:
-            postpone("limited", sources.cooldown.get(host, now))
+            result = postpone("limited", sources.cooldown.get(host, now))
         elif not waiting and not offline:
-            queue["absent" if "absent" in outcome else "confirmed"] += 1
+            result = "absent" if "absent" in outcome else "confirmed"
+            queue[result] += 1
             if not cached:
+                stamp = sources.stamp(name, url)
                 pending.pop(code, None)
         if state in ("PUBLISHED", "RESERVED", "REJECTED"):
             row["status"] = state
@@ -189,10 +192,14 @@ def upstream_states(records, offline, budget=UPSTREAM_BUDGET):
             row["links"].append(url)
             if state == "REJECTED":
                 row["group"] = "已拒绝"
+        if not offline:
+            method = "deferred" if waiting or "deferred" in outcome else "cache" if cached else "request"
+            items.append((code, result, method, row["status"], stamp))
     if not offline:
         sources.counters(name)["queue"] = queue
         if pending != retries:
             dump(checkpoint, pending)
+    return items
 
 
 def osv_pkg(p):

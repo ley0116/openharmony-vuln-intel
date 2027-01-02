@@ -8,6 +8,7 @@ from collections import Counter, defaultdict
 from datetime import date
 from html.parser import HTMLParser
 
+import queue_audit
 from collect import CACHE, OUT, load
 from feeds import CVE, new_year_lag, release_day
 from screen import check, match_branches
@@ -51,6 +52,30 @@ def check_nvd_years(summary):
     actual = set(summary["feeds"])
     assert actual == expected, f"NVD 年份不符，缺失 {sorted(expected - actual)}，多出 {sorted(actual - expected)}"
     print("PASS  NVD snapshot years", len(expected))
+
+
+def check_queue(summary, records, data):
+    exported = list(rows("upstream_queue"))
+    assert len(exported) == len(data)
+    if summary["offline"]:
+        assert not data and "queue_parts" not in summary
+        return
+    queue = summary["sources"]["CVE-upstream"]["queue"]
+    assert len(data) == queue["total"] == len({r["id"] for r in data})
+    assert queue["pending"] == sum(queue[k] for k in queue_audit.PENDING)
+    assert Counter(r["result"] for r in data) == Counter(
+        {title: queue[key] for key, title in queue_audit.RESULTS.items()}
+    )
+    for item, row in zip(data, exported):
+        assert {title: item[k] for k, title in queue_audit.FIELDS.items()} == row
+        key = item["id"]
+        assert CVE.fullmatch(key) and records[key]["kind"] == "上游"
+        assert item["status"] == records[key]["status"]
+        assert item["url"] == "https://cveawg.mitre.org/api/cve-id/" + key
+        if item["result"] == "已确认":
+            assert item["status"] and item["checked"] and item["url"] in records[key]["links"]
+        elif item["result"] == "未查到公开记录":
+            assert not item["status"]
 
 
 def audit():
@@ -242,8 +267,9 @@ def audit():
     assert all(t["stage"] == "screening" and t["patch_verified"] is None for t in recs)
     assert len(list(rows("coverage"))) == len(inventory)
     assert all(x["比较基线"] or x["声明版本"] for x in rows("coverage"))
-    assert set(s["shard_sha256"]) == {p for paths in s["shards"].values() for p in paths}
-    for group, paths in s["shards"].items():
+    groups = dict(s["shards"], 补查=s.get("queue_parts", []))
+    assert set(s["shard_sha256"]) == {p for paths in groups.values() for p in paths}
+    for group, paths in groups.items():
         content = []
         for path in paths:
             blob = (OUT / (path + ".json")).read_bytes()
@@ -253,7 +279,9 @@ def audit():
             assert digest == s["shard_sha256"][path]
             assert local == f'window.ohReceive("{path}",{data},"{digest}");'
             content.extend(json.loads(data))
-        if group == "组件":
+        if group == "补查":
+            check_queue(s, keys, content)
+        elif group == "组件":
             assert len(content) == len(inventory)
             assert {x["branch"] for x in content} == set(s["branches"])
         else:

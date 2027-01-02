@@ -18,6 +18,7 @@ HELP = """OpenHarmony 公开漏洞情报 · 统一命令行入口
   oh-intel check-dashboard [--port 8765] [--consistent] [--wait 30]  检查看板就绪或批次对齐
   oh-intel status                 查询建库概况与最近 12 轮采集状态
   oh-intel sources [--key notices] [--limit 12]  按轮次查询各数据源计数
+  oh-intel queue [--at N] [--compare N] [--pending-only]  上游补查明细与对账
   oh-intel history ID             查询单编号最近 25 次修订及复核摘要
   oh-intel reviews [--stale-only] 汇总最新人工复核或证据变更待重核项
   oh-intel template ID [选项]      预填带证据指纹的 13 字段复核模板
@@ -31,7 +32,7 @@ HELP = """OpenHarmony 公开漏洞情报 · 统一命令行入口
   oh-intel inventory 分支 路径     导入本机公开分支检出的 README.OpenSource
 在线命令仅在显式附加 --send feishu 或 --send qq 时外发。详见 README.md。"""
 
-OPERATIONS_READ = {"status", "sources", "history", "reviews", "template", "backup"}
+OPERATIONS_READ = {"status", "sources", "queue", "history", "reviews", "template", "backup"}
 WRITERS = {
     "review",
     "initialize",
