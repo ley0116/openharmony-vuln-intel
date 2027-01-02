@@ -277,6 +277,7 @@ $('branch').innerHTML+=Object.keys(s.branches).map(opt).join('');
 const windowInfo=s.bulletin_window;
 const bulletinNote=$('bulletinWindow');
 const bulletinText={
+ direct:'在官方仓库读到当月正文，索引暂未列出。已按正文更新，后续继续核对索引。',
  waiting:'官方索引已核对，尚未列出当月公告。系统将持续检查，参考复查日为 '+windowInfo?.checkpoint+'，实际发布日期以官方公告为准。',
  unread:'索引已列出当月公告，但正文未读取成功，请检查来源记录。',
  unverified:'未能从本轮官方索引和已有月份确认公告连续性，请核查来源与缓存。',
@@ -585,7 +586,7 @@ function jumpBranch(e){
 }
 $('branchList').onclick=$('cards').onclick=jumpBranch;
 if(d.branches?.length)$('branchStats').textContent+=' 本轮 '+d.branches.map(x=>x.branch+' '+x.before+' → '+x.after).join('、');
-$('history').innerHTML='<p>安全公告 '+esc(h.from)+' 至 '+esc(h.to)+' · 索引 '+number(h.indexed)+' 期 · 取得 '+number(s.months)+' 期 · 已列未取 '+esc(h.missing?.join('、')||'无')+' · 只见缓存 '+esc(h.cached_only?.join('、')||'无')+'</p>'+
+$('history').innerHTML='<p>安全公告 '+esc(h.from)+' 至 '+esc(h.to)+' · 索引 '+number(h.indexed)+' 期 · 取得 '+number(s.months)+' 期 · 已列未取 '+esc(h.missing?.join('、')||'无')+' · 直接取得未列正文 '+esc(h.direct?.join('、')||'无')+' · 只见缓存 '+esc(h.cached_only?.join('、')||'无')+'</p>'+
  '<p>索引未列的自然月　'+esc(h.unlisted?.join('、')||'无或未取得索引')+'。这些月份是否有公告需要另行核实。</p>'+
  '<p>邮件归档 '+esc(h.mail_from)+' 至 '+esc(h.mail_to)+' · 空页 '+esc(h.mail_empty?.join('、')||'无')+' · 未核实 '+esc(h.mail_unknown?.join('、')||'无')+'</p>'+
  '<p>多源评分差异 '+number(s.rating_conflicts)+' 条 · Chromium 宽泛候选 '+number(s.chromium?.broad)+' 条，其中上游初筛 '+number(s.broad_upstream)+' 条、待复核 '+number(s.broad_review)+' 条。</p>'+

@@ -6,7 +6,7 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
@@ -18,6 +18,8 @@ CACHE = BASE / "cache"
 OUT = BASE / "output"
 BRANCHES = ["OpenHarmony-" + s for s in ("7.0-Release", "6.1-LTS", "6.0-Release", "5.1.0-Release")]
 INDEX = "zh/security-disclosure/"
+PRIMARY = "https://raw.gitcode.com/openharmony/security/raw/master/" + INDEX
+MONTH_WARNING = "本月尚未检索到安全公告"
 issues = []
 local = threading.local()
 # Main fetchers have different failure semantics from optional sources.resource.
@@ -155,7 +157,13 @@ def raw(repo, ref, file, ttl, offline):
         f"https://raw.githubusercontent.com/openharmony/{repo}/{ref}/{file}",
     ]
 
+    disclosure = repo == "security" and file.startswith(INDEX)
+
     def ok(b):
+        if disclosure:
+            if file == INDEX + "README.md":
+                return bool(disclosure_months(b.decode("utf-8-sig", "replace")))
+            return valid_bulletin(b, file.rsplit("/", 1)[1][:-3])
         if repo == "docs" and file == "zh-cn/release-notes/Readme.md":
             return b"OpenHarmony Release Notes" in b and b"-release.md" in b
         if file == "OpenHarmony-RoadMap.md":
@@ -169,16 +177,12 @@ def raw(repo, ref, file, ttl, offline):
         if file.endswith(".h"):
             return b"#define SK_MILESTONE" in b
         if file.endswith(".md"):
-            return (
-                "安全".encode() in b and b"|" in b
-                if file != "zh/security-disclosure/README.md"
-                else b"20" in b and b"security-disclosure/" in b
-            )
+            return "安全".encode() in b and b"|" in b
         if file.endswith("README.OpenSource"):
             return any(name and version for name, version in parse_readme(b.decode("utf-8-sig")))
         return b"Name" in b or b"Version" in b
 
-    return fetch(f"{repo}/{ref}/{file}.json", urls, ttl, offline, ok)
+    return fetch(f"{repo}/{ref}/{file}.json", urls, ttl, offline, ok, repair_cache=disclosure)
 
 
 def parallel(fn, seq):
@@ -200,6 +204,51 @@ def public_policy(offline):
     }
 
 
+def disclosure_months(body):
+    return set(re.findall(r"/(20[0-9]{2}-(?:0[1-9]|1[0-2]))\.md\b", body))
+
+
+def valid_bulletin(content, month):
+    text = content.decode("utf-8-sig", "replace")
+    title = re.match(r"\s*#{1,6}\s*(20[0-9]{2})\s*年\s*([0-9]{1,2})\s*月[^\n]*安全", text)
+    return bool(title and f"{title[1]}-{int(title[2]):02d}" == month and "|" in text)
+
+
+class BulletinPages(dict):
+    """Keep the unlisted month check with this poll, never in the historic index."""
+
+    probe = None
+
+
+def current_bulletin(month):
+    """Check only the public current-month file. A 404 is normal before publication."""
+    file = month[:4] + "/" + month + ".md"
+    url = PRIMARY + file
+    try:
+        response = get(url)
+    except requests.RequestException:
+        response = None
+    if response is not None and response.status_code == 404:
+        observe("notices", "absent")
+        return "absent", None
+    if response is not None and response.status_code == 200 and valid_bulletin(response.content, month):
+        # Do not let a draft or a partially published page replace a working bulletin.
+        from screen import official, patch_table
+
+        body = response.content.decode("utf-8-sig", "replace")
+        page = dict(body=body, url=url, ts=time.time())
+        if patch_table(body) and official({month: page}):
+            dump(CACHE / "security/master" / INDEX / (file + ".json"), page)
+            observe("notices", "success", page["ts"])
+            return "found", page
+    observe("notices", "failed")
+    return "failed", None
+
+
+def needs_month_warning(window):
+    return window["state"] not in ("available", "waiting", "direct")
+
+
 def bulletin_window(pages, index, day, started):
     """Only grant early-month grace on a freshly read, complete primary index."""
     first = day.replace(day=1)
@@ -207,12 +256,16 @@ def bulletin_window(pages, index, day, started):
     previous = (first - timedelta(days=1)).isoformat()[:7]
     # Use the earliest Tuesday as a conservative checkpoint, never a publication promise.
     checkpoint = first + timedelta(days=(1 - first.weekday()) % 7)
-    listed = set(re.findall(r"/([0-9]{4}-[0-9]{2})\.md", index.get("body", "")))
-    primary = "https://raw.gitcode.com/openharmony/security/raw/master/" + INDEX + "README.md"
+    listed = disclosure_months(index.get("body", ""))
     stamp = index.get("ts")
-    fresh = (index.get("url") == primary and type(stamp) in (float, int)
+    fresh = (index.get("url") == PRIMARY + "README.md" and type(stamp) in (float, int)
              and started <= stamp <= time.time())
-    if target in pages:
+    probe = getattr(pages, "probe", None)
+    if probe == "found" and target in pages:
+        state = "direct"
+    elif probe in ("failed", "found") or (probe == "absent" and target in pages):
+        state = "unverified"
+    elif target in pages:
         state = "available"
     elif target in listed:
         state = "unread"
@@ -223,33 +276,52 @@ def bulletin_window(pages, index, day, started):
         state = "waiting"
     else:
         state = "missing"
-    return dict(month=target, checkpoint=checkpoint.isoformat(), state=state)
+    return dict(month=target, checkpoint=checkpoint.isoformat(), state=state, probe=probe)
 
 
-def notices(offline, quick=False):
+def notices(offline, quick=False, *, as_of=None):
+    started = time.time()
     idx = raw("security", "master", INDEX + "README.md", 0, offline)
-    months = sorted(set(re.findall(r"/(\d{4}-\d\d)\.md", idx.get("body", ""))), reverse=True)
+    listed = disclosure_months(idx.get("body", ""))
+    pages = BulletinPages()
+    day = as_of or date.today()
+    target = day.isoformat()[:7]
+    previous = (day.replace(day=1) - timedelta(days=1)).isoformat()[:7]
+    if (not offline and max(listed, default="") == previous
+            and idx.get("url") == PRIMARY + "README.md" and idx.get("ts", 0) >= started):
+        pages.probe, current = current_bulletin(target)
+        if current:
+            pages[target] = current
     # GitHub may be behind GitCode. Do not drop already cached newer months.
-    cached = {p.name[:7] for p in (CACHE / "security" / "master" / INDEX).glob("20*/20??-??.md.json")}
-    if cached - set(months):
-        issues.append("公告索引缺少历史缓存中的月份，沿用 " + ",".join(sorted(cached - set(months))))
-        months = sorted(set(months) | cached, reverse=True)
-    if not months:
+    directory = CACHE / "security/master" / INDEX
+    cached = {p.name[:7] for p in directory.glob("20*/20??-??.md.json")
+              if p.parent.name == p.name[:4] and disclosure_months("/" + p.name)}
+    extra = cached - listed - set(pages)
+    if extra:
+        issues.append("公告索引缺少历史缓存中的月份，沿用 " + ",".join(sorted(extra)))
+    months = sorted((listed | cached) - set(pages), reverse=True)
+    if not months and not pages:
         raise RuntimeError("无法读取公告索引")
 
     def read(m):
+        # A fast poll may reuse intact history indefinitely. Missing or broken
+        # files still need the normal validation and repair path.
+        historical = quick and m not in months[:2]
         return raw(
             "security",
             "master",
             INDEX + m[:4] + "/" + m + ".md",
-            0 if m in months[:3] else 604800,
-            offline or (quick and m not in months[:2]),
+            float("inf") if historical else 0 if m in months[:3] else 604800,
+            offline or (m == target and pages.probe is not None),
         )
 
-    pages = dict(zip(months, parallel(read, months)))
-    if not all(pages.values()):
-        issues.append("公告缺月 " + ",".join(m for m, p in pages.items() if not p))
-    return {m: p for m, p in pages.items() if p}
+    pages.update(zip(months, parallel(read, months)))
+    missing = [m for m, page in pages.items() if not page]
+    if missing:
+        issues.append("公告缺月 " + ",".join(missing))
+        for m in missing:
+            del pages[m]
+    return pages
 
 
 KERNELS = {"kernel_liteos_a", "kernel_liteos_m", "kernel_uniproton", "tee_tee_os_kernel"}

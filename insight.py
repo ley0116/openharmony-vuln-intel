@@ -3,6 +3,7 @@
 import re
 from collections import Counter, defaultdict
 
+from collect import disclosure_months
 from governance import at
 from screen import severity
 
@@ -347,15 +348,17 @@ def summarize(stats, records, pages, months, index, letters, rows, policy):
     stats["ratings_by_source"] = dict(Counter(t["score_source"] for t in records))
     stats["broad_upstream"] = sum(t["chromium_broad"] and t["group"] == "上游初筛" for t in records)
     stats["broad_review"] = sum(t["chromium_broad"] and t["group"] == "待复核" for t in records)
-    ids = set(re.findall(r"/(\d{4}-\d\d)\.md", (index or {}).get("body", "")))
+    ids = disclosure_months((index or {}).get("body", ""))
     keys = sorted(pages)
+    direct = [keys[-1]] if getattr(pages, "probe", None) == "found" else []
     dates = sorted(m["month"] for m in months)
     stats["history"] = {
         "from": keys[0],
         "to": keys[-1],
         "indexed": len(ids),
         "missing": sorted(ids - set(keys)),
-        "cached_only": sorted(set(keys) - ids),
+        "cached_only": sorted(set(keys) - ids - set(direct)),
+        "direct": direct,
         "unlisted": sorted(set(months_between(keys[0], keys[-1])) - ids) if ids else [],
         "mail_from": dates[0] if dates else "",
         "mail_to": dates[-1] if dates else "",
