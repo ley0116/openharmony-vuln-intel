@@ -672,3 +672,49 @@ class PollRecovery(unittest.TestCase):
                     monitor.operations.source_history(db, limit=limit)
             with self.assertRaises(ValueError):
                 monitor.operations.source_history(db, "UNKNOWN")
+
+    def test_dashboard_export_cleans_stale_shards_and_verify_consistent(self):
+        import verify
+
+        self.simulated_sources()
+        stale_dir = self.out / "data"
+        stale_dir.mkdir(parents=True, exist_ok=True)
+        for name in ("official-9.json", "official-9.js", "queue-0.json", "queue-0.js"):
+            (stale_dir / name).write_text("stale", encoding="utf8")
+        stats = dict(
+            mode="full",
+            history={},
+            sources={},
+            warnings=[],
+            references={},
+            lifecycle=[],
+            records=1,
+            offline=False,
+            seeded=False,
+            as_of="2027-01-02",
+        )
+        rows = [dict(id="CVE-2026-0001", group="维护分支公告", kind="公告")]
+        with closing(storage.connect()) as db:
+            stats["delta"] = monitor.ledger.archive(db, rows, stats)
+            run = storage.log_run(db, 1, 2, "full", {"notices": {"success": 1}}, [])
+        with patch.object(dashboard, "OUT", self.out):
+            dashboard.export(stats, rows, [], queue=[{"id": "CVE-2026-0002", "result": "已确认"}])
+            self.assertTrue((stale_dir / "queue-0.json").is_file())
+            self.assertFalse((stale_dir / "official-9.json").exists())
+            dashboard.export(stats, rows, [], queue=None)
+            self.assertFalse((stale_dir / "queue-0.json").exists())
+            self.assertFalse((stale_dir / "queue-0.js").exists())
+            expected_files = {
+                f"{Path(stem).name}{ext}"
+                for stem in stats["shard_sha256"]
+                for ext in (".json", ".js")
+            }
+            self.assertEqual({p.name for p in stale_dir.iterdir()}, expected_files)
+            collect.dump(self.summary, stats)
+            collect.dump(self.last, {"view": stats["view_id"], "run": run, "mode": "full"})
+            dashboard.finish(self.out, stats, run)
+            verify.check_consistent(self.out, self.db)
+            with closing(storage.connect()) as db:
+                monitor.ledger.archive(db, rows, stats)
+            with self.assertRaises(AssertionError):
+                verify.check_consistent(self.out, self.db)

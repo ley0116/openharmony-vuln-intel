@@ -55,6 +55,11 @@ def export(stats, records, inv, queue=None):
         stats["queue_parts"] = parts("queue", queue)
     stats["shards"] = shards
     stats["shard_sha256"] = digests
+    data_dir = OUT / "data"
+    if data_dir.is_dir():
+        for p in data_dir.iterdir():
+            if p.is_file() and p.suffix in {".json", ".js"} and f"data/{p.stem}" not in digests:
+                p.unlink(missing_ok=True)
     stats["kinds"] = sorted({x["kind"] for x in records})
     stats["channels"] = sorted({p["channel"] for p in inv})
     render(stats, records)
