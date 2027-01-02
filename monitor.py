@@ -374,6 +374,7 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     stats["latency"] = {}
     deliveries = None
     decisions = {}
+    dashboard.begin(OUT)
     if not offline:
         db = storage.connect()
         try:
@@ -599,10 +600,11 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
         stats["delta"] = ledger.initialize(storage, result, inv, checks, stats, docs)
     dashboard.export(stats, result, inv)
     dump(OUT / "summary.json", stats)
+    run = None
     if not offline:
         db = storage.connect()
         try:
-            storage.log_run(db, started, time.time(), stats["mode"], sources.stats, issues)
+            run = storage.log_run(db, started, time.time(), stats["mode"], sources.stats, issues)
         finally:
             db.close()
         sig = scheduler.signature(
@@ -623,11 +625,14 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
                 "time": sources.iso(),
                 "seconds": round(time.time() - started, 3),
                 "mode": stats["mode"],
+                "run": run,
+                "view": stats["view_id"],
                 "recomputed": True,
                 "warnings": issues,
             },
         )
         scheduler.save_baseline(stats)
+    dashboard.finish(OUT, stats, run)
     print(stats["groups"], stats["priority"], issues, flush=True)
     return stats
 

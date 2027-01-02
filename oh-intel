@@ -50,7 +50,7 @@ OpenHarmony 公开漏洞情报 · Linux
   ./oh-intel offline                使用本地缓存重算
   ./oh-intel verify                 核查导出与看板
   ./oh-intel serve [--port 8765]    本机只读看板
-  ./oh-intel check-dashboard [--port 8765]  检查本机看板首页与历史库
+  ./oh-intel check-dashboard [--port 8765] [--consistent] [--wait 30]  检查可读性或批次一致性
   ./oh-intel status                 建库概况与最近轮次
   ./oh-intel history ID             最近修订及复核摘要
   ./oh-intel reviews [--stale-only] 最新复核或证据变动项

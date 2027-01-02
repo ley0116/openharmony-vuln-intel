@@ -48,6 +48,8 @@ nav button{font-weight:600;padding:8px 18px}
 #progress p{font-size:13px}
 #progress strong{color:#006865}
 #progress .alert,.alert{color:#9c4119}
+#publication{background:#fff3db;color:#713c10;border:1px solid #edce97;padding:10px 14px;border-radius:8px;margin:10px 0;overflow-wrap:anywhere}
+#publication button{margin-left:8px}
 #splits{margin-top:10px}
 #splits button{display:flex;text-align:left;align-items:center;width:100%;gap:12px;padding:7px 0;border:0}
 #splits button>span{min-width:105px}
@@ -126,6 +128,7 @@ dialog h2{font-size:17px;min-width:0}dialog>.row button{color:#153041;flex:none;
 </style>
 <header><div><div><h1>OpenHarmony 漏洞情报</h1><small id="stamp"></small></div><div><a href="shortlist.csv">初筛清单 ↗</a>　<a href="evidence.csv">版本证据 ↗</a>　<a href="inventory.csv">组件清单 ↗</a></div></div></header>
 <main>
+<div id="publication" role="status" hidden><span id="publicationText"></span><button id="reload" hidden>刷新页面</button></div>
 <nav aria-label="主导航">
  <button data-tab="overview">运行概览</button><button data-tab="branches">维护分支</button>
  <button data-tab="components">组件与 SBOM</button><button data-tab="explore">情报检索</button><button data-tab="quality">数据质量</button>
@@ -184,15 +187,39 @@ dialog h2{font-size:17px;min-width:0}dialog>.row button{color:#153041;flex:none;
 const [s,initial]=/*DATA*/;
 const cache=new Map(), queued=new Map();
 let token=0;
-window.ohReceive=(name,rows)=>{cache.set(name,rows)};
+function notice(message='',reload=false){
+ $('publicationText').textContent=message;
+ $('publication').hidden=!message;
+ $('reload').hidden=!reload;
+}
+let invalidShard=false;
+function mismatch(){
+ invalidShard=true;
+ notice('分类数据和当前页面不属于同一次导出，已停止显示该分类。请在导出完成后刷新。',true);
+}
+window.ohReceive=(name,rows,digest)=>{
+ if(!queued.has(name))return;
+ if(digest&&digest===s.shard_sha256[name]&&Array.isArray(rows))cache.set(name,rows);
+ else mismatch();
+};
+async function fetchPart(name){
+ const res=await fetch(name+'.json?t='+s.view_id,{cache:'no-store'});
+ if(!res.ok)throw Error(name);
+ const bytes=await res.arrayBuffer();
+ const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+ if(Array.from(hash,n=>n.toString(16).padStart(2,'0')).join('')!==s.shard_sha256[name]){
+  mismatch();throw Error(name);
+ }
+ return JSON.parse(new TextDecoder().decode(bytes));
+}
 function part(name){
  if(cache.has(name))return Promise.resolve(cache.get(name));
  if(queued.has(name))return queued.get(name);
  const load=location.protocol==='file:'?new Promise((resolve,reject)=>{
-  let script=document.createElement('script');script.src=name+'.js';
+  let script=document.createElement('script');script.src=name+'.js?v='+s.view_id;
   script.onload=()=>{script.remove();if(cache.has(name))resolve(cache.get(name));else reject(Error(name))};
   script.onerror=()=>{script.remove();reject(Error(name))};document.head.append(script)
- }):fetch(name+'.json?t='+encodeURIComponent(s.time),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error(name);return r.json()});
+ }):fetchPart(name);
  const promise=load.then(v=>{cache.set(name,v);return v}).finally(()=>queued.delete(name));
  queued.set(name,promise);return promise;
 }
@@ -201,6 +228,7 @@ async function loaded(groups){
  return out.flat()
 }
 const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+$('reload').onclick=()=>location.reload();
 const opt=x=>'<option>'+esc(x)+'</option>', options=(label,values)=>'<option value="">'+label+'</option>'+values.map(opt).join('');
 const br=l=>l.map(b=>b.replace('OpenHarmony-','')).join(' · ')||'—';
 let mode=false,group='维护分支公告',page=0,shown=[];
@@ -265,7 +293,7 @@ async function render(){
   $('prev').disabled=$('next').disabled=true;
   $('caption').textContent='正在读取分类数据…';
   try{raw=await loaded(mode?['组件']:group?[group]:cats)}catch(e){
-    if(turn===token){$('caption').textContent='未能加载分片，请检查文件是否完整，再点重置重试';document.body.dataset.ready='error'}return
+    if(turn===token){$('caption').textContent=invalidShard?'分类已更新，请刷新页面':'未能加载分片，请检查文件是否完整，再点重置重试';document.body.dataset.ready='error'}return
   }
   if(turn!==token)return
  }
@@ -435,7 +463,7 @@ const labels=[['普通组件','ordinary'],['Chromium 专项','chromium'],['内�
 $('splits').innerHTML=labels.map(([key,id])=>'<button data-show="'+id+'"><span>'+key+'</span><i><i style="width:'+((parts[key]||0)*100/Math.max(1,total))+'%"></i></i><b>'+number(parts[key])+'</b></button>').join('');
 $('splits').onclick=$('kpis').onclick;
 function progress(poll){
- const current=poll&&poll.time&&Date.parse(poll.time)>=Date.parse(s.time)?poll:null;
+ const current=poll?.time&&(poll.failed||poll.view===s.view_id)&&Date.parse(poll.time)>=Date.parse(s.time)?poll:null;
  const problems=Object.entries(current?.sources||s.sources||{}).filter(([,v])=>v.failed||v.deferred).map(([name])=>name);
  const alerts=[...new Set([...problems,...(s.optional_unavailable||[]),...(s.warnings||[]),...(current?.warnings||[])])];
  const state=s.offline?(s.seeded?'历史初始化':'快照复算'):s.mode==='fast'?'增量重算':'完整轮次';
@@ -448,10 +476,6 @@ function progress(poll){
  $('openQuality').onclick=()=>tab('quality');
 }
 progress();
-if(location.protocol!=='file:'&&!s.offline){
- const sync=async()=>{try{const resp=await fetch('last_poll.json',{cache:'no-store'});if(resp.ok)progress(await resp.json())}catch{}};
- sync();setInterval(sync,60000);
-}
 const link=(url,title)=>/^https:\/\//.test(url)?'<a target="_blank" rel="noopener noreferrer" href="'+esc(url)+'">'+title+' ↗</a>':'';
 const lifecycle=s.lifecycle||[],sig=s.release_notices||{};
 $('branchStats').textContent='补丁表月份 '+s.latest+' · 在维护 '+s.maintained_count+' · 待确认 '+lifecycle.filter(r=>r.stage==='待确认').length+' · Release SIG 专项通知 '+(sig.available?sig.read+' / '+sig.listed+' 份':'未取得目录')+'。分支变化以两次写库结果对照。';
@@ -495,22 +519,47 @@ function syncDetail(obj){
   '<small>'+esc(dateLabel(check?.time||s.time))+' · 仅补查缺少状态的上游编号。每轮最多查询 12 个，失败后等待 12 小时。未查到不等于已拒绝。</small>';
 }
 syncDetail();
+function showPublication(p){
+ if(invalidShard)return false;
+ if(p?.state==='aligned'||p?.state==='offline'){
+  if(p.view!==s.view_id){notice('新一批数据已导出。当前页面仍显示上次结果。',true);return false}
+  notice();return p.state==='aligned';
+ }
+ const messages={
+  updating:'新数据正在写入或上次导出中断。暂时保留页面快照，完成后再核对批次。',
+  failed:'最近一次采集失败。当前显示上次导出的数据。',
+  mismatch:'写库、页面或轮询批次暂未对齐。当前显示页面快照，请稍后再次核对。'
+ };
+ notice(messages[p?.state]||'缺少发布记录，暂时无法核对页面批次。');
+ return false;
+}
 async function database(){
  if(location.protocol==='file:'){$('dbStatus').textContent='当前为离线文件视图。数据库和轮询记录可在本机服务中查看。';return}
  try{
   const res=await fetch('/api/status',{cache:'no-store'});
   const obj=await res.json();
   if(!obj.available)throw Error();
-  syncDetail(obj);
+  const aligned=showPublication(obj.publication);
+  syncDetail(aligned?obj:null);
   const c=obj.counts;
-  $('dbStatus').textContent='SQLite 历史库 · '+number(c.vulnerabilities)+' 个累计编号 · '+number(c.evidence)+' 条当前规则证据 · '+number(c.assessments)+' 条人工记录';
-  const latest=obj.builds[0];
+  $('dbStatus').textContent='SQLite 历史库 · '+(aligned?'与页面批次一致':'实时记录，独立于页面快照')+' · '+number(c.vulnerabilities)+' 个累计编号 · '+number(c.evidence)+' 条当前规则证据 · '+number(c.assessments)+' 条人工记录';
   $('dbBuilds').innerHTML=obj.builds.slice(0,4).map(b=>'<p>第 '+number(b.seq)+' 次写库　'+esc(dateLabel(b.time))+'　'+esc(b.mode)+'　'+number(b.total)+' 条　新增 '+number(b.added)+' / 变化 '+number(b.changed)+' / 未见 '+number(b.absent)+'</p>').join('');
   $('dbRuns').innerHTML=obj.runs.slice(0,6).map(b=>'<p>'+esc(dateLabel(b.time))+'　'+esc(b.mode)+'　'+esc(b.state==='ok'?'正常':'有异常或延后')+'　'+number(b.seconds)+' 秒</p>').join('')||'尚无联网采集记录';
-  if(latest&&s.delta?.build&&latest.seq!==s.delta.build)$('dbStatus').textContent+=' · 检测到较新写库，请刷新看板';
- }catch{syncDetail();$('dbStatus').textContent='未获取数据库状态。以下为导出记录，请核对服务或先初始化。'}
+  if(!s.offline){
+   try{
+    const resp=await fetch('last_poll.json',{cache:'no-store'});
+    if(resp.ok){const poll=await resp.json();if(poll.failed||aligned&&poll.run===obj.runs[0]?.seq)progress(poll)}
+   }catch{}
+  }
+ }catch{
+  syncDetail();$('dbBuilds').replaceChildren();$('dbRuns').replaceChildren();
+  $('dbStatus').textContent='未获取数据库状态。以下为导出记录，请核对服务或先初始化。';
+ }
 }
-database();
-if(location.protocol!=='file:')setInterval(database,60000);
+async function refresh(){
+ await database();
+ if(location.protocol!=='file:')setTimeout(refresh,$('publication').hidden?60000:10000);
+}
+refresh();
 setup();tab('overview');
 </script></html>

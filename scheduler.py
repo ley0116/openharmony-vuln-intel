@@ -12,6 +12,7 @@ import advisory_feeds
 import bulletins
 import collect
 import cvelist
+import dashboard
 import gitcode_watch
 import routing
 import sources
@@ -125,6 +126,15 @@ def previous_poll():
         return None
     if summary["months"] < verified_baseline().get("months", 0):
         return None
+    # A process kill can bypass record_failure even if every old filename is still present.
+    import operations
+
+    try:
+        latest = dashboard.query(storage.DB, operations.snapshot)
+        if dashboard.publication(OUT, latest)["state"] != "aligned":
+            return None
+    except (OSError, sqlite3.Error, ValueError):
+        return None
     shards = summary.get("shards")
     if not (OUT / "index.html").is_file() or not isinstance(shards, dict) or shards.keys() != GROUPS.keys():
         return None
@@ -189,6 +199,7 @@ def fast(channels, report):
         return report(False, channels, True, (pages, english, mail, months, community, events, start))
     if missing_index:
         issues.append("未安装 CVE List 基线，可运行 python cvelist.py --bootstrap")
+    dashboard.begin(OUT)
     db = storage.connect()
     try:
         if channels:
@@ -200,7 +211,6 @@ def fast(channels, report):
             for ch in dict.fromkeys(channels):
                 print(ch, routing.deliver(db, records + pending, ch, degraded=degraded), flush=True)
             if last != db.execute("SELECT MAX(seq) FROM delivery_logs").fetchone()[0]:
-                import dashboard
                 import reporting
                 from monitor import table
 
@@ -218,10 +228,12 @@ def fast(channels, report):
             "sources": sources.stats,
             "warnings": issues,
         }
-        storage.log_run(db, start, time.time(), "fast", sources.stats, issues)
+        info["view"] = summary["view_id"]
+        info["run"] = storage.log_run(db, start, time.time(), "fast", sources.stats, issues)
         dump(OUT / "last_poll.json", info)
         message = change_summary("本轮快流已获取的数据无变化，沿用上次完整筛选。")
         save(OUT / "changes.txt", message.encode("utf-8-sig"))
+        dashboard.finish(OUT, summary, info["run"])
         print(message, info["seconds"], "秒", issues, flush=True)
         return info
     finally:
@@ -238,6 +250,7 @@ def record_failure(start, mode, exc):
     }
     try:
         dump(OUT / "last_poll.json", info)
+        dump(OUT / "publication.json", {"failed": True})
         save(OUT / "changes.txt", notice.encode("utf-8-sig"))
     except OSError as err:
         print(sources.iso(), type(err).__name__, "未能更新采集失败提示", flush=True)

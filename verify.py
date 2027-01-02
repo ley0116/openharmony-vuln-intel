@@ -1,6 +1,7 @@
 """Check the generated dataset independently from collection. Does not use the network."""
 
 import csv
+import hashlib
 import json
 import re
 from collections import Counter
@@ -175,6 +176,13 @@ def audit():
     bundle = html.split("const [s,initial]=", 1)[1].split(";\nconst cache=", 1)[0]
     embedded, initial = json.loads(bundle)
     assert embedded == s and len(initial) <= 25
+    stamp = load(OUT / "publication.json")
+    assert stamp["view"] == s["view_id"] and re.fullmatch("[a-f0-9]{32}", stamp["view"])
+    if s["offline"]:
+        assert stamp["run"] is None
+    else:
+        poll = load(OUT / "last_poll.json")
+        assert poll["view"] == stamp["view"] and poll["run"] == stamp["run"] and not poll.get("failed")
     assert len(html.encode()) + (OUT / "summary.json").stat().st_size < 300000
     assert Counter(t["priority"] for t in recs) == s["priority"]
     assert sum(t["chromium_broad"] for t in recs) == s["chromium"]["broad"]
@@ -196,12 +204,16 @@ def audit():
     assert all(t["stage"] == "screening" and t["patch_verified"] is None for t in recs)
     assert len(list(rows("coverage"))) == len(inventory)
     assert all(x["比较基线"] or x["声明版本"] for x in rows("coverage"))
+    assert set(s["shard_sha256"]) == {p for paths in s["shards"].values() for p in paths}
     for group, paths in s["shards"].items():
         content = []
         for path in paths:
-            data = (OUT / (path + ".json")).read_text(encoding="utf8")
+            blob = (OUT / (path + ".json")).read_bytes()
+            data = blob.decode()
             local = (OUT / (path + ".js")).read_text(encoding="utf8")
-            assert local == 'window.ohReceive("' + path + '",' + data + ");"
+            digest = hashlib.sha256(blob).hexdigest()
+            assert digest == s["shard_sha256"][path]
+            assert local == f'window.ohReceive("{path}",{data},"{digest}");'
             content.extend(json.loads(data))
         if group == "组件":
             assert len(content) == len(inventory)
