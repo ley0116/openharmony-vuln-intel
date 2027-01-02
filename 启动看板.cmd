@@ -1,6 +1,8 @@
 @echo off
 setlocal
+chcp 65001 >nul
 cd /d "%~dp0"
-echo Open http://127.0.0.1:8765/ in your browser. Press Ctrl+C to stop.
-python -X utf8 monitor.py --serve
+echo OpenHarmony 本机只读看板服务（含 SQLite 历史库与轮询追溯接口）：http://127.0.0.1:8765/
+echo 按 Ctrl+C 停止服务。
+call "%~dp0oh-intel.cmd" serve %*
 if errorlevel 1 pause

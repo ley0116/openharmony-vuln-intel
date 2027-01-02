@@ -177,6 +177,17 @@ def release_day(tag):
     return None
 
 
+def new_year_lag(cutoff, issued, has_current_asset, has_saved_current):
+    """Allow UTC Dec 31 or early-Jan manifests before the new year's first CVE bundle exists."""
+    if cutoff.year <= 2015 or has_current_asset or has_saved_current:
+        return False
+    if issued is None or issued > cutoff:
+        return False
+    if issued.year == cutoff.year - 1 and (cutoff - issued).days <= 2:
+        return True
+    return issued.year == cutoff.year and cutoff.month == 1 and cutoff.day <= 7
+
+
 def valid_release(body):
     """Only publish a complete, internally consistent replacement manifest."""
     obj = json.loads(body)
@@ -186,7 +197,12 @@ def valid_release(body):
     if not day or day.year < 2015:
         return False
     files = {a["name"]: a for a in assets}
-    expected = {f"CVE-{year}.json.xz" for year in range(2015, day.year + 1)}
+    last_year = (
+        day.year - 1
+        if new_year_lag(day, day, f"CVE-{day.year}.json.xz" in files, False)
+        else day.year
+    )
+    expected = {f"CVE-{year}.json.xz" for year in range(2015, last_year + 1)}
     if len(files) != len(assets) or not expected.issubset(files):
         return False
     return all(
@@ -243,14 +259,20 @@ def snapshot_feeds(offline, assets, tag):
     if not isinstance(rows, dict):
         incomplete("摘要中的年度来源无效")
     saved = {int(y): row for y, row in rows.items() if re.fullmatch(r"20\d{2}", y)}
+    issued = release_day(tag)
     if not offline:
-        current = date.today().year
+        today = date.today()
+        current = today.year
         if saved and max(saved) > current:
             incomplete(f"本机年份早于已保存的 {max(saved)} 年，请核对系统日期")
+        protected_current = current in saved or (
+            (OUT / "records.json").is_file() and (CACHE / "nvd" / f"{current}.json").is_file()
+        )
+        if new_year_lag(today, issued, f"CVE-{current}.json.xz" in assets, protected_current):
+            return saved, current - 1
         return saved, current
 
     # Neither the last saved feed nor the newest file on disk defines the snapshot.
-    issued = release_day(tag)
     day = summary.get("as_of") or str(summary.get("time", ""))[:10]
     try:
         cutoff = date.fromisoformat(day) if day else issued
@@ -258,11 +280,15 @@ def snapshot_feeds(offline, assets, tag):
         incomplete("摘要中的快照日期无效")
     if not cutoff or cutoff.year < 2015:
         incomplete("无法确认截止年份及来源")
-    if issued and (issued > cutoff or issued.year != cutoff.year):
+    lag = new_year_lag(
+        cutoff, issued, f"CVE-{cutoff.year}.json.xz" in assets, cutoff.year in saved
+    )
+    if issued and (issued > cutoff or (issued.year != cutoff.year and not lag)):
         incomplete("发布标签与快照日期冲突")
-    if any(int(name[4:8]) > cutoff.year for name in assets):
+    last_year = cutoff.year - 1 if lag else cutoff.year
+    if any(int(name[4:8]) > last_year for name in assets):
         incomplete("年度包超出快照日期")
-    years = set(range(2015, cutoff.year + 1))
+    years = set(range(2015, last_year + 1))
     if not years.issuperset(saved) or not all(isinstance(row, dict) for row in saved.values()):
         incomplete("摘要中的年度来源或年份无效")
     if years.difference(saved):
@@ -277,7 +303,7 @@ def snapshot_feeds(offline, assets, tag):
                 or row.get("stamp") != assets[name].get("updated_at")
             ):
                 incomplete(f"{yr} 年已保存来源与清单冲突")
-    return saved, cutoff.year
+    return saved, last_year
 
 
 def index_key(digest):

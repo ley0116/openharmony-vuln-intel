@@ -397,3 +397,38 @@ class OfflineSnapshot(unittest.TestCase):
         self.write_release(self.assets)
         self.check_snapshot()
         self.assertEqual(self.warnings, [])
+
+    def test_new_year_utc_lag_and_early_january_before_first_bundle(self):
+        (self.path / "2017.json").unlink()
+        self.write_release(self.assets)
+        clock = self.clock()
+        clock.today.return_value = date(2017, 1, 1)
+        response = Mock(ok=True, status_code=200, content=feeds.load(self.release)["body"].encode())
+        with (
+            patch.object(collect, "get", return_value=response),
+            patch.object(feeds, "date", clock),
+        ):
+            _, years = feeds.nvd(set(), False)
+        self.assertEqual(years, self.saved)
+        self.assertEqual(self.warnings, [])
+        rollover = {"as_of": "2017-01-01", "feeds": years}
+        feeds.dump(feeds.OUT / "summary.json", rollover)
+        self.assertEqual(feeds.nvd(set(), True)[1], self.saved)
+        verify.check_nvd_years(rollover)
+
+        # Early-Jan manifest before any CVE-2017 exists is also accepted, but not past Jan 7.
+        early_body = json.dumps({"tag_name": "v2017.01.02-010000", "assets": [
+            dict(a, browser_download_url=a["browser_download_url"].replace(self.tag, "v2017.01.02-010000"))
+            for a in self.assets
+        ]})
+        self.assertTrue(feeds.valid_release(early_body))
+        late_body = early_body.replace("v2017.01.02-010000", "v2017.01.08-010000")
+        self.assertFalse(feeds.valid_release(late_body))
+
+        # A stale previous-year release in mid-January must still be rejected.
+        stale = {"as_of": "2017-01-10", "feeds": years}
+        feeds.dump(feeds.OUT / "summary.json", stale)
+        with self.assertRaisesRegex(RuntimeError, "冲突"):
+            feeds.nvd(set(), True)
+        with self.assertRaisesRegex(AssertionError, "不符"):
+            verify.check_nvd_years(stale)

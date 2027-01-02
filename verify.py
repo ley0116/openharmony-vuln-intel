@@ -9,7 +9,7 @@ from datetime import date
 from html.parser import HTMLParser
 
 from collect import CACHE, OUT, load
-from feeds import CVE
+from feeds import CVE, new_year_lag, release_day
 from screen import check, match_branches
 
 
@@ -28,17 +28,26 @@ def rows(name):
 
 def check_nvd_years(summary):
     """Derive the expected coverage independently of the exported feed keys."""
-    cutoff = date.fromisoformat(summary["as_of"]).year
+    as_of = date.fromisoformat(summary["as_of"])
+    cutoff = as_of.year
     try:
         wrapper = load(CACHE / "nvd" / "release.json", {})
         release = json.loads(wrapper["body"])
     except (KeyError, TypeError, ValueError):
         release = {}
+    issued = None
+    has_current = False
     if isinstance(release, dict):
-        tag = re.fullmatch(r"v(20\d{2})\.\d{2}\.\d{2}-\d{6}", str(release.get("tag_name")))
-        if tag:
-            assert int(tag[1]) == cutoff, "NVD 发布年份与快照日期不符"
-    expected = {str(y) for y in range(2015, cutoff + 1)}
+        issued = release_day(release.get("tag_name"))
+        has_current = any(
+            isinstance(a, dict) and a.get("name") == f"CVE-{cutoff}.json.xz"
+            for a in release.get("assets") or []
+        )
+    lag = new_year_lag(as_of, issued, has_current, str(cutoff) in summary["feeds"])
+    if issued is not None:
+        assert issued <= as_of and (issued.year == cutoff or lag), "NVD 发布年份与快照日期不符"
+    last_year = cutoff - 1 if lag else cutoff
+    expected = {str(y) for y in range(2015, last_year + 1)}
     actual = set(summary["feeds"])
     assert actual == expected, f"NVD 年份不符，缺失 {sorted(expected - actual)}，多出 {sorted(actual - expected)}"
     print("PASS  NVD snapshot years", len(expected))

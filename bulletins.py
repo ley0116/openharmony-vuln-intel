@@ -74,8 +74,17 @@ def align_mail(letters, rows):
         m = re.search(r"(?:(\d{4})年)?(\d{1,2})月(?:提前披露)?安全公告", title)
         if not m:
             return item
-        year = m[1] or (item.get("date") or "")[:4]
-        month = f"{year}-{int(m[2]):02d}"
+        raw_date = item.get("date") or ""
+        found = re.search(r"(?<!\d)(20\d{2})(?!\d)", raw_date)
+        year = m[1] or (found[1] if found else "")
+        if not year:
+            return item
+        mm = int(m[2])
+        month = f"{year}-{mm:02d}"
+        if not m[1] and month not in scores and mm == 12:
+            prev_month = f"{int(year) - 1}-12"
+            if prev_month in scores and re.search(r"\bJan\b|^\s*20\d{2}-01(?:\b|-)", raw_date, re.I):
+                month = prev_month
         expected = scores.get(month, {})
         ids = set(item["ids"])
         extras = {i for i in ids - official[month] if i.startswith("CVE-")}

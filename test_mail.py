@@ -38,6 +38,23 @@ class MailTests(unittest.TestCase):
         item = dict(self.item, title="[请阅] 补发2月提前披露安全公告")
         self.assertIn("CVE-2023-7104", align_mail([item], self.rows)[0]["ids"])
 
+    def test_rfc2822_pubdate_and_early_january_december_bulletin(self):
+        rss_item = dict(
+            self.item,
+            title="[Security-bulletin] 2月安全公告",
+            date="Fri, 02 Feb 2024 10:15:00 +0800",
+        )
+        self.assertEqual(align_mail([rss_item], self.rows)[0]["ids"], ["CVE-2023-5678", "CVE-2023-7104"])
+        dec_rows = [dict(r, month="2026-12") for r in self.rows]
+        jan_archive = dict(
+            self.item,
+            title="[Security-bulletin] 12月安全公告",
+            date="Fri, 01 Jan 2027 08:30:00 +0800",
+        )
+        self.assertEqual(
+            align_mail([jan_archive], dec_rows)[0]["ids"], ["CVE-2023-5678", "CVE-2023-7104"]
+        )
+
     def test_no_guess_from_length_or_incomplete_evidence(self):
         for item in (
             dict(self.item, title="2024年3月安全公告"),

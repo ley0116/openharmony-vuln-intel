@@ -105,6 +105,7 @@ class LinuxLauncher(unittest.TestCase):
             "operations",
             "health",
             "verify",
+            "replay",
             "cvelist",
             "local_inventory",
             "advisory_feeds",
@@ -137,6 +138,7 @@ class LinuxLauncher(unittest.TestCase):
             "check-dashboard": ["dashboard.py", "--check"],
             "bridge": ["advisory_feeds.py"],
             "verify": ["verify.py"],
+            "replay": ["replay.py"],
         }.items():
             with self.subTest(cmd=cmd):
                 self.assertEqual(json.loads(self.launch(cmd)), [args, "Asia/Shanghai", 0o077, True])
@@ -174,6 +176,9 @@ class LinuxLauncher(unittest.TestCase):
                 ):
                     self.launch(action, expected=75)
                 self.assertIn("--serve", self.launch("serve"))
+                self.assertEqual(
+                    json.loads(self.launch("replay", "--json"))[0], ["replay.py", "--json"]
+                )
                 for args in (
                     ["status"],
                     ["sources", "--key", "notices", "--limit", "2"],
