@@ -365,8 +365,11 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     }
     if not all(a["repos"] for a in stats["branches"].values()):
         raise RuntimeError("分支清单为空，保留上次结果并检查来源")
-    if not offline and month < now[:7]:
-        issues.append("本月尚未检索到安全公告")
+    if not offline:
+        window = collect.bulletin_window(pages, disclosure_index, as_of, started)
+        stats["bulletin_window"] = window
+        if window["state"] not in ("available", "waiting"):
+            issues.append("本月尚未检索到安全公告")
     if any(p["version"] == "" for p in inv):
         issues.append("存在缺失版本，请查看组件清单")
     degraded = scheduler.degraded_inputs()

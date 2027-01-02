@@ -194,9 +194,16 @@ def fast(channels, report):
     sig = signature(pages, english, mail, community, events, tag)
     summary = load(OUT / "summary.json", {})
     changed = prev["signature"] != sig or summary.get("offline")
+    window = summary.get("bulletin_window")
+    if window and not changed:
+        index = load(collect.CACHE / "security/master/zh/security-disclosure/README.md.json", {})
+        current = collect.bulletin_window(pages, index, date.today(), start)
+        changed = current != window
     if changed or upstream_due(summary):
         print("快流发现输入变动" if changed else "上游编号补查到期", "复用慢流缓存重算", flush=True)
         return report(False, channels, True, (pages, english, mail, months, community, events, start))
+    if window and window["state"] not in ("available", "waiting"):
+        issues.append("本月尚未检索到安全公告")
     if missing_index:
         issues.append("未安装 CVE List 基线，可运行 python cvelist.py --bootstrap")
     dashboard.begin(OUT)

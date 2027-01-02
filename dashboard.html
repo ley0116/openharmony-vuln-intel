@@ -146,6 +146,7 @@ dialog h2{font-size:17px;min-width:0}dialog>.row button{color:#153041;flex:none;
 <section id="overview">
  <div class="kpis" id="kpis"></div>
  <div class="panel"><div class="row"><h2>最新情报</h2><small>按记录日期 · 点选查看</small></div>
+ <p id="bulletinWindow" class="metrics-note" hidden></p>
  <div id="latest"></div><button id="gotoLatest">查看最新一期公告 →</button></div>
  <div class="panel"><div class="row"><h2>初筛构成</h2><small>按编号互斥</small></div>
  <div id="splits"></div><p class="metrics-note">版本命中是复核线索。产品是否受影响还要检查补丁、编译配置和运行环境。</p>
@@ -262,6 +263,16 @@ $('matrix').innerHTML=Object.entries(s.branches).map(([b,x])=>'<tr>'+[b,x.third_
 $('sources').textContent='公告去重后 '+s.unique+' 条，其中无 CVE 编号 '+(s.history?.unique_no_cve??s.no_cve)+' 条。邮件源最新标题为 '+(s.latest_mail||'未获取')+'。CVE List 更新到 '+(s.cve_list.tag||'无快照')+'，OSV 本轮覆盖 '+s.osv+' 个不同查询条件。';
 $('stamp').textContent='最新公告 '+s.latest+'　·　'+s.months+' 期　·　'+(s.offline?'离线复算 ':'更新 ')+s.time.slice(0,16).replace('T',' ');
 $('branch').innerHTML+=Object.keys(s.branches).map(opt).join('');
+const windowInfo=s.bulletin_window;
+const bulletinNote=$('bulletinWindow');
+const bulletinText={
+ waiting:'官方索引已核对，尚未列出当月公告。系统将持续检查，参考复查日为 '+windowInfo?.checkpoint+'，实际发布日期以官方公告为准。',
+ unread:'索引已列出当月公告，但正文未读取成功，请检查来源记录。',
+ unverified:'未能从本轮官方索引和已有月份确认公告连续性，请核查来源与缓存。',
+ missing:'已到参考复查日，官方索引仍未列出当月公告，请继续跟踪。'
+}[windowInfo?.state];
+bulletinNote.hidden=!bulletinText;
+bulletinNote.textContent=bulletinText?windowInfo.month+'　'+bulletinText:'';
 $('warn').textContent=s.warnings.length?'数据提示　'+s.warnings.slice(0,4).join(' / '):'';
 function setup(asset=false,shortcut=''){
  quick=shortcut;$('priority').disabled=asset;if(asset)$('priority').value='';

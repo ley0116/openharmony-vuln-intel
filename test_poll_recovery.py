@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
@@ -201,6 +202,54 @@ class PollRecovery(unittest.TestCase):
         self.assertEqual(before, (self.db.read_bytes(), scheduler.CHECK.read_bytes()))
         with closing(monitor.operations.read_only(self.db)) as db:
             self.assertEqual(monitor.operations.reviews(db)["stale"], 0)
+
+    def test_publication_window_requires_complete_live_index(self):
+        index = dict(url="https://raw.gitcode.com/openharmony/security/raw/master/" + collect.INDEX + "README.md",
+                     ts=101, body="/2026-11.md /2026-12.md")
+        pages = {"2026-11", "2026-12"}
+        day = date(2027, 1, 2)
+
+        def state(data=index, months=pages, today=day):
+            return collect.bulletin_window(months, data, today, 100)["state"]
+
+        self.assertEqual(state(), "waiting")
+        self.assertEqual(state(today=date(2027, 1, 5)), "missing")
+        self.assertEqual(state(today=date(2027, 1, 31)), "missing")
+        self.assertEqual(state(today=date(2027, 2, 1)), "unverified")
+        self.assertEqual(state(dict(index, ts=99)), "unverified")
+        self.assertEqual(state(dict(index, body=index["body"] + " /2027-01.html")), "unverified")
+        self.assertEqual(state(dict(index, ts=None)), "unverified")
+        self.assertEqual(state(dict(index, url="https://raw.githubusercontent.com/")), "unverified")
+        self.assertEqual(state(months={"2026-12"}), "unverified")
+        current = dict(index, body=index["body"] + " /2027-01.md")
+        self.assertEqual(state(current), "unread")
+        self.assertEqual(state(current, pages | {"2027-01"}), "available")
+
+    def test_publication_wait_does_not_suppress_other_failures(self):
+        pages = self.simulated_sources()
+        pages["2026-12"] = pages.pop("2026-10")
+        self.enterContext(patch.object(collect, "CACHE", self.root))
+        self.enterContext(patch.object(monitor, "date", wraps=date)).today.return_value = date(2027, 1, 2)
+        self.enterContext(patch.object(scheduler, "date", wraps=date)).today.return_value = date(2027, 1, 2)
+        path = self.root / "security/master/zh/security-disclosure/README.md.json"
+
+        def fetch(*args):
+            collect.dump(path, dict(ts=collect.time.time(), body="/2026-11.md /2026-12.md",
+                                    url="https://raw.gitcode.com/openharmony/security/raw/master/"
+                                        + collect.INDEX + "README.md"))
+            return pages
+
+        monitor.notices.side_effect = fetch
+        collect.notices.side_effect = fetch
+        report = monitor.report(False, [])
+        self.assertEqual(report["bulletin_window"]["checkpoint"], "2027-01-05")
+        self.assertEqual(report["bulletin_window"]["state"], "waiting")
+        self.assertNotIn("本月尚未检索到安全公告", report["warnings"])
+        collect.notices.side_effect = None
+        changed = scheduler.fast([], monitor.report)
+        self.assertEqual(changed["bulletin_window"]["state"], "unverified")
+        self.assertIn("本月尚未检索到安全公告", changed["warnings"])
+        self.assertNotIn("bulletin_window", monitor.report(True, []))
 
     def test_missing_month_warning_persisted_before_archiving(self):
         pages = self.simulated_sources()
