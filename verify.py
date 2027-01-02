@@ -1,5 +1,6 @@
 """Check the generated dataset independently from collection. Does not use the network."""
 
+import argparse
 import csv
 import hashlib
 import json
@@ -7,6 +8,7 @@ import re
 from collections import Counter, defaultdict
 from datetime import date
 from html.parser import HTMLParser
+from pathlib import Path
 
 import queue_audit
 from collect import CACHE, OUT, load
@@ -210,6 +212,9 @@ def audit():
         assert Counter(p.get("version", "") for p in bom["components"]) == Counter(
             r["声明版本"] for r in subset
         )
+    assert {p.name for p in (OUT / "sbom").glob("*.cdx.json")} == {
+        f"{b}.cdx.json" for b in s["branches"]
+    }
     print("PASS  Inventory and CycloneDX item consistency", len(inventory))
     outcomes = Counter()
     hits = set()
@@ -269,6 +274,14 @@ def audit():
     assert all(x["比较基线"] or x["声明版本"] for x in rows("coverage"))
     groups = dict(s["shards"], 补查=s.get("queue_parts", []))
     assert set(s["shard_sha256"]) == {p for paths in groups.values() for p in paths}
+    data_files = (
+        {p.name for p in (OUT / "data").iterdir() if p.is_file() and p.suffix in {".json", ".js"}}
+        if (OUT / "data").is_dir()
+        else set()
+    )
+    assert data_files == {
+        f"{Path(stem).name}{ext}" for stem in s["shard_sha256"] for ext in (".json", ".js")
+    }
     for group, paths in groups.items():
         content = []
         for path in paths:
@@ -291,9 +304,31 @@ def audit():
         print("NOTE  Inspect summary.json warnings", len(s["warnings"]))
 
 
+def check_consistent(output=None, db_path=None):
+    import dashboard
+    import operations
+    import storage
+
+    target_out = OUT if output is None else output
+    target_db = storage.DB if db_path is None else db_path
+    assert target_db.is_file(), "缺少历史数据库"
+    state = dashboard.publication(target_out, dashboard.query(target_db, operations.snapshot))["state"]
+    assert state == "aligned", f"数据库与已发布视图未对齐: {state}"
+    print("PASS  Database and published view alignment")
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Check the generated dataset independently from collection.")
+    parser.add_argument(
+        "--consistent",
+        action="store_true",
+        help="额外核对历史数据库与已发布页面批次是否一致",
+    )
+    args = parser.parse_args()
     if not __debug__:
         raise RuntimeError("Run without -O to enable assertions")
     if not all((OUT / name).is_file() for name in ("summary.json", "records.json")):
         raise SystemExit("缺少 output/summary.json 或 records.json。请先运行 monitor.py 或解压完整发布包")
     audit()
+    if args.consistent:
+        check_consistent()

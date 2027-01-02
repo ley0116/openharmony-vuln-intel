@@ -248,3 +248,16 @@ class DatabaseTests(unittest.TestCase):
             with closing(operations.read_only(path)) as db:
                 self.assertEqual(operations.snapshot(db)["counts"]["delivery_logs"], 0)
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM channels").fetchone()[0], 0)
+
+    def test_sbom_export_removes_stale_branch_files(self):
+        old_branch = "OpenHarmony-6.0-Release"
+        sbom.export(self.home, [BRANCH, old_branch], [])
+        self.assertEqual(
+            {p.name for p in (self.home / "sbom").glob("*.cdx.json")},
+            {f"{BRANCH}.cdx.json", f"{old_branch}.cdx.json"},
+        )
+        sbom.export(self.home, [BRANCH], [])
+        self.assertEqual(
+            {p.name for p in (self.home / "sbom").glob("*.cdx.json")},
+            {f"{BRANCH}.cdx.json"},
+        )

@@ -50,6 +50,7 @@ OpenHarmony 公开漏洞情报 · Linux
   ./oh-intel offline                使用本地缓存重算
   ./oh-intel verify                 核查导出与看板
   ./oh-intel replay [--json]        七阶段隔离模拟演练，不联网、不外发
+  ./oh-intel demo                   生成离线路由与飞书/QQ 预警卡片演示页
   ./oh-intel serve [--port 8765]    本机只读看板
   ./oh-intel check-dashboard [--port 8765] [--consistent] [--wait 30]  检查可读性或批次一致性
   ./oh-intel status                 建库概况与最近轮次
@@ -104,7 +105,7 @@ HELP
     fi
     mkdir -p cache state/inbox output inbox
     exit 0 ;;
-  test|initialize|offline|verify|replay|serve|check-dashboard|bootstrap|update|fast|watch|health|bridge|inventory|status|sources|queue|history|reviews|template|backup|review) ;;
+  test|initialize|offline|verify|replay|demo|serve|check-dashboard|bootstrap|update|fast|watch|health|bridge|inventory|status|sources|queue|history|reviews|template|backup|review) ;;
   *) die "未知操作，请运行 ./oh-intel help" ;;
 esac
 [[ -x "$py" ]] || die "请先执行 ./oh-intel init"
@@ -131,4 +132,5 @@ case "$action" in
   fast)      exec "${run[@]}" monitor.py --fast "$@" ;;
   watch)     exec "${run[@]}" monitor.py --watch "${OH_INTERVAL:-15}" "$@" ;;
   inventory) exec "${run[@]}" local_inventory.py "$@" ;;
+  demo)      exec "${run[@]}" demo.py "$@" ;;
 esac

@@ -83,4 +83,10 @@ def export(directory, branches, items):
             missing=int(props["openharmony:missing-version"]),
             mapped=len(declarations)-unmapped, unmapped=unmapped,
         )
+    active = set(branches)
+    sbom_dir = directory / "sbom"
+    if sbom_dir.is_dir():
+        for path in sbom_dir.glob("*.cdx.json"):
+            if path.name.removesuffix(".cdx.json") not in active:
+                path.unlink(missing_ok=True)
     return result

@@ -10,5 +10,5 @@ result = unittest.TextTestRunner(verbosity=2).run(suite)
 unexpected = [test.id() for test, reason in result.skipped if
               sys.platform == "linux" or not test.id().startswith("test_linux.LinuxLauncher.")
               or reason != "Linux distribution only"]
-if not result.wasSuccessful() or unexpected or result.testsRun < 161:
+if not result.wasSuccessful() or unexpected or result.testsRun < 236:
     raise SystemExit(f"CI failed, discovered {result.testsRun}, unexpected skips {unexpected}")

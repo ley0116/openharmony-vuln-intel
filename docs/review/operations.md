@@ -72,7 +72,7 @@ python oh_intel.py queue --at 369 --compare 343 --pending-only
 
 ### 无网络时的七阶段演练
 
-运行 `python -X utf8 replay.py`（当前源码在 Linux 与 Windows 下亦可执行 `./oh-intel replay` 或 `.\oh-intel replay`），加 `--json` 输出结构化报告。脚本在临时 SQLite 中按模拟时钟依次验证建库、防重复初始化、两渠道静默基线与增量、重复同步、分支迁移、来源降级和补采、复核失效以及在线备份恢复。终端按 7 阶段汇报，模拟发送器只记录测试事件，不读取群凭据，不更新实际实例。演练结果不能作为真实送达或连续运行证明。
+运行 `python -X utf8 replay.py`（当前源码在 Linux 与 Windows 下亦可执行 `./oh-intel replay` 或 `.\oh-intel replay`；另均提供 `demo` 子命令生成离线路由与卡片演示页，写锁冲突返回退出码 75），加 `--json` 输出结构化报告。脚本在临时 SQLite 中按模拟时钟依次验证建库、防重复初始化、两渠道静默基线与增量、重复同步、分支迁移、来源降级和补采、复核失效以及在线备份恢复。终端按 7 阶段汇报，模拟发送器只记录测试事件，不读取群凭据，不更新实际实例。演练结果不能作为真实送达或连续运行证明。
 
 Linux 运行 `./oh-intel status`、`history 编号`、`reviews --stale-only`、`template 编号` 和 `backup 新路径` 可与 watch 并行。`./oh-intel review 文件` 需要写锁，冲突返回 75。模板参数与防覆盖示例见[数据字典](database.md)，systemd 和可选 Docker 看板见 [Linux 手册](../../LINUX.md)。
 
@@ -108,9 +108,10 @@ python -X utf8 operations.py sources --limit 12
 ```bash
 ./oh-intel check-dashboard
 ./oh-intel check-dashboard --consistent --wait 30
+./oh-intel verify --consistent
 ```
 
-第一条检查首页和历史库是否可读，供 Docker 健康检查使用。第二条还核对最新写库批次、记录数、页面内嵌数据、`summary.json` 与最近轮询，最多等待 30 秒重试。未对齐时返回非零。Windows 源码使用 `python -X utf8 dashboard.py --check --consistent --wait 30`。成功只说明各视图对应同一批数据，仍需查看来源警告。
+第一条检查首页和历史库是否可读，供 Docker 健康检查使用。第二条还核对最新写库批次、记录数、页面内嵌数据、`summary.json` 与最近轮询，最多等待 30 秒重试。第三条在 `verify` 导出与分片/SBOM 无残留核验后，直接核对本机数据库与发布标记是否对齐。未对齐时返回非零。Windows 源码使用 `python -X utf8 dashboard.py --check --consistent --wait 30`。成功只说明各视图对应同一批数据，仍需查看来源警告。
 
 | `/api/status` 的 `publication.state` | 如何处理 |
 |---|---|
