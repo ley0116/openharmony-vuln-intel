@@ -92,10 +92,10 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 <body id="top">
 <header><div><strong>OpenHarmony <span>·</span> 公开漏洞情报</strong><nav><a class="" href="调研与首轮验证报告.html">调研报告</a><a class="" href="增量核验.html">增量核验</a><a class="active" href="使用说明.html">使用说明</a><a class="" href="系统设计与演进验收报告.html">演进验收</a><a class="view" href="http://127.0.0.1:8765/">本机看板 ↗</a></nav></div></header>
 <main>
-<aside><small>本页目录</small><a href="#part1"><span>01</span>已发布版本</a><a href="#part2"><span>02</span>Linux 服务器版 v2.3</a><a href="#part3"><span>03</span>Windows 可复现版 v2.1</a><a href="#part4"><span>04</span>飞书和 QQ</a><a href="#part5"><span>05</span>如何查证每条情报</a><a href="#part6"><span>06</span>数据刷新与排查</a><a href="#part7"><span>07</span>无人值守与旁路接入</a><a href="#part8"><span>08</span>验收与代码入口</a>
+<aside><small>本页目录</small><a href="#part1"><span>01</span>已发布版本</a><a href="#part2"><span>02</span>Linux 服务器版 v2.4</a><a href="#part3"><span>03</span>Windows 可复现版 v2.1</a><a href="#part4"><span>04</span>飞书和 QQ</a><a href="#part5"><span>05</span>如何查证每条情报</a><a href="#part6"><span>06</span>数据刷新与排查</a><a href="#part7"><span>07</span>无人值守与旁路接入</a><a href="#part8"><span>08</span>验收与代码入口</a>
 <div class="actions"><a href="README.md">Markdown 原稿</a><button onclick="window.print()">打印本页</button></div></aside>
 <article>
-<div class="head"><div class="meta">03　/　使用说明　　 Linux v2.3  /  Windows v2.1</div><h1>OpenHarmony 漏洞情报</h1></div>
+<div class="head"><div class="meta">03　/　使用说明　　 Linux v2.4  /  Windows v2.1</div><h1>OpenHarmony 漏洞情报</h1></div>
 
 <p>本项目汇总 OpenHarmony 官方安全公告、公开邮件、CVE 状态及上游漏洞记录，结合维护分支的组件版本进行初筛，并支持飞书和 QQ 通知。版本命中后，仍需核对补丁、配置和产品构建情况才能判断实际影响。</p>
 <h2 id="part1">已发布版本</h2>
@@ -109,9 +109,14 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 </thead>
 <tbody>
 <tr>
-<td><strong><a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.3">Linux 服务器版 v2.3</a></strong></td>
-<td><a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz">oh-intel-linux.tar.gz（10.40 MiB）</a> · <a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz.sha256">SHA-256 校验文件</a></td>
+<td><strong><a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.4">Linux 服务器版 v2.4</a></strong></td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.4/oh-intel-linux.tar.gz">oh-intel-linux.tar.gz（10.43 MiB）</a> · <a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.4/oh-intel-linux.tar.gz.sha256">SHA-256 校验文件</a></td>
 <td><a href="#linux">首次安装</a> · <a href="#linux-systemd">systemd</a> · <a href="#linux-docker">Docker 看板</a> · <a href="#linux-upgrade">升级</a></td>
+</tr>
+<tr>
+<td><a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.3">Linux 服务器版 v2.3（历史）</a></td>
+<td><a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz">oh-intel-linux.tar.gz（10.40 MiB）</a></td>
+<td><a href="verification/v23/release.md">历史验收</a></td>
 </tr>
 <tr>
 <td><a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.1">Windows 可复现版 v2.1</a></td>
@@ -120,32 +125,33 @@ footer{margin-top:37px;padding-top:18px;border-top:1px solid var(--line);font-si
 </tr>
 </tbody>
 </table></div>
-<p>请下载表中的发布附件。Git 克隆和 GitHub 的 <strong>Source code</strong> 压缩包不含离线依赖和公开快照。Linux 新部署请使用 v2.3 正式版。已有 v2.2 实例可查阅<a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.2">旧版下载与安装步骤</a>和<a href="verification/linux/README.md">历史验收记录</a>。</p>
-<p><a href="verification/v23/release.md">正式版验收记录</a> · <a href="#linux-usage">看板与日常操作</a> · <a href="#notifications">飞书和 QQ</a> · <a href="#exports">导出文件</a> · <a href="#development">源码与演示</a> · <a href="CONTRIBUTING.md">贡献指南</a></p>
+<p>请下载表中的发布附件。Git 克隆和 GitHub 的 <strong>Source code</strong> 压缩包不含离线依赖和公开快照。Linux 新部署请使用 v2.4 正式版。已有 v2.2 / v2.3 实例可查阅<a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.2">v2.2 下载与安装步骤</a>和<a href="verification/linux/README.md">历史验收记录</a>。</p>
+<p><a href="verification/v24/release.md">v2.4 正式验收记录</a> · <a href="#linux-usage">看板与日常操作</a> · <a href="#notifications">飞书和 QQ</a> · <a href="#exports">导出文件</a> · <a href="#development">源码与演示</a> · <a href="CONTRIBUTING.md">贡献指南</a></p>
 <p><a name="linux"></a></p>
-<h2 id="part2">1　Linux 服务器版 v2.3</h2>
+<h2 id="part2">1　Linux 服务器版 v2.4</h2>
 <p>首次体验可在解压目录离线建库并启动看板。长期运行可用 systemd 管理采集器，看板可选 systemd 或 Docker Compose。安装默认不会启动采集或发送群消息。<strong>已有数据库请先看<a href="#linux-upgrade">升级与备份</a>，跳过首次建库。</strong></p>
 <h3>下载与离线验收</h3>
 <p>需要 Bash、Python 3.11 或更高版本（含 <code>venv</code>、<code>sqlite3</code> 和 <code>lzma</code>）、GNU tar、gzip、coreutils、awk 和 <code>flock</code>。Debian 12 可用 <code>sudo apt-get install python3 python3-venv util-linux tar gzip coreutils mawk tzdata curl</code> 补齐依赖。</p>
 <p>用普通账号在<strong>新目录</strong>下载两个附件。离线服务器可从其他电脑复制这两个文件，直接从校验步骤开始。</p>
-<pre><code class="language-bash">release=https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3
+<pre><code class="language-bash">release=https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.4
 curl -fLO --retry 3 --proto '=https' --proto-redir '=https' &quot;$release/oh-intel-linux.tar.gz&quot; &amp;&amp;
 curl -fLO --retry 3 --proto '=https' --proto-redir '=https' &quot;$release/oh-intel-linux.tar.gz.sha256&quot;
 </code></pre>
-<p>安装包的 SHA-256 为 <code>8d20f3b1b280d9b94e2442b7ca6a3ed88d65bb89b3ffba877c72eb9962af8a68</code>。确认校验文件中的摘要与此一致后执行以下命令。任一步失败都会停止后续步骤。</p>
+<p>安装包的 SHA-256 为 <code>ecdabc917d13eba38cb3ec0e0a93f1803ae9c3d89643e002128decf581c0e720</code>。确认校验文件中的摘要与此一致后执行以下命令。任一步失败都会停止后续步骤。</p>
 <pre><code class="language-bash">sha256sum -c oh-intel-linux.tar.gz.sha256 &amp;&amp;
 tar -xzf oh-intel-linux.tar.gz &amp;&amp;
 cd oh-intel &amp;&amp;
 ./oh-intel init &amp;&amp;
 ./oh-intel test &amp;&amp;
 ./oh-intel initialize &amp;&amp;
-./oh-intel verify &amp;&amp;
-./oh-intel status
+./oh-intel verify --consistent &amp;&amp;
+./oh-intel status &amp;&amp;
+./oh-intel replay
 </code></pre>
 <ul>
 <li><code>init</code> 创建虚拟环境，从随包 wheel 安装依赖。仅当 <code>cache</code>、<code>state</code> 和 <code>output</code> 都不存在时导入 <strong>2026-12-29</strong> 公开快照。</li>
 <li><code>initialize</code> 从快照首次建立 SQLite 历史库，要求 <code>state</code> 所在文件系统支持硬链接。已有库会拒绝重复建库。日后只需重新生成导出时用 <code>./oh-intel offline</code>，它不增加修订，也不推进通知检查点。</li>
-<li><strong>验收基准</strong>　Linux 正式包通过 200 项单元测试，<code>verify</code> 输出 8 组 <code>PASS</code>。首次建库按 v2.3 规则重算得到 59 期中文公告、17,507 条情报、748 条组件声明和 211,320 条版本证据。快照中的 4 个维护分支仅反映当时的输入，联网后会重新核对维护通知。</li>
+<li><strong>验收基准</strong>　Linux 正式包通过 238 项单元测试（Windows 跳过 6 项 Linux 专项），<code>verify --consistent</code> 输出 9 组 <code>PASS</code>（离线复算 <code>verify</code> 输出 8 组 <code>PASS</code>），<code>replay</code> 通过 7 个阶段。首次建库按 v2.4 规则重算得到 59 期中文公告、17,507 条情报、748 条组件声明和 211,320 条版本证据。快照中的 4 个维护分支仅反映当时的输入，联网后会重新核对维护通知。</li>
 </ul>
 <p><a name="linux-usage"></a></p>
 <h3>启动看板与日常使用</h3>
@@ -258,8 +264,7 @@ sudo -u oh-intel ./oh-intel check-dashboard
 <li>确认网络可用后，在副本中执行 <code>./oh-intel update</code> 完整采集。旧库首次成功归档时补建历史表，旧版本没有记录的修订无法补回。确认看板、历史查询和更新正常后再切换，避免新旧采集器同时写入。回退时停止新服务并恢复整套备份。</li>
 </ol>
 <h3>正式版实测</h3>
-<p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.3">发布说明</a>记录了 Debian 12.15 上的部署结果。重启后 systemd 采集器和 Docker 看板自动恢复。约 95 分钟内完成 8 轮自动采集，87 个上游编号全部补查，随后一次无变化增量没有新增修订或投递。</p>
-<p>本次实测的 8 轮状态均为 <code>degraded</code>。最近完整采集仍提示“本月尚未检索到安全公告”。数据库先写入、页面稍后刷新，末轮约 13 秒后两者对齐。看板就绪只说明页面和库可读。真实群送达与七天连续运行尚未验证。</p>
+<p><a target="_blank" rel="noopener noreferrer" href="https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.4">v2.4 发布说明</a>与<a href="verification/v24/release.md">v2.4 验收记录</a>记录了实包离线验收（238 项单测、9 组 <code>verify --consistent</code> PASS、7 阶段演练）及 2027-01-02 在线实测（<code>17,049</code> 条情报、2 主动维护分支、<code>386</code> 声明、<code>106,232</code> 证据、<code>warnings=[]</code>、87/87 上游确认）。此前的 <a href="verification/v23/release.md">v2.3 Debian 12.15 实测</a>验证了系统重启后 systemd 采集器和 Docker 看板自动恢复。真实飞书/QQ 群送达与七天连续运行均尚未验证。</p>
 <p><a name="windows"></a></p>
 <h2 id="part3">2　Windows 可复现版 v2.1</h2>
 <h3>先看结果</h3>
@@ -437,7 +442,7 @@ python -X utf8 monitor.py --watch 15 --send qq
 </tr>
 </tbody>
 </table></div>
-<p>Linux v2.3 还可查看 <code>source_status.csv</code> 中的来源状态和 <code>ratings.csv</code> 中的不同评级。看板服务提供 <code>GET /api/status</code> 和 <code>GET /api/history?id=编号</code> 两个本机只读接口。用 <code>./oh-intel template 编号</code> 预填复核草稿，核对后用 <code>./oh-intel review 文件</code> 追加复核，详见<a href="docs/review/database.md">命令与复核流程</a>。</p>
+<p>Linux v2.4 还可查看 <code>source_status.csv</code> 中的来源状态、<code>upstream_queue.csv</code> 中的上游补查明细和 <code>ratings.csv</code> 中的不同评级。看板服务提供 <code>GET /api/status</code>、<code>GET /api/sources</code> 和 <code>GET /api/history?id=编号</code> 三个本机只读接口。用 <code>./oh-intel template 编号</code> 预填带 <code>_basis</code> 指纹的复核草稿，核对后用 <code>./oh-intel review 文件</code> 追加复核，详见<a href="docs/review/database.md">命令与复核流程</a>。</p>
 <p>CSV 使用带 BOM 的 UTF-8。<code>output/sbom</code> 下每条维护分支有一份 CycloneDX 1.6 JSON，覆盖本轮从源代码仓库提取的声明。实际设备、预编译组件、静态链接库或厂商定制内容需要产品侧物料清单确认。</p>
 <h2 id="part6">5　数据刷新与排查</h2>
 <ul>
@@ -491,7 +496,7 @@ python -X utf8 monitor.py --watch 15 --send qq
 <h2 id="part8">7　验收与代码入口</h2>
 <p><a name="development"></a></p>
 <h3>从源码运行和演示</h3>
-<p><strong>v2.3 发布后的源码变化</strong>　以下各项适用于当前分支，正式附件请使用<a href="#linux">第 1 节</a>的命令。已有实例请先备份，再用对应版本的程序重算和校验导出。</p>
+<p><strong>v2.4 正式包已完整收入 PR #24–#32 全部改进</strong>　下表功能均已随<a href="#linux">第 1 节</a>的 v2.4 正式附件发布（双端 <code>oh-intel</code> / <code>oh_intel.py</code> 现已完全对齐 24 项命令）。已有实例请先备份，再用对应版本的程序重算和校验导出。</p>
 <div class="table" tabindex="0"><table>
 <thead>
 <tr>

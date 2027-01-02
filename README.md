@@ -6,16 +6,17 @@
 
 | 发布版本 | 下载附件 | 使用指南 |
 |---|---|---|
-| **[Linux 服务器版 v2.3](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.3)** | [oh-intel-linux.tar.gz（10.40 MiB）](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz) · [SHA-256 校验文件](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz.sha256) | [首次安装](#linux) · [systemd](#linux-systemd) · [Docker 看板](#linux-docker) · [升级](#linux-upgrade) |
+| **[Linux 服务器版 v2.4](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.4)** | [oh-intel-linux.tar.gz（10.43 MiB）](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.4/oh-intel-linux.tar.gz) · [SHA-256 校验文件](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.4/oh-intel-linux.tar.gz.sha256) | [首次安装](#linux) · [systemd](#linux-systemd) · [Docker 看板](#linux-docker) · [升级](#linux-upgrade) |
+| [Linux 服务器版 v2.3（历史）](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.3) | [oh-intel-linux.tar.gz（10.40 MiB）](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz) | [历史验收](verification/v23/release.md) |
 | [Windows 可复现版 v2.1](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.1) | [OpenHarmony.zip](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.1/OpenHarmony.zip) | [打开已有看板、更新与持续采集](#windows) |
 
-请下载表中的发布附件。Git 克隆和 GitHub 的 **Source code** 压缩包不含离线依赖和公开快照。Linux 新部署请使用 v2.3 正式版。已有 v2.2 实例可查阅[旧版下载与安装步骤](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.2)和[历史验收记录](verification/linux/README.md)。
+请下载表中的发布附件。Git 克隆和 GitHub 的 **Source code** 压缩包不含离线依赖和公开快照。Linux 新部署请使用 v2.4 正式版。已有 v2.2 / v2.3 实例可查阅[v2.2 下载与安装步骤](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.2)和[历史验收记录](verification/linux/README.md)。
 
-[正式版验收记录](verification/v23/release.md) · [看板与日常操作](#linux-usage) · [飞书和 QQ](#notifications) · [导出文件](#exports) · [源码与演示](#development) · [贡献指南](CONTRIBUTING.md)
+[v2.4 正式验收记录](verification/v24/release.md) · [看板与日常操作](#linux-usage) · [飞书和 QQ](#notifications) · [导出文件](#exports) · [源码与演示](#development) · [贡献指南](CONTRIBUTING.md)
 
 <a name="linux"></a>
 
-## 1　Linux 服务器版 v2.3
+## 1　Linux 服务器版 v2.4
 
 首次体验可在解压目录离线建库并启动看板。长期运行可用 systemd 管理采集器，看板可选 systemd 或 Docker Compose。安装默认不会启动采集或发送群消息。**已有数据库请先看[升级与备份](#linux-upgrade)，跳过首次建库。**
 
@@ -26,12 +27,12 @@
 用普通账号在**新目录**下载两个附件。离线服务器可从其他电脑复制这两个文件，直接从校验步骤开始。
 
 ```bash
-release=https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3
+release=https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.4
 curl -fLO --retry 3 --proto '=https' --proto-redir '=https' "$release/oh-intel-linux.tar.gz" &&
 curl -fLO --retry 3 --proto '=https' --proto-redir '=https' "$release/oh-intel-linux.tar.gz.sha256"
 ```
 
-安装包的 SHA-256 为 `8d20f3b1b280d9b94e2442b7ca6a3ed88d65bb89b3ffba877c72eb9962af8a68`。确认校验文件中的摘要与此一致后执行以下命令。任一步失败都会停止后续步骤。
+安装包的 SHA-256 为 `ecdabc917d13eba38cb3ec0e0a93f1803ae9c3d89643e002128decf581c0e720`。确认校验文件中的摘要与此一致后执行以下命令。任一步失败都会停止后续步骤。
 
 ```bash
 sha256sum -c oh-intel-linux.tar.gz.sha256 &&
@@ -40,13 +41,14 @@ cd oh-intel &&
 ./oh-intel init &&
 ./oh-intel test &&
 ./oh-intel initialize &&
-./oh-intel verify &&
-./oh-intel status
+./oh-intel verify --consistent &&
+./oh-intel status &&
+./oh-intel replay
 ```
 
 - `init` 创建虚拟环境，从随包 wheel 安装依赖。仅当 `cache`、`state` 和 `output` 都不存在时导入 **2026-12-29** 公开快照。
 - `initialize` 从快照首次建立 SQLite 历史库，要求 `state` 所在文件系统支持硬链接。已有库会拒绝重复建库。日后只需重新生成导出时用 `./oh-intel offline`，它不增加修订，也不推进通知检查点。
-- **验收基准**　Linux 正式包通过 200 项单元测试，`verify` 输出 8 组 `PASS`。首次建库按 v2.3 规则重算得到 59 期中文公告、17,507 条情报、748 条组件声明和 211,320 条版本证据。快照中的 4 个维护分支仅反映当时的输入，联网后会重新核对维护通知。
+- **验收基准**　Linux 正式包通过 238 项单元测试（Windows 跳过 6 项 Linux 专项），`verify --consistent` 输出 9 组 `PASS`（离线复算 `verify` 输出 8 组 `PASS`），`replay` 通过 7 个阶段。首次建库按 v2.4 规则重算得到 59 期中文公告、17,507 条情报、748 条组件声明和 211,320 条版本证据。快照中的 4 个维护分支仅反映当时的输入，联网后会重新核对维护通知。
 
 <a name="linux-usage"></a>
 
@@ -137,9 +139,7 @@ sudo -u oh-intel ./oh-intel check-dashboard
 
 ### 正式版实测
 
-[发布说明](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.3)记录了 Debian 12.15 上的部署结果。重启后 systemd 采集器和 Docker 看板自动恢复。约 95 分钟内完成 8 轮自动采集，87 个上游编号全部补查，随后一次无变化增量没有新增修订或投递。
-
-本次实测的 8 轮状态均为 `degraded`。最近完整采集仍提示“本月尚未检索到安全公告”。数据库先写入、页面稍后刷新，末轮约 13 秒后两者对齐。看板就绪只说明页面和库可读。真实群送达与七天连续运行尚未验证。
+[v2.4 发布说明](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.4)与[v2.4 验收记录](verification/v24/release.md)记录了实包离线验收（238 项单测、9 组 `verify --consistent` PASS、7 阶段演练）及 2027-01-02 在线实测（`17,049` 条情报、2 主动维护分支、`386` 声明、`106,232` 证据、`warnings=[]`、87/87 上游确认）。此前的 [v2.3 Debian 12.15 实测](verification/v23/release.md)验证了系统重启后 systemd 采集器和 Docker 看板自动恢复。真实飞书/QQ 群送达与七天连续运行均尚未验证。
 
 <a name="windows"></a>
 
@@ -255,7 +255,7 @@ Windows 和 Linux 前台运行时，请打开项目目录下的 `output/`。syst
 | `community.csv` · `external.csv` | 查看社区动态和外部依据中的公开编号、状态、PR 目标、标题与来源链接 |
 | `last_poll.json` · `delivery.csv` | 最后一次在线检查及最近 5,000 条平台响应明细。空表表示没有投递明细 |
 
-Linux v2.3 还可查看 `source_status.csv` 中的来源状态和 `ratings.csv` 中的不同评级。看板服务提供 `GET /api/status` 和 `GET /api/history?id=编号` 两个本机只读接口。用 `./oh-intel template 编号` 预填复核草稿，核对后用 `./oh-intel review 文件` 追加复核，详见[命令与复核流程](docs/review/database.md)。
+Linux v2.4 还可查看 `source_status.csv` 中的来源状态、`upstream_queue.csv` 中的上游补查明细和 `ratings.csv` 中的不同评级。看板服务提供 `GET /api/status`、`GET /api/sources` 和 `GET /api/history?id=编号` 三个本机只读接口。用 `./oh-intel template 编号` 预填带 `_basis` 指纹的复核草稿，核对后用 `./oh-intel review 文件` 追加复核，详见[命令与复核流程](docs/review/database.md)。
 
 CSV 使用带 BOM 的 UTF-8。`output/sbom` 下每条维护分支有一份 CycloneDX 1.6 JSON，覆盖本轮从源代码仓库提取的声明。实际设备、预编译组件、静态链接库或厂商定制内容需要产品侧物料清单确认。
 
@@ -293,7 +293,7 @@ Windows v2.1 压缩包包含离线复算所需的缓存 JSON 和两期核验资�
 
 ### 从源码运行和演示
 
-**v2.3 发布后的源码变化**　以下各项适用于当前分支，正式附件请使用[第 1 节](#linux)的命令。已有实例请先备份，再用对应版本的程序重算和校验导出。
+**v2.4 正式包已完整收入 PR #24–#32 全部改进**　下表功能均已随[第 1 节](#linux)的 v2.4 正式附件发布（双端 `oh-intel` / `oh_intel.py` 现已完全对齐 24 项命令）。已有实例请先备份，再用对应版本的程序重算和校验导出。
 
 | 需要核对的问题 | 当前源码提供的入口 |
 |---|---|
