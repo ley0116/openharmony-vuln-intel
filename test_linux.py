@@ -58,6 +58,14 @@ class DashboardReadiness(unittest.TestCase):
                         collect.dump(root / "summary.json", stats)
                         dashboard.finish(root, stats)
                         self.assertTrue(dashboard.ready(port, consistent=True))
+                        storage.log_run(db, 1, 2, "fast", {
+                            "notices": {"success": 1, "errors": ["private-error"]},
+                            "private-source": {"failed": 1}}, ["private-warning"])
+                        opener = build_opener(ProxyHandler({}))
+                        with opener.open(f"http://127.0.0.1:{port}/api/sources", timeout=4) as res:
+                            history = json.load(res)
+                        self.assertNotIn("private-", str(history))
+                        self.assertEqual(history["runs"][0]["sources"]["notices"]["success"], 1)
                         ledger.archive(db, rows, stats)
                         self.assertTrue(dashboard.ready(port))
                         self.assertFalse(dashboard.ready(port, consistent=True))
@@ -168,6 +176,7 @@ class LinuxLauncher(unittest.TestCase):
                 self.assertIn("--serve", self.launch("serve"))
                 for args in (
                     ["status"],
+                    ["sources", "--key", "notices", "--limit", "2"],
                     ["history", "DEMO"],
                     ["reviews", "--stale-only"],
                     ["template", "DEMO", "--repo", "sample", "-o", "/tmp/a b"],
@@ -208,6 +217,7 @@ class LinuxLauncher(unittest.TestCase):
                     return body
 
                 self.assertEqual(fetch("status")["counts"]["builds"], expected)
+                self.assertEqual(fetch("sources")["runs"], [])
                 latest = fetch("history?id=DEMO")["changes"][0]
                 self.assertEqual((latest["build"], latest["score"]), (expected, 7.9))
             finally:

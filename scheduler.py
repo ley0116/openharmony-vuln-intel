@@ -24,7 +24,7 @@ CHECK = CACHE / "poll.json"
 
 
 def incomplete_sources():
-    return sorted(k for k, v in sources.stats.items() if v.get("failed") or v.get("deferred"))
+    return sorted(k for k, v in sources.telemetry().items() if v["failed"] or v["deferred"])
 
 
 def change_summary(message):
@@ -225,11 +225,11 @@ def fast(channels, report):
             "seconds": round(time.time() - start, 3),
             "changed": False,
             "tag": tag,
-            "sources": sources.stats,
+            "sources": sources.telemetry(),
             "warnings": issues,
         }
         info["view"] = summary["view_id"]
-        info["run"] = storage.log_run(db, start, time.time(), "fast", sources.stats, issues)
+        info["run"] = storage.log_run(db, start, time.time(), "fast", info["sources"], issues)
         dump(OUT / "last_poll.json", info)
         message = change_summary("本轮快流已获取的数据无变化，沿用上次完整筛选。")
         save(OUT / "changes.txt", message.encode("utf-8-sig"))
@@ -256,13 +256,16 @@ def record_failure(start, mode, exc):
         print(sources.iso(), type(err).__name__, "未能更新采集失败提示", flush=True)
     try:
         with closing(storage.connect()) as db:
-            storage.log_run(db, start, end, mode, {}, [notice])
+            storage.log_run(db, start, end, mode, sources.telemetry(), [notice], failed=True)
     except (OSError, sqlite3.Error) as err:
         print(sources.iso(), type(err).__name__, "未能记录采集失败轮次", flush=True)
 
 
 def run_once(args, report, full):
     start = time.time()
+    # Even an exception during fast-pass preflight must not inherit earlier observations.
+    sources.stats.clear()
+    collect.observations.clear()
     try:
         return report(args.offline, args.send) if full else fast(args.send, report)
     except Exception as exc:

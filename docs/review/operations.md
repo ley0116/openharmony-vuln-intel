@@ -62,6 +62,25 @@ Linux 运行 `./oh-intel status`、`history 编号`、`reviews --stale-only`、`
 - `GET /api/history?id=CVE-2026-159356` 按编号返回最近 25 次变化和简短复核结论。只读，不返回作者、原始附件或凭据。
 - 直接打开 output/index.html 只使用导出文件。本机服务绑定 127.0.0.1。使用 SSH 隧道访问时保持回环绑定。静态文件视图不能证明后台的运行状态。
 
+### 按来源排查最近轮询（v2.3 发布后的源码）
+
+```bash
+./oh-intel sources --key notices --limit 12
+./oh-intel sources --key nvd --limit 24
+python -X utf8 operations.py sources --limit 12
+```
+
+`--limit` 按最近的联网轮次计，范围 1 至 100，默认 12。`--key` 可选，标识取自来源同步表。选择单个来源仍保留未记录该来源的轮次，便于发现采集缺口。`GET /api/sources` 只返回最近 12 轮的汇总与已登记来源的计数和时间，不返回错误 URL、警告原文或私密复核材料。
+
+| 观测 | 含义 |
+|---|---|
+| `ok` | 整轮无已记录的警告、失败和延后，快流可能只检查了部分来源 |
+| `degraded` | 轮次有警告、来源失败或延后。需结合各来源计数查看 |
+| `failed` | 采集过程因异常中断，可能只有部分来源记录。旧版本缺少明确中断标志的异常仍按原记录解释 |
+| `sources` 中无相应标识或计数为 `null` | 该轮未记录此来源，或该项没有可靠数值。不能据此判断有无漏洞 |
+
+`health` 的 `collection_7d` 按实际轮次统计，`clean_runs`、`warning_runs` 和 `failed_runs` 的和等于 `observed_runs`。兼容字段 `degraded_runs` 包括警告和中断两类。`last_clean_utc` 是窗口内最近一次没有已知警告的轮次结束时间。七天是查询窗口，空窗、短测和无变化快流都不能证明已经连续稳定运行七天。
+
 ### 排查写库与页面不同步（v2.3 发布后的源码）
 
 按以下顺序判断看板是否可以用于汇报。v2.3 正式附件只支持第一条命令。

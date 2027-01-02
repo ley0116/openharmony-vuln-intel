@@ -13,7 +13,7 @@ SQLite 位于 `state/monitor.sqlite3`。由 [storage.py](../../storage.py) 管�
 | revisions · 编号与写库轮次 | (id, build) 组成主键。digest 基于键排序 JSON，payload 保存当时情报。只有内容变化才追加。当前轮次未见的编号以空 payload 标识，后续再次出现可追溯。不能将字段变化次数当成新漏洞数 |
 | publications · 原文与结构化公告 | (kind, ref, digest) 为唯一键。content 保存公开月报、发布索引、路线图、生命周期策略和专项通知或结构化公告。observed 为获取时间或条目月份，build 为首次保存的轮次。相同内容不重复存储 |
 | assessments · 人工复核事件 | seq、id、branch、repo、version、decision、author、recorded、basis、revision。绑定复核时的情报修订，按编号、分支和仓库取最后一条。输入修订变化时提示重新复核。仅输出简短结论，作者和详细依据不进入看板 |
-| source_runs · 每轮每来源 | seq、started_at、finished_at、mode、source、status、details。overall 与按来源条目共用开始时间，统计轮次时只计一次。失败和延后在来源维度分开统计 |
+| source_runs · 每轮每来源 | seq、started_at、finished_at、mode、source、status、details。每轮在一个事务内写入来源记录，最后写入 overall。按相邻 overall 序号划分轮次并核对起止时间和模式，同一时间戳的不同轮次不会混算。失败和延后在来源维度分开统计 |
 | channels、routing、open_alerts、digest_queue | 渠道初始基线、分流指纹、已确认即时预警和待汇总编号。不能按“重复字段”清除，清除会破坏去重或后续更正 |
 | delivery_logs · 投递明细 | channel、batch、event_id、kind、requested_at、notified_at、outcome、detail 及三种时延。一个批次可以含多个编号。接口成功和群成员确认分开验收，本次未接入真实渠道 |
 
@@ -35,7 +35,7 @@ SQLite 位于 `state/monitor.sqlite3`。由 [storage.py](../../storage.py) 管�
 
 ## 复核与隐私
 
-`summary.json` 的 `source_catalog` 与 `source_status.csv` 按来源标识一一对应。`ratings.csv` 保留所选和备选评级，缺失的 CVSS 版本和分值为空。历史 revisions 采用首次采集时的字段，不从后来的样本反推历史。`source_runs` 保存原有辅助来源结果和 overall，当前主源计数可在 builds.source_state 中核对。
+`summary.json` 的 `source_catalog` 与 `source_status.csv` 按来源标识一一对应。`ratings.csv` 保留所选和备选评级，缺失的 CVSS 版本和分值为空。历史 revisions 采用首次采集时的字段，不从后来的样本反推历史。v2.3 正式版的 `source_runs` 主要保存辅助来源和 overall，主源统计可在 `builds.source_state` 核对。后续源码把两类来源的实际观测都按轮次写入 `source_runs`，包括无变化快流及异常退出前已采到的计数。历史行不回填。初始化与离线复算不生成联网轮次。
 
 上游编号补查沿用 `source_runs` 中 `source='CVE-upstream'` 的 `details.queue`，与同批 `summary.json` 中 `sources.CVE-upstream.queue` 一致。未改表结构。旧记录和离线快照没有对应计数时不补零。看板接口只返回聚合计数和采集时间、模式。
 

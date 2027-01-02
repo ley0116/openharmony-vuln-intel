@@ -303,7 +303,7 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
         },
         "stage": stages,
         "coverage": coverage,
-        "sources": sources.stats,
+        "sources": sources.telemetry(),
         "mode": "offline" if offline else "fast" if quick else "full",
         "community": len(community),
         "community_unassigned": sum(not x["ids"] for x in community),
@@ -605,7 +605,7 @@ def report(offline, channels, quick=False, inputs=None, *, initialize=False):
     if not offline:
         db = storage.connect()
         try:
-            run = storage.log_run(db, started, time.time(), stats["mode"], sources.stats, issues)
+            run = storage.log_run(db, started, time.time(), stats["mode"], stats["sources"], issues)
         finally:
             db.close()
         sig = scheduler.signature(

@@ -260,8 +260,6 @@ SOURCES = {
 
 
 def source_catalog(stats, policy):
-    from collect import observations
-
     h = stats["history"]
     years = h["nvd"]
     release = stats["release_notices"]
@@ -288,9 +286,9 @@ def source_catalog(stats, policy):
             f"补查范围 {queue['total']} 个，已核实 {queue['confirmed']}，"
             f"无公开结果 {queue['absent']}，待补查 {queue['pending']}"
         )
-    for key in dict.fromkeys([*SOURCES, *stats["sources"], *observations]):
+    for key in dict.fromkeys([*SOURCES, *stats["sources"]]):
         label, url, method, cadence = SOURCES.get(key, ("其他公开来源", "", DIRECT, "按轮询配置"))
-        counter = observations.get(key, stats["sources"].get(key, {}))
+        counter = stats["sources"].get(key, {})
         values = {k: counter.get(k, 0) for k in ("success", "cached", "failed", "deferred", "absent")}
         status = (
             "有延后或异常"
@@ -299,7 +297,9 @@ def source_catalog(stats, policy):
             if values["success"] or (key == "CVE-upstream" and queue and counter.get("requests"))
             else "仅缓存"
             if values["cached"] or (key == "CVE-upstream" and queue and queue["absent"])
-            else "未启用"
+            else "无数据"
+            if values["absent"]
+            else "未观测"
         )
         window = windows.get(key, f"本轮可用 {values['success'] + values['cached']} 项")
         yield dict(

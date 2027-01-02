@@ -73,6 +73,16 @@ nav button{font-weight:600;padding:8px 18px}
 #syncDetail .pending{color:#915307}
 #syncDetail progress{width:100%;height:10px;accent-color:#08756f;display:block;margin:8px 0}
 #syncDetail small{display:block;color:#476578;line-height:1.6}
+#pollAudit{margin:12px 0 22px;border:1px solid #dbe3ec;border-radius:10px;padding:12px 16px}
+#pollAudit summary{color:#18465a;font-weight:600;cursor:pointer}
+#pollAudit select{min-width:0;max-width:100%}
+#pollAudit label{display:flex;align-items:center;gap:5px}
+#pollAudit input{width:16px;height:16px;accent-color:#08756f}
+#pollRows article{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:6px 16px;padding:12px 0;border-top:1px solid #dde7ee;overflow-wrap:anywhere}
+#pollRows small{display:block;color:#506579}
+#pollRows strong{color:#15635d}
+#pollRows .alert strong{color:#9c4119}
+@media(max-width:760px){#pollRows article{grid-template-columns:1fr}#pollAudit{padding:10px}}
 @media(max-width:760px){#syncDetail{grid-template-columns:1fr;gap:8px}}
 .metrics-note{border-left:3px solid #098681;padding-left:12px;color:#35566b}
 #quality table{min-width:640px}
@@ -150,6 +160,15 @@ dialog h2{font-size:17px;min-width:0}dialog>.row button{color:#153041;flex:none;
   <article><h3>最近全量同步</h3><div id="lastFull"></div></article>
   <article><h3>上游 CVE 编号补查</h3><div id="upstreamQueue"></div></article>
  </div>
+ <details id="pollAudit">
+  <summary>按来源查看最近 12 轮联网记录</summary>
+  <div id="pollFilters" hidden><div class="row">
+   <select id="pollSource" aria-label="筛选轮询来源"></select>
+   <label><input type="checkbox" id="pollProblems">仅看整轮有异常的记录</label>
+  </div></div>
+  <p class="metrics-note" id="pollNote" role="status"></p>
+  <div id="pollRows"></div>
+ </details>
  <h2>来源与覆盖</h2><small id="exportTime"></small><div id="history"></div>
  <p><a href="bulletin_index.csv">原文与抓取时间</a><a href="ratings.csv">多源原始评分</a><a href="source_status.csv">来源同步表</a><a href="review.csv">待复核与疑点</a></p>
  <div class="scroll"><table><thead><tr><th>来源与入口</th><th>采集方式</th><th>频率与缓存</th><th>覆盖窗口</th><th>最近单项成功</th><th>状态</th><th>成功</th><th>缓存</th><th>延后</th><th>失败</th><th>无数据</th></tr></thead><tbody id="telemetry"></tbody></table></div>
@@ -237,7 +256,7 @@ const m=s.coverage.original,counts=Object.entries(s.priority).sort().map(([p,n])
 $('insights').innerHTML='<div><b>优先级</b>　'+esc(counts)+'</div><div><b>原清单有 NVD / CVE 规则</b>　'+m.actual+' / '+m.repos+'　·　社区记录 '+s.community+' 条</div>';
 $('metrics').innerHTML=['feishu','qq'].map(k=>{let v=s.latency[k];return '<p><b>'+(k==='feishu'?'飞书':'QQ')+'</b>　'+
  (!v||!v.attempts?'无真实回执样本':v.acks+' / '+v.attempts+' 批成功，首次采集至回执中位数 '+(v.delta_sys_median??'暂无')+' 秒，公开至回执中位数 '+(v.delta_total_median??'暂无')+' 秒')+'</p>'}).join('')+
- '<p>按平台成功响应计，不能证明群成员已阅读。仅统计最近 5,000 条投递明细。可选数据源异常　'+esc(s.optional_unavailable.join('、')||'无')+'</p>';
+ '<p>按平台成功响应计，不能证明群成员已阅读。仅统计最近 5,000 条投递明细。来源请求失败或延后　'+esc(s.optional_unavailable.join('、')||'无')+'</p>';
 const fulltext=new WeakMap();
 $('matrix').innerHTML=Object.entries(s.branches).map(([b,x])=>'<tr>'+[b,x.third_party,x.repos,x.mapped,x.sa].map(v=>'<td>'+esc(v)+'</td>').join('')+'<td><a href="sbom/'+encodeURIComponent(b)+'.cdx.json">CycloneDX</a></td></tr>').join('');
 $('sources').textContent='公告去重后 '+s.unique+' 条，其中无 CVE 编号 '+(s.history?.unique_no_cve??s.no_cve)+' 条。邮件源最新标题为 '+(s.latest_mail||'未获取')+'。CVE List 更新到 '+(s.cve_list.tag||'无快照')+'，OSV 本轮覆盖 '+s.osv+' 个不同查询条件。';
@@ -494,6 +513,52 @@ $('history').innerHTML='<p>安全公告 '+esc(h.from)+' 至 '+esc(h.to)+' · 索
  '<p class="metrics-note">成功时间取自可验证的单项响应或缓存，空白表示未记录。一个来源最近一项成功不能证明全量同步完成。</p>';
 $('telemetry').innerHTML=(s.source_catalog||[]).map(v=>'<tr><td>'+(link(v.url,esc(v.label))||esc(v.label))+'<small>'+esc(v.key)+'</small></td>'+[v.method,v.cadence,v.window,dateLabel(v.last_success),v.status,v.success,v.cached,v.deferred,v.failed,v.absent].map((x,i)=>'<td data-label="'+esc($('telemetry').closest('table').tHead.rows[0].cells[i+1].textContent)+'">'+esc(x)+'</td>').join('')+'</tr>').join('');
 $('exportTime').textContent='下表对应页面导出时间 '+dateLabel(s.time)+'。有新批次时请刷新页面。';
+const runState=v=>({ok:'正常',degraded:'有警告或延后',failed:'采集中断'})[v]||'状态未知';
+const pollLabels=new Map((s.source_catalog||[]).map(item=>[item.key,item.label]));
+$('pollSource').innerHTML='<option value="">全部来源概览</option>'+[...pollLabels].map(([k,v])=>
+ '<option value="'+esc(k)+'">'+esc(v)+' · '+esc(k)+'</option>').join('');
+let pollRows=[],pollRequest=0;
+function displayPolls(){
+ const key=$('pollSource').value,problems=$('pollProblems').checked;
+ const rows=pollRows.filter(row=>!problems||row.state!=='ok');
+ $('pollNote').textContent=pollRows.length?
+  '实时历史库 · 显示 '+rows.length+' / '+pollRows.length+' 轮。快流只查部分来源。未记录或“—”表示缺少观测，不能推断成功。':
+  '暂无联网记录。历史初始化和离线复算均不产生轮询记录。';
+ $('pollFilters').hidden=!pollRows.length;
+ $('pollRows').innerHTML=rows.map(row=>{
+  const entries=Object.entries(row.sources);
+  const bad=entries.filter(([,v])=>v.failed>0||v.deferred>0).map(([k])=>pollLabels.get(k)||k);
+  const source=row.sources[key];
+  const values=source?[['成功',source.success],['缓存',source.cached],['延后',source.deferred],
+   ['失败',source.failed],['无数据',source.absent]].map(([k,n])=>k+' '+(n??'—')).join(' · '):'该轮未记录此来源';
+  const detail=key?values:'有记录的来源 '+entries.length+' 个 · 整轮警告 '+(row.warnings??'—')+' 项';
+  const hint=key?(source?'最近单项成功 '+dateLabel(source.last_success):''):
+    (bad.length?'失败或延后　'+bad.join('、'):'');
+  const mode=row.mode==='full'?'全量':row.mode==='fast'?'快流':'未知';
+  return '<article class="'+(row.state==='ok'?'':'alert')+'"><div><strong>'+mode+' · '+esc(runState(row.state))+
+   '</strong><small>'+esc(dateLabel(row.time))+'</small></div><div>'+esc(detail)+'<small>'+esc(hint)+'</small></div></article>';
+ }).join('');
+}
+async function fetchPolls(){
+ const turn=++pollRequest;
+ if(!$('pollAudit').open)return;
+ if(location.protocol==='file:'){
+  $('pollNote').textContent='离线文件仅保留下方导出时的来源统计。按轮次查询请使用本机服务。';return;
+ }
+ try{
+  const res=await fetch('/api/sources',{cache:'no-store'});
+  const data=await res.json();
+  if(!res.ok||!data.available||!Array.isArray(data.runs))throw Error();
+  if(turn!==pollRequest)return;
+  pollRows=data.runs;displayPolls();
+ }catch{
+  if(turn!==pollRequest)return;
+  pollRows=[];displayPolls();
+  $('pollNote').textContent='未能读取联网记录，请检查本机服务与数据库。';
+ }
+}
+$('pollAudit').ontoggle=fetchPolls;
+$('pollSource').onchange=$('pollProblems').onchange=displayPolls;
 function syncDetail(obj){
  const full=obj?.latest_full;
  const snapshot=!s.offline&&s.mode==='full';
@@ -501,7 +566,7 @@ function syncDetail(obj){
  const at=full?.time||(snapshot?s.time:'');
  const elapsed=full?number(full.seconds)+' 秒':'导出记录';
  $('lastFull').innerHTML=state?
-  '<strong class="'+(state==='ok'?'':'pending')+'">'+(state==='ok'?'正常':'有警告或延后')+'</strong>'+
+  '<strong class="'+(state==='ok'?'':'pending')+'">'+esc(runState(state))+'</strong>'+
   '<p>'+esc(dateLabel(at))+' · '+elapsed+'</p><small>增量轮询只检查部分来源。全量同步结果单独保留。</small>':
   '<p>暂无全量同步记录</p><small>可在联网采集完成后查看。</small>';
  const check=obj?.upstream;
@@ -545,7 +610,7 @@ async function database(){
   const c=obj.counts;
   $('dbStatus').textContent='SQLite 历史库 · '+(aligned?'与页面批次一致':'实时记录，独立于页面快照')+' · '+number(c.vulnerabilities)+' 个累计编号 · '+number(c.evidence)+' 条当前规则证据 · '+number(c.assessments)+' 条人工记录';
   $('dbBuilds').innerHTML=obj.builds.slice(0,4).map(b=>'<p>第 '+number(b.seq)+' 次写库　'+esc(dateLabel(b.time))+'　'+esc(b.mode)+'　'+number(b.total)+' 条　新增 '+number(b.added)+' / 变化 '+number(b.changed)+' / 未见 '+number(b.absent)+'</p>').join('');
-  $('dbRuns').innerHTML=obj.runs.slice(0,6).map(b=>'<p>'+esc(dateLabel(b.time))+'　'+esc(b.mode)+'　'+esc(b.state==='ok'?'正常':'有异常或延后')+'　'+number(b.seconds)+' 秒</p>').join('')||'尚无联网采集记录';
+  $('dbRuns').innerHTML=obj.runs.slice(0,6).map(b=>'<p>'+esc(dateLabel(b.time))+'　'+esc(b.mode)+'　'+esc(runState(b.state))+'　'+number(b.seconds)+' 秒</p>').join('')||'尚无联网采集记录';
   if(!s.offline){
    try{
     const resp=await fetch('last_poll.json',{cache:'no-store'});
@@ -558,7 +623,7 @@ async function database(){
  }
 }
 async function refresh(){
- await database();
+ await Promise.all([database(),fetchPolls()]);
  if(location.protocol!=='file:')setTimeout(refresh,$('publication').hidden?60000:10000);
 }
 refresh();
