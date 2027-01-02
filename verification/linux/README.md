@@ -1,5 +1,7 @@
 # OpenHarmony 漏洞情报 Linux 服务器版 v2.2 验收记录
 
+> 本页保留历史验收口径。部署 v2.3 时请查看[正式版验收记录](../v23/release.md)及[Linux 手册](../../LINUX.md)。
+
 **2026 年 12 月 30 日，v2.2 正式包在 Debian 12 x86_64 上通过离线复算、联网采集和系统重启自启验证。** 重启后采集器与看板由 systemd 自动启动，上一轮数据可读，新一轮完整采集成功写入。可选来源曾出现失败和延后，详见下方分项记录。
 
 [正式发布页](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.2) · [Linux 发布包](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2/oh-intel-linux.tar.gz) · [SHA-256 文件](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2/oh-intel-linux.tar.gz.sha256) · [使用说明](../../README.md#linux) · [Linux 部署手册](../../LINUX.md) · [验收指标](metrics.json)

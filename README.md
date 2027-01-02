@@ -11,7 +11,7 @@
 
 请下载表中的发布附件。Git 克隆和 GitHub 的 **Source code** 压缩包不含离线依赖和公开快照。Linux 新部署请使用 v2.3 正式版。已有 v2.2 实例可查阅[旧版下载与安装步骤](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.2)和[历史验收记录](verification/linux/README.md)。
 
-[看板与日常操作](#linux-usage) · [飞书和 QQ](#notifications) · [导出文件](#exports) · [源码与演示](#development) · [贡献指南](CONTRIBUTING.md)
+[正式版验收记录](verification/v23/release.md) · [看板与日常操作](#linux-usage) · [飞书和 QQ](#notifications) · [导出文件](#exports) · [源码与演示](#development) · [贡献指南](CONTRIBUTING.md)
 
 <a name="linux"></a>
 
@@ -293,6 +293,16 @@ Windows v2.1 压缩包包含离线复算所需的缓存 JSON 和两期核验资�
 
 ### 从源码运行和演示
 
+**v2.3 发布后的源码变化**　以下三项适用于当前分支，正式附件请使用[第 1 节](#linux)的命令。已有实例请先备份，再用对应版本的程序重算和校验导出。
+
+| 需要核对的问题 | 当前源码提供的入口 |
+|---|---|
+| 看板与数据库是否属于同一批次 | `./oh-intel check-dashboard --consistent --wait 30` 核对已建库或联网导出的页面。离线复算不写库，改用 `verify.py` 核对文件 |
+| 为什么一轮快流有告警 | 数据质量页按来源筛选最近 12 轮，或执行 `./oh-intel sources --key notices --limit 12`。未记录的来源保留为空 |
+| 复核依据是否仍适用 | 详情页按公告行列出分支与仓库。模板绑定声明版本和命中规则，证据变化时重新生成，`reviews --stale-only` 查看待重核条目 |
+
+详见[当前源码验收](verification/continuity/README.md)和[数据字典](docs/review/database.md)。
+
 源码不附带历史数据。Linux 首次联网运行可在全新检出目录依次执行 `bash oh-intel init`、`bash oh-intel bootstrap`、`bash oh-intel update` 和 `bash oh-intel verify`。
 
 需要复现固定快照时，另用全新检出目录，按[源码演示步骤](docs/review/operations.md)准备虚拟环境、安装依赖并解压公开数据，执行到快照解压为止。随后在已激活的环境中运行下列命令。已有库无需导入快照，并跳过第一行。
@@ -311,7 +321,7 @@ python -X utf8 monitor.py --serve
 
 [系统设计与演进验收](系统设计与演进验收报告.md) · [预警卡片演示](演示/预警卡片.html) · [首轮调研](调研与首轮验证报告.md) · [增量对照](增量核验.md)
 
-v2.3 源码的跨平台测试中，Linux 执行完整套件，Windows 仅跳过 6 项 Linux 专项。面向 main 的协作 PR 需六项检查成功、解决讨论并取得至少一人独立批准。仓库所有者可按授权使用管理员豁免。AI 生成的代码须逐项审查。
+当前源码的跨平台测试中，Linux 执行完整套件，Windows 仅跳过 6 项 Linux 专项。面向 main 的协作 PR 需六项检查成功、解决讨论并取得至少一人独立批准。仓库所有者可按授权使用管理员豁免。AI 生成的代码须逐项审查。
 
 ### 测试与代码入口
 
@@ -330,7 +340,7 @@ python -X utf8 replay.py
 
 `monitor.py` 负责主流程，`scheduler.py` 负责轮询、输入变化与单写锁。`collect.py`、`assets.py`、`chromium_inventory.py` 处理资产。`feeds.py`、`cvelist.py`、`supplement.py`、`bulletins.py`、`gitcode_watch.py`、`advisory_feeds.py` 负责采集。`versions.py` 和 `screen.py` 负责初筛。`storage.py`、`routing.py` 与 `notify.py` 负责记账和通知。`sbom.py` 输出清单，`dashboard.html` 是模板，生成的看板入口为 `output/index.html`。
 
-课堂演示可运行 `demo.py` 查看路由。Windows v2.1 的 `replay.py` 保留首轮与次日差异的四轮历史回放。v2.3 使用临时数据库和模拟发送器进行七阶段演练，Linux 正式包可在解压目录执行 `.venv/bin/python -X utf8 replay.py`。这些演练均不访问群机器人。编辑 Markdown 后，可选执行 `python -m pip install Markdown` 和 `python -X utf8 docs/build.py` 重建四份阅读页面。
+课堂演示可运行 `demo.py` 查看路由。Windows v2.1 的 `replay.py` 保留首轮与次日差异的四轮历史回放。v2.3 使用临时数据库和模拟发送器进行七阶段演练，Linux 正式包可在解压目录执行 `.venv/bin/python -X utf8 replay.py`。这些演练均不访问群机器人。编辑 Markdown 后，按[文档检查步骤](CONTRIBUTING.md)重建四份阅读页面，提交前核对内部链接。
 
 GitHub v2.1 附件 `OpenHarmony.zip` 的 SHA-256 为 `11eb1ba24633e1716cee140b8183febce5bc0c2d366990317d54e26684e807f5`。在下载目录运行 `Get-FileHash -Algorithm SHA256 -LiteralPath .\OpenHarmony.zip` 对照。仓库中的 `OpenHarmony漏洞情报_可复现版.zip.sha256` 列出了另一个文件名和摘要，仅适用于其对应的压缩包。
 

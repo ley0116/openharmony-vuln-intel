@@ -1,6 +1,7 @@
 """CI checks for maintained code and accidental runtime artifacts."""
 import re
 import runpy
+import sys
 import subprocess
 from pathlib import Path
 
@@ -22,4 +23,6 @@ if not scripts:
     raise SystemExit("Missing dashboard logic")
 for script in scripts:
     subprocess.run(["node", "--check"], input=script.replace("/*DATA*/", "[{},[]]").encode(), check=True)
-print("Repository, Python syntax and dashboard script checks passed")
+subprocess.run([sys.executable, "docs/build.py", "--check"], check=True)
+subprocess.run([sys.executable, ".github/check_docs.py"], check=True)
+print("Repository, Python syntax, dashboard and documentation checks passed")

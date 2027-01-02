@@ -1,6 +1,6 @@
-# OpenHarmony 漏洞信息管理平台 · 评审版（v2.3 候选）
+# OpenHarmony 漏洞信息管理平台 · 架构与指标
 
-本页描述源码中的新功能。GitHub v2.2 正式附件仍保留原版程序和原版看板。复现时只从该附件取公开快照，运行当前代码。
+[v2.3 Linux 正式版](../../verification/v23/release.md)提供 13 张 SQLite 表、五栏看板、分层证据展示和七阶段离线演练。[后续源码](../../verification/continuity/README.md)又增加了看板批次校验、复核依据检查和逐轮来源查询。以下历史样本保留采集日期，现场演示时以当前实例的导出时间和来源状态为准。
 
 [现场演示与恢复](operations.md) · [数据来源及 5.1.0 时间线](sources.md) · [数据字典与复核](database.md) · [短时实测记录](../../verification/review/README.md) · [贡献和审查](../../CONTRIBUTING.md)
 
@@ -16,7 +16,7 @@
 
 平台按源码生成物料清单。`inventory.csv`、`unmapped.csv` 和 `coverage.csv` 用于追溯，仓库有映射不代表已经收录全部上游规则。`sbom/*.cdx.json` 未推断依赖边，也不能证明某个组件进入了设备镜像。检索的复核状态以导出为准，本机接口另查实时台账。
 
-[候选版验证与截图](../../verification/v23/README.md)记录 13 表初始化和离线模拟。历史稿中的附件路径可查[原始文件索引](archives.md)。
+[候选阶段的历史验证与截图](../../verification/v23/README.md)记录 13 表初始化和离线模拟。历史稿中的附件路径可查[原始文件索引](archives.md)。
 
 ## 从输入到看板
 

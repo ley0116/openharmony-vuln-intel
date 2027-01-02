@@ -11,16 +11,19 @@ python3 -m venv .venv
 . .venv/bin/activate
 python -m pip install --only-binary=:all: --require-hashes -r deploy/linux.lock
 pkg=$(mktemp)
-curl -fL --retry 3 --proto '=https' --proto-redir '=https' https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.2/oh-intel-linux.tar.gz -o "$pkg"
-echo "61863b66d5bca769535e6097db01177fd9bd5eb5ac3c1d917f9fc54cde094c3e  $pkg" | sha256sum -c -
-tar -xOzf "$pkg" oh-intel/deploy/snapshot.tar.gz | tar -xzf -
+curl -fL --retry 3 --proto '=https' --proto-redir '=https' https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz -o "$pkg"
+echo "8d20f3b1b280d9b94e2442b7ca6a3ed88d65bb89b3ffba877c72eb9962af8a68  $pkg" | sha256sum -c -
+snapshot=$(mktemp)
+tar -xOzf "$pkg" oh-intel/deploy/snapshot.tar.gz > "$snapshot"
+echo "dff3502a8e92bcf3d6e8544cc4afeba3767c702a4ec79e796e584c9dcbe1ac15  $snapshot" | sha256sum -c -
+tar -xzf "$snapshot"
 python -X utf8 monitor.py --initialize
 python -X utf8 verify.py
 python -X utf8 operations.py status
 python -X utf8 monitor.py --serve --port 8765
 ```
 
-初始化从本地公开缓存复算并在临时数据库执行一致性检查。完成后在同一文件系统内安装数据库，要求支持硬链接。已有数据库时拒绝覆盖。此命令不建立通知基线。`--offline` 只读已有复核并复算输出，不增加数据库记录，不推进调度或通知检查点。带快照的新版 Linux 构建可在 `./oh-intel init` 后执行 `./oh-intel initialize`。v2.2 标签中的旧程序没有新增命令。
+初始化从本地公开缓存复算并在临时数据库执行一致性检查。完成后在同一文件系统内安装数据库，要求支持硬链接。已有数据库时拒绝覆盖。此命令不建立通知基线。`--offline` 只读已有复核并复算输出，不增加数据库记录，不推进调度或通知检查点。使用 [v2.3 Linux 正式包](../../LINUX.md)时，直接在新目录执行 `./oh-intel init` 和 `./oh-intel initialize`，无需另取快照。
 
 ## 五分钟演示
 
@@ -107,7 +110,7 @@ python -X utf8 operations.py sources --limit 12
 1. 在更新前执行 `python -X utf8 operations.py backup /private/backups/oh-before.db`。命令调用 SQLite 在线备份并验证完整性，目标路径必须是新文件。数据库包含复核信息，备份目录只允许授权人员访问。
 2. 完整迁移时暂停写入，另行保存同一时点的 cache、state、output 与源码版本、依赖锁和运行环境。用 SQLite 备份替代直接复制使用中的数据库文件，恢复时禁止混用旧 WAL/SHM。投递凭据单独保管。先在独立目录恢复，禁止覆盖原实例。
 3. 核对 `operations.py status`、`verify.py`、公告月数、检查点、版本记录、未决任务和投递基线。先关闭所有外发，复跑一次快流，再决定是否切换。切换失败时停新实例，恢复旧实例与其匹配的检查点，避免两个写入端并行。
-4. 服务部署使用 [Linux 手册](../../LINUX.md) 中的低权限账号和 systemd 模板。迁移前需另行验证候选版 Linux 安装和重启恢复，不把 v2.2 的实测结果套用到开发版。暂未迁移到服务器。
+4. 服务部署使用 [Linux 手册](../../LINUX.md) 中的低权限账号和 systemd 模板。[正式版验证](../../verification/v23/release.md)和[后续源码验证](../../verification/continuity/README.md)分别记录测试范围。迁移前仍需在目标服务器检查服务账号、存储、网络和恢复方案。
 
 ## 后续观测
 

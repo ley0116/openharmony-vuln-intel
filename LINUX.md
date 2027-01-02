@@ -1,10 +1,12 @@
-# OpenHarmony 漏洞情报 · Linux 服务器版
+# OpenHarmony 漏洞情报 · v2.3 Linux 服务器正式版
 
-适用于需要长期跟踪公开公告、第三方组件和维护分支的服务器。该版本与 Windows 共用采集、筛选和消息路由代码。Linux 入口为 `oh-intel`，采集和看板可分开运行。首次安装不会启用后台任务或发送群消息。
+适用于需要长期跟踪公开公告、第三方组件和维护分支的服务器。Windows 历史版本的适用范围和启动方式见[仓库使用说明](https://github.com/ley0116/openharmony-vuln-intel#windows)。Linux 入口为 `oh-intel`，采集和看板可分开运行。首次安装不会启用后台任务或发送群消息。
 
-## v2.3 候选版源码与随包命令
+[v2.3 发布说明](https://github.com/ley0116/openharmony-vuln-intel/releases/tag/v2.3) · [下载正式包](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz) · [下载校验文件](https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3/oh-intel-linux.tar.gz.sha256) · [正式验收](https://github.com/ley0116/openharmony-vuln-intel/blob/main/verification/v23/release.md)
 
-**适用版本**　下表对应当前源码。第 1 节的 v2.2 正式附件保留原有程序。使用候选版时，按[历史初始化说明](https://github.com/ley0116/openharmony-vuln-intel/blob/main/docs/review/operations.md)只导入已校验的公开快照，或使用带同一快照的候选构建。裸源码直接运行 `init` 不会下载历史快照。
+## 版本与常用命令
+
+**适用版本**　v2.3 Linux 正式包，程序来自 [main 合并提交 2279d97](https://github.com/ley0116/openharmony-vuln-intel/commit/2279d973e444b79a4d0c9c982e6392ea3980c4b1)。包内附带 2026-12-29 的公开历史快照。新安装请先按第 1 节在空目录验收，再按第 2 节部署 systemd 或选择 Docker 看板。升级现有实例请先备份并在副本上验证。不要对已有数据库运行首次初始化。
 
 | 命令 | 用途与边界 |
 |---|---|
@@ -36,7 +38,7 @@ curl -fsS 'http://127.0.0.1:8765/api/history?id=CVE-2026-160841'
 
 ### 可选 Docker 看板
 
-新版候选包及其 systemd 安装目录已包含 Dockerfile、docker-compose.yml 和 .dockerignore。v2.2 正式包不含这些文件。使用原生 Linux、BuildKit 和支持 `up --wait` 的 Docker Compose。容器使用主机网络，只监听回环地址。主机网络不提供额外网络隔离。请先确认 8765 空闲。
+v2.3 发布包及其 systemd 安装目录已包含 Dockerfile、docker-compose.yml 和 .dockerignore。v2.2 正式包不含这些文件。使用原生 Linux、BuildKit 和支持 `up --wait` 的 Docker Compose。容器使用主机网络，只监听回环地址。主机网络不提供额外网络隔离。请先确认 8765 空闲。
 
 **在新解压目录运行**　用有 Docker 使用权限的普通账号操作。只在全新目录执行前三步，已有数据库直接执行 `export` 及后续命令。已初始化的旧目录需先由数据所有者创建 `state/inbox`。
 
@@ -65,22 +67,36 @@ sudo docker compose --profile dashboard stop dashboard
 sudo systemctl enable --now oh-intel-dashboard
 ```
 
-- 镜像构建使用 `deploy/linux.lock` 中的哈希。候选包使用随包 wheel，须预先准备 `python:3.13-slim` 基础镜像或允许 Docker 拉取。仅源码构建需要联网下载依赖。即使以 `umask 077` 解压，镜像也会为程序和公开资源设置可读权限。
+- 镜像构建使用 `deploy/linux.lock` 中的哈希。正式包使用随包 wheel，须预先准备 `python:3.13-slim` 基础镜像或允许 Docker 拉取。仅源码构建需要联网下载依赖。即使以 `umask 077` 解压，镜像也会为程序和公开资源设置可读权限。
 - 容器默认使用 65534:65534。启动或重建时须按示例指定拥有数据目录的非 root UID/GID。容器只读挂载 output 和 state，遮蔽 state/inbox，不注入推送变量。不要放宽数据库、数据目录或凭据权限。
 - Docker 守护进程启动时会恢复未手动停止的看板。若显示 unhealthy，用 `docker compose --profile dashboard logs --tail 30 dashboard` 排查。检查首页、数据库归属和初始化结果。就绪检查只证明看板可读，来源质量需在数据质量页核对。
 
-## 1　先在服务器上离线验收（v2.2 正式附件）
+## 1　先在服务器上离线验收
 
 准备 Linux、Bash、Python 3.11 或更新版本（含 sqlite3、venv 和 lzma）、GNU tar、gzip、coreutils、awk 和 util-linux 的 flock。Debian 12 x86_64、Python 3.11.2 是本次验证环境。缺少依赖的 Debian 主机可先运行 `sudo apt-get install python3 python3-venv util-linux tar gzip coreutils mawk tzdata`。其他发行版请核对 Python 实际版本。可用 `OH_PYTHON=/usr/bin/python3.12 ./oh-intel init` 指定解释器。
 
-将 `oh-intel-linux.tar.gz` 及同名 `.sha256` 文件放在服务器的**新目录**。请从可信渠道取得两份文件。下列命令使用普通账号，不需要访问外网。
+在服务器的**新目录**准备两份附件。可在能访问 GitHub 的电脑下载后传入，也可以使用普通账号在线下载。
 
 ```bash
+set -eu
+release=https://github.com/ley0116/openharmony-vuln-intel/releases/download/v2.3
+curl -fL --retry 3 --proto '=https' --proto-redir '=https' "$release/oh-intel-linux.tar.gz" -o oh-intel-linux.tar.gz
+curl -fL --retry 3 --proto '=https' --proto-redir '=https' "$release/oh-intel-linux.tar.gz.sha256" -o oh-intel-linux.tar.gz.sha256
+```
+
+正式压缩包 SHA-256 为 `8d20f3b1b280d9b94e2442b7ca6a3ed88d65bb89b3ffba877c72eb9962af8a68`。以下步骤可离线执行。已有数据库请跳过首次建库。
+
+```bash
+set -eu
 sha256sum -c oh-intel-linux.tar.gz.sha256
+echo '8d20f3b1b280d9b94e2442b7ca6a3ed88d65bb89b3ffba877c72eb9962af8a68  oh-intel-linux.tar.gz' | sha256sum -c -
 tar -xzf oh-intel-linux.tar.gz
 cd oh-intel
 ./oh-intel init
 ./oh-intel test
+./oh-intel initialize
+./oh-intel verify
+./oh-intel status
 ./oh-intel offline
 ./oh-intel verify
 ```
@@ -89,7 +105,7 @@ cd oh-intel
 
 **首次导入失败时**　快照会先解压到临时目录，解压失败后可校验并恢复发布包，再执行 `./oh-intel init`。若旧版已留下不完整的数据目录，请在新目录重新验收，保留原目录以便核对。初始化与采集、重算、导入互斥，退出码 75 表示应等写入任务结束后再试。
 
-**v2.2 历史验收基准**　`test` 通过 161 项，`verify` 打印 7 行 PASS。快照包含 12 个 NVD 年份、4 个维护分支、748 条组件声明、17,507 条情报和 211,320 条版本证据。在线刷新后这些数字会变化。版本命中仍需人工核对补丁、配置及产品构建。
+**v2.3 离线验收基准**　Linux 应执行 200 项测试。建库和离线复算后各有 8 组 PASS。快照包含 12 个 NVD 年份、4 个维护分支、748 条组件声明、17,507 条情报和 211,320 条版本证据。在线刷新后这些数字会变化。版本命中仍需人工核对补丁、配置及产品构建。
 
 运行 `./oh-intel serve`，看板只监听服务器的 `127.0.0.1:8765`。在个人电脑另开终端，将下方 user 和 server 换成登录用户及主机地址。
 
@@ -107,10 +123,12 @@ ssh -N -L 8765:127.0.0.1:8765 user@server
 
 ```bash
 sudo bash deploy/install-linux.sh
-# v2.3 候选包首次部署时把下一行的 offline 换为 initialize，已有数据库不要重复初始化
-sudo -u oh-intel /opt/oh-intel/oh-intel offline
+# 新安装需要对独立的服务目录建库一次。已有数据库请跳过此步。
+sudo -u oh-intel /opt/oh-intel/oh-intel initialize
 sudo -u oh-intel /opt/oh-intel/oh-intel verify
 sudo systemctl enable --now oh-intel-dashboard
+# 服务启动后检查首页和数据库，若尚在启动可稍后重试
+sudo -u oh-intel /opt/oh-intel/oh-intel check-dashboard
 # 确认服务器可访问公开数据源后再启用持续采集
 sudo systemctl enable --now oh-intel
 sudo systemctl status oh-intel oh-intel-dashboard --no-pager
@@ -131,7 +149,7 @@ sudo -u oh-intel /opt/oh-intel/oh-intel health
 
 首次在线轮次完成前，last_poll.json 或本机数据库可能尚未生成。服务处于 active 只表示进程在运行。检查 summary.json 的 as_of、offline、warnings、sources、optional_unavailable 和 last_poll.json 中的 time、failed、warnings，判断数据实际刷新情况。来源失败或限流时可能保留缓存，年度索引无法恢复时保留上次有效结果，需结合日志判断时效。
 
-**v2.3 候选版补查**　`./oh-intel status` 的 `latest_full` 保留最近全量轮次，`upstream.queue.pending` 为最近一次上游编号补查后仍待处理的数量。旧库尚无此记录时返回 null。即使其他输入未变，增量轮询也会继续到期的补查。每轮最多查 12 个，失败后等待 12 小时，未查到公开记录单列。无需重启服务追赶进度。七天 health 的延后次数可能重复计入同一编号。
+**v2.3 上游编号补查**　`./oh-intel status` 的 `latest_full` 保留最近全量轮次，`upstream.queue.pending` 为最近一次上游编号补查后仍待处理的数量。旧库尚无此记录时返回 null。即使其他输入未变，增量轮询也会继续到期的补查。每轮最多查 12 个，失败后等待 12 小时，未查到公开记录单列。无需重启服务追赶进度。七天 health 的延后次数可能重复计入同一编号。
 
 ## 3　按需接入通知
 
@@ -165,16 +183,18 @@ sudo -u oh-intel /opt/oh-intel/oh-intel health
 - **备份与迁移**　先停止采集和旁路写入，必要时停止看板。将 cache、state、output、inbox 整体备份，保留 SQLite 和对应 WAL 文件。凭据单独受控保管。新机先安装，再在服务停止时恢复同一批数据并核对属主，避免合并两个不同数据库或覆盖唯一副本。迁移前在副本中保留 products.txt 的原始字节，验证通过再切换采集器。
 - **停用**　运行 `sudo systemctl disable --now oh-intel oh-intel-dashboard` 即可停止并取消开机启动，本地记录保留。
 
-## 5　从 Git 源码运行或重制包
+## 5　从 Git 源码运行或构建测试包
 
 Git 源码不带 wheel 和缓存。普通用户在仓库根目录运行 `bash oh-intel init`，需能联网安装依赖并有完整 venv。之后依次运行 `bash oh-intel bootstrap`、`bash oh-intel update` 和 `bash oh-intel verify`。源码安装 systemd 服务时同样需要先在服务目录中完成在线基线和首次更新。
 
-如需重制交付包，在包含 deploy/build_linux.py 的 Git 工作区准备官方 v2.1 附件 OpenHarmony.zip，运行以下命令。构建脚本会核对附件及各依赖哈希，仅使用既定代码、配置和发布快照，不收集本机运行数据。
+**后续源码功能**　v2.3 正式附件不含 `sources`、`check-dashboard --consistent`、分片校验或带 `_basis` 的复核模板。仅在运行当前源码时，按[源码操作说明](https://github.com/ley0116/openharmony-vuln-intel/blob/main/docs/review/operations.md)验证这些功能。旧导出需先用当前程序重算。离线复算不产生新的写库批次，核验离线文件请用 `verify`。
+
+在 Git 工作区构建当前源码的本地测试包时，先准备 v2.1 的原始 `OpenHarmony.zip`，再运行以下命令。构建脚本验证原始压缩包和每个依赖的 SHA-256。测试包包含当前源码，摘要随代码和手册变化，分目录保存。需要已发布的 v2.3 时请下载本页顶部的正式附件。
 
 ```bash
 python3 -m pip download --only-binary=:all: --platform any --implementation py --abi none \
   --python-version 3.11 --require-hashes -r deploy/linux.lock -d work/wheelhouse
-python3 deploy/build_linux.py OpenHarmony.zip work/wheelhouse dist/oh-intel-linux.tar.gz
+python3 deploy/build_linux.py OpenHarmony.zip work/wheelhouse dist/local/oh-intel-linux.tar.gz
 ```
 
 公开数据受各来源的许可及使用条款约束。This product uses data from the NVD API but is not endorsed or certified by the NVD.
