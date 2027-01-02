@@ -62,6 +62,27 @@ Linux 运行 `./oh-intel status`、`history 编号`、`reviews --stale-only`、`
 - `GET /api/history?id=CVE-2026-159356` 按编号返回最近 25 次变化和简短复核结论。只读，不返回作者、原始附件或凭据。
 - 直接打开 output/index.html 只使用导出文件。本机服务绑定 127.0.0.1。使用 SSH 隧道访问时保持回环绑定。静态文件视图不能证明后台的运行状态。
 
+### 排查写库与页面不同步（v2.3 发布后的源码）
+
+按以下顺序判断看板是否可以用于汇报。v2.3 正式附件只支持第一条命令。
+
+```bash
+./oh-intel check-dashboard
+./oh-intel check-dashboard --consistent --wait 30
+```
+
+第一条检查首页和历史库是否可读，供 Docker 健康检查使用。第二条还核对最新写库批次、记录数、页面内嵌数据、`summary.json` 与最近轮询，最多等待 30 秒重试。未对齐时返回非零。Windows 源码使用 `python -X utf8 dashboard.py --check --consistent --wait 30`。成功只说明各视图对应同一批数据，仍需查看来源警告。
+
+| `/api/status` 的 `publication.state` | 如何处理 |
+|---|---|
+| `aligned` | 历史初始化或联网导出已完成。无变化的快流沿用原写库批次，轮询序号单独前进 |
+| `updating` | 正在写入或写入中断。等待本轮结束，若采集进程异常退出则重启采集，下次快流会重新构建 |
+| `failed` 或 `mismatch` | 最近轮询失败或各文件与数据库不同步。检查采集日志，在下一次完整采集结束后重查 |
+| `unverified` | 缺少发布标记。升级旧实例后，首次完整采集会建立新标记 |
+| `offline` | 离线复算只更新文件，未形成新写库批次。用 `verify.py` 验证导出，严格批次检查不通过属于预期行为 |
+
+已有浏览器页面会提示更新，可手动刷新以保留对当前查询的控制。HTTP 视图读取 JSON 时校验分片摘要，直接打开文件时核对随 JS 一起生成的摘要标识，遇到其他批次的分片会拒绝显示。静态文件须整套复制，勿在采集中途单独拷贝。`verify.py` 会逐片核对两种格式。
+
 ## 备份、恢复和迁移预案
 
 1. 在更新前执行 `python -X utf8 operations.py backup /private/backups/oh-before.db`。命令调用 SQLite 在线备份并验证完整性，目标路径必须是新文件。数据库包含复核信息，备份目录只允许授权人员访问。

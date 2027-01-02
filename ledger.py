@@ -4,6 +4,7 @@ import hashlib
 import json
 import time
 from datetime import UTC, datetime
+from uuid import uuid4
 
 from governance import transitions
 
@@ -48,6 +49,7 @@ def archive(db, records, stats, publications=(), mode=None):
                     ON t.id=r.id AND t.n=r.build WHERE r.digest IS NOT NULL""")
     )
     delta = {
+        "batch": uuid4().hex,
         "initial": not prior,
         "added": 0,
         "changed": 0,

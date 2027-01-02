@@ -12,6 +12,7 @@ import requests
 
 import collect
 import dashboard
+import ledger
 import notify
 import routing
 import scheduler
@@ -204,14 +205,21 @@ class DeliveryState(unittest.TestCase):
         collect.dump(self.root / "records.json", rows)
         stats = {
             "offline": False,
+            "seeded": False,
+            "records": len(rows),
+            "mode": "full",
+            "history": {}, "sources": {}, "warnings": [], "references": {}, "lifecycle": [],
             "months": 1,
             "groups": Counter(t["group"] for t in rows),
             "inventory": {"entries": 0},
         }
+        stats["delta"] = ledger.archive(self.db, rows, stats)
         with patch.object(dashboard, "OUT", self.root):
             dashboard.export(stats, [dict(t, kind="上游") for t in rows], [])
         collect.dump(self.root / "summary.json", stats)
-        collect.dump(self.root / "last_poll.json", {"mode": "full"})
+        run = storage.log_run(self.db, 1, 2, "full", {}, [])
+        collect.dump(self.root / "last_poll.json", {"mode": "full", "view": stats["view_id"], "run": run})
+        dashboard.finish(self.root, stats, run)
         connect = storage.connect
         with (
             patch.object(storage, "DB", self.path),

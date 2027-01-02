@@ -159,18 +159,17 @@ def latest_upstream(db, now=None):
 
 
 def log_run(db, start, end, mode, sources, warnings):
+    overall = {"warnings": warnings, "seconds": round(end - start, 3)}
     with db:
-        for name, row in {
-            **sources,
-            "overall": {"warnings": warnings, "seconds": round(end - start, 3)},
-        }.items():
+        for name, row in [*sources.items(), ("overall", overall)]:
             state = (
                 "degraded" if row.get("failed") or row.get("deferred") or row.get("warnings") else "ok"
             )
-            db.execute(
+            cursor = db.execute(
                 "INSERT INTO source_runs(started_at,finished_at,mode,source,status,details) VALUES(?,?,?,?,?,?)",
                 (start, end, mode, name, state, pack(row)),
             )
+    return cursor.lastrowid  # The overall row identifies this poll, including unchanged fast polls.
 
 
 def log_send(db, channel, batch, kind, items, start, end, error=""):

@@ -62,7 +62,24 @@ class PollRecovery(unittest.TestCase):
         self.assertEqual(scheduler.fast([], self.report)["mode"], "full")
         self.report.assert_called_once_with(False, [])
 
+    def publish_baseline(self):
+        stats = collect.load(self.summary)
+        stats.update(mode="full", records=1, seeded=False, history={}, references={}, lifecycle=[],
+                     sources={}, warnings=[])
+        rows = [dict(id="DEMO", group="维护分支公告", kind="公告")]
+        with closing(storage.connect()) as db:
+            stats["delta"] = monitor.ledger.archive(db, rows, stats)
+            run = storage.log_run(db, 1, 2, "full", {}, [])
+        with patch.object(dashboard, "OUT", self.out):
+            dashboard.export(stats, rows, [])
+        collect.dump(self.summary, stats)
+        collect.dump(self.last, dict(mode="full", view=stats["view_id"], run=run))
+        dashboard.finish(self.out, stats, run)
+        self.assertIsNotNone(scheduler.previous_poll())
+        return stats
+
     def test_missing_http_or_local_files_trigger_full_refresh(self):
+        self.publish_baseline()
         for name in ("summary.json", "index.html", "data/official-0.json", "data/official-0.js"):
             with self.subTest(name=name):
                 path = self.out / name
@@ -72,13 +89,14 @@ class PollRecovery(unittest.TestCase):
                 path.write_bytes(data)
 
     def test_bad_poll_json_does_not_break_every_future_fast_pass(self):
+        self.publish_baseline()
         scheduler.CHECK.write_text("{")
         self.rebuild()
         collect.dump(scheduler.CHECK, {"signature": "old"})
         self.rebuild()
 
     def test_invalid_manifest_cannot_skip_repair(self):
-        stats = collect.load(self.summary)
+        stats = self.publish_baseline()
         shards = stats.pop("shards")
         collect.dump(self.summary, stats)
         self.rebuild()
@@ -284,6 +302,7 @@ class PollRecovery(unittest.TestCase):
         self.assertEqual(scheduler.CHECK.read_bytes(), old)
         info = collect.load(self.last)
         self.assertTrue(info["failed"])
+        self.assertEqual(self.state(), "failed")
         self.assertNotIn("private message", str(info))
         self.assertIn("失败", (self.out / "changes.txt").read_text(encoding="utf-8-sig"))
         with closing(storage.connect()) as db:
@@ -344,4 +363,59 @@ class PollRecovery(unittest.TestCase):
         self.assertTrue(collect.load(self.last)["failed"])
 
     def test_complete_snapshot_is_reusable(self):
+        self.publish_baseline()
         self.assertEqual(scheduler.previous_poll()["signature"], "signature")
+
+    def state(self):
+        status = dashboard.query(self.db, monitor.operations.snapshot)
+        return dashboard.publication(self.out, status)["state"]
+
+    def test_same_count_replaced_database_or_unfinished_view_cannot_be_reused(self):
+        stats = self.publish_baseline()
+        self.assertEqual(self.state(), "aligned")
+        with closing(storage.connect()) as db:
+            db.execute("UPDATE builds SET delta=?", (json.dumps(dict(stats["delta"], batch="other")),))
+            db.commit()
+        self.assertEqual(self.state(), "mismatch")
+        self.rebuild()
+
+    def test_process_kill_before_archive_forces_rebuild_then_fast_poll_with_own_sequence(self):
+        self.simulated_sources()
+        first = monitor.report(False, [])
+        self.assertEqual(self.state(), "aligned")  # Source warnings are independent.
+        dashboard.begin(self.out)
+        self.assertEqual(self.state(), "updating")
+        next_report = scheduler.fast([], monitor.report)
+        self.assertEqual(next_report["delta"]["build"], first["delta"]["build"] + 1)
+        poll = collect.load(self.last)
+        self.assertEqual(self.state(), "aligned")
+        fast = scheduler.fast([], monitor.report)
+        self.assertEqual(fast["view"], next_report["view_id"])
+        self.assertGreater(fast["run"], poll["run"])
+        self.assertEqual(self.state(), "aligned")
+        collect.dump(self.last, poll)
+        self.assertEqual(self.state(), "mismatch")
+        self.assertIsNone(scheduler.previous_poll())
+
+    def test_torn_view_or_invalid_metadata_is_not_aligned(self):
+        self.publish_baseline()
+        for name in ("summary.json", "index.html", "publication.json", "last_poll.json"):
+            path = self.out / name
+            saved = path.read_bytes()
+            for raw in (b"{", b"[]", b"null", b"{}"):
+                with self.subTest(name=name, raw=raw):
+                    path.write_bytes(raw)
+                    self.assertNotEqual(self.state(), "aligned")
+                    self.rebuild()
+            path.write_bytes(saved)
+        collect.dump(self.last, {"failed": True})
+        self.assertEqual(self.state(), "failed")
+
+    def test_seed_and_offline_recalculation_have_distinct_states(self):
+        self.simulated_sources()
+        self.db.unlink()
+        monitor.report(True, [], initialize=True)
+        self.assertEqual(self.state(), "aligned")
+        monitor.report(True, [])
+        self.assertEqual(self.state(), "offline")
+        self.assertIsNone(scheduler.previous_poll())

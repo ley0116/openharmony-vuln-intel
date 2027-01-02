@@ -23,6 +23,7 @@ class DashboardReadiness(unittest.TestCase):
         from functools import partial
         from unittest.mock import patch
 
+        import collect
         import dashboard
         import ledger
         import storage
@@ -47,8 +48,19 @@ class DashboardReadiness(unittest.TestCase):
                     with closing(storage.connect(storage.DB)) as db:
                         self.assertFalse(dashboard.ready(port))
                         stats = dict(mode="seed", history={}, sources={}, warnings=[], references={}, lifecycle=[])
-                        ledger.archive(db, [dict(id="DEMO", group="上游初筛")], stats)
+                        stats.update(records=1, offline=True, seeded=True)
+                        rows = [dict(id="DEMO", group="上游初筛", kind="测试")]
+                        stats["delta"] = ledger.archive(db, rows, stats)
                         self.assertTrue(dashboard.ready(port))
+                        self.assertFalse(dashboard.ready(port, consistent=True))
+                        with patch.object(dashboard, "OUT", root):
+                            dashboard.export(stats, rows, [])
+                        collect.dump(root / "summary.json", stats)
+                        dashboard.finish(root, stats)
+                        self.assertTrue(dashboard.ready(port, consistent=True))
+                        ledger.archive(db, rows, stats)
+                        self.assertTrue(dashboard.ready(port))
+                        self.assertFalse(dashboard.ready(port, consistent=True))
                         index.unlink()
                         self.assertFalse(dashboard.ready(port))
                 finally:
