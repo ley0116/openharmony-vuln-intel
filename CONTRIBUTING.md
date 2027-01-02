@@ -11,10 +11,26 @@ git fetch origin main
 git switch -c fix/short-description origin/main
 python -m pip install --only-binary=:all: --require-hashes -r deploy/linux.lock
 python .github/run_tests.py
+python -m pip install --only-binary=:all: --require-hashes -r .github/docs.lock
 python .github/check_repo.py
 ```
 
 使用 Python 3.11 或 3.13。静态检查还需 Node.js。可在 Linux x86_64 安装 .github/quality.lock 中固定的 Ruff，并按 [CI 工作流](.github/workflows/ci.yml) 运行检查。Windows 本地仅允许跳过专属 Linux 启动器用例，Linux 在 CI 中执行完整套件。完整重放使用正式附件内经过校验的公开快照、当前分支的程序和 verify.py，禁用外发。另在空目录运行 --initialize，检查数据库完整性、回执隔离和拒绝重复导入。
+
+## 文档与 CI
+
+编辑根目录的 README、首轮报告、增量核验或演进报告后，需要同步生成 HTML。请在项目的 Python 虚拟环境运行以下命令，并只暂存本次改动涉及的文件。
+
+```bash
+python -m pip install --only-binary=:all: --require-hashes -r .github/docs.lock
+python -X utf8 docs/build.py
+python -X utf8 docs/build.py --check
+python -X utf8 .github/check_docs.py
+```
+
+`--check` 只比较生成结果，不会改写文件。链接检查仅检查受 Git 管理的 Markdown 与静态 HTML，核对相对路径和显式锚点。新增文件要先用 `git add 文件路径` 暂存。跨章节跳转使用稳定的 `<a name="..."></a>` 或 `id`。指向动态导出目录的链接由 `verify.py` 在重放时核对。历史记录保留原版本、时间和计数，新增功能标明是当前源码还是已发布附件。
+
+静态检查同时运行页面一致性检查和内部链接检查。CI 保留 v2.2 快照的兼容性重放。另按[本地验收流程](docs/review/operations.md)依次核对 v2.3 发布包与内层快照的 SHA-256，仅解出公开缓存和快照摘要，使用 PR 中的程序验证，不执行附件里的代码。更新固定版本时同时核对包和快照摘要、部署手册及验收记录。
 
 ## AI 辅助代码
 
