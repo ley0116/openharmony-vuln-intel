@@ -2,6 +2,22 @@
 
 本表保留 2026-12-31 较早的联网实测数据，发布工作组一行另列候选版直连结果。时间为北京时间。取原始缓存成功时间或来源内较新的单项时间，不能据此断言整个来源全部同步。时间缺失就保留未知，不拿报表生成时间替代。各来源均由本仓库 Python 代码直接解析公开接口或已发布的索引，外部工具只在下文注明的范围内复用。
 
+## 如何判断当月安全公告是否缺失
+
+[社区披露说明](https://gitcode.com/openharmony/security/blob/master/zh/security-process/security-disclosure.md)给出通常的发布节奏。平台按采集机本地日期，在每月首个周二开始提醒复查。这个日期是保守的检查点，可能早于社区实际发布日。每轮仍读取[中文索引](https://gitcode.com/openharmony/security/blob/master/zh/security-disclosure/README.md)，提前发布也会采集。
+
+联网导出的 `summary.json` 中，`bulletin_window` 保存目标月份、参考复查日和判断状态。看板在首页显示等待或异常原因。离线复算不判断当前发布进度。
+
+| 状态 | 判据与处理 |
+| --- | --- |
+| `available` | 已取得当月正文。仍需检查是否沿用缓存及其他来源告警。 |
+| `waiting` | 本轮新取得 GitCode 主索引，索引月份与已读正文一致，最新为上月，尚未到复查日。显示提示，不单独触发降级。 |
+| `missing` | 已到复查日，主索引仍止于上月。保留缺月告警。 |
+| `unread` | 索引列出当月但没有读到正文。检查公告 URL 与请求记录。 |
+| `unverified` | 主索引未刷新、使用镜像、索引和正文不符或月份异常。核对源站、缓存与上次成功采集。 |
+
+快速轮询沿用慢来源的降级状态时，请在确认网络恢复后运行完整采集。`CVE-upstream` 的 `budget_wait` 是每轮最多查询 12 个公开编号所产生的等待量。它与月报发布时间相互独立。请结合 `pending`、`failed`、`limited` 与 `backoff` 判断是否还要补查。详见[当月公告与编号补采实测](../../verification/continuity/bulletin.md)。
+
 ## 如何读来源表
 
 `summary.json` 的 `source_catalog` 与 `output/source_status.csv` 对照本次导出的原始入口、采集方式、缓存有效期和覆盖窗口。索引、年度包、目录、正文和批量查询按资源计数，不能当作漏洞数。旧快照中没有时间证据时留空。无变化的快流不会重新导出这张表。

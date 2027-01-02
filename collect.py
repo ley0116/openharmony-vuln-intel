@@ -6,7 +6,7 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
 from xml.etree import ElementTree as ET
@@ -198,6 +198,32 @@ def public_policy(offline):
         "process": raw("security", "master", "zh/security-process/README.md", 86400, offline),
         "notes": raw("docs", "master", "zh-cn/release-notes/Readme.md", 86400, offline),
     }
+
+
+def bulletin_window(pages, index, day, started):
+    """Only grant early-month grace on a freshly read, complete primary index."""
+    first = day.replace(day=1)
+    target = first.isoformat()[:7]
+    previous = (first - timedelta(days=1)).isoformat()[:7]
+    # Use the earliest Tuesday as a conservative checkpoint, never a publication promise.
+    checkpoint = first + timedelta(days=(1 - first.weekday()) % 7)
+    listed = set(re.findall(r"/([0-9]{4}-[0-9]{2})\.md", index.get("body", "")))
+    primary = "https://raw.gitcode.com/openharmony/security/raw/master/" + INDEX + "README.md"
+    stamp = index.get("ts")
+    fresh = (index.get("url") == primary and type(stamp) in (float, int)
+             and started <= stamp <= time.time())
+    if target in pages:
+        state = "available"
+    elif target in listed:
+        state = "unread"
+    elif (not fresh or set(pages) != listed or max(pages, default="") != previous
+          or target in index.get("body", "")):
+        state = "unverified"
+    elif day < checkpoint:
+        state = "waiting"
+    else:
+        state = "missing"
+    return dict(month=target, checkpoint=checkpoint.isoformat(), state=state)
 
 
 def notices(offline, quick=False):
